@@ -48,8 +48,19 @@ l'utiliser demande de l'ajouter ici avec sa raison.
   - lancer le flux dès le démarrage de l'application échoue (« Location background service has not started
     correctly ») : le service du paquet n'est pas encore lié ; le lancer sur une action (« Départ ») suffit ;
   - avec le fournisseur Google (par défaut), l'émulateur répond « The location service on the device is
-    disabled » ; avec `AndroidSettings(forceLocationManager: true)` (GPS brut d'Android) les positions arrivent.
-    Recommandé pour Sillage : un tracé sportif veut le GPS brut, sans fusion Wi-Fi ;
+    disabled » ; avec `AndroidSettings(forceLocationManager: true)` les positions arrivent ;
+  - attention (essai S2) : avec `forceLocationManager`, `geolocator_android` 5.2.1 écoute le fournisseur
+    **`fused`** d'Android dès Android 12 s'il est actif (`LocationManagerClient.determineProvider`), pas `gps` ;
+    le paquet ne permet pas de choisir `gps`. Sur l'émulateur, ce fournisseur retient la position quand le GPS
+    simulé annonce une vitesse nulle (`geo fix` sans vitesse) : elle n'avançait que par sauts toutes les 7 à
+    14 s et la pause automatique coupait le chrono. `tool/rejouer_gpx.sh` envoie donc la vitesse de chaque
+    point ; les positions arrivent alors à 1 Hz, régulières. Sur téléphone, à surveiller (lissage du `fused`
+    face au GPS brut) ;
+  - **altitude figée par le `fused` sur l'émulateur** (essai S2) : montée simulée de +20 m, le fournisseur `gps`
+    d'Android suit (67,6 m) mais le `fused` reste vers 48,7 m ; sur le 1 km (46,7 à 52,1 m), l'application ne
+    reçoit que 0,8 m d'écart en tout. D'où un D+ à 0 sur l'émulateur (le domaine donne 3,1 m sur le fichier) :
+    ni l'hystérésis ni le calcul. **À vérifier sur un vrai téléphone** ; si le `fused` y lisse aussi l'altitude,
+    il faudra écouter `gps` directement (petit code natif, `geolocator` ne le permet pas) ;
   - Android 14+ : `Position.altitude` est l'altitude au-dessus du niveau de la mer (le paquet la préfère quand
     elle existe). Sur l'émulateur, l'altitude envoyée par `geo fix` est ellipsoïdale : l'application lit environ
     44 m de moins à Paris ; le dénivelé n'en est pas changé.

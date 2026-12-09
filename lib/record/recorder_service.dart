@@ -47,6 +47,8 @@ class RecorderService extends ChangeNotifier {
   LiveTracker? _tracker;
   RecordingJournal? _journal;
   StreamSubscription<TrackPoint>? _subscription;
+  Timer? _watchdog;
+  bool _silent = false;
   DateTime? _lastReceipt;
   LiveSnapshot _snapshot = LiveSnapshot.empty;
   Object? _error;
@@ -68,6 +70,10 @@ class RecorderService extends ChangeNotifier {
 
   /// Dernière erreur du GPS ou du calcul, effacée au point suivant ; null sinon.
   Object? get error => _error;
+
+  /// Vrai si le GPS est en erreur, ou muet depuis l'ouverture du flux (voir [gpsSilenceLimit]) :
+  /// l'écran propose alors [retryGps].
+  bool get gpsFailed => _error != null || _silent;
 
   /// Chrono affiché : temps de déplacement d'après les horodatages des points, plus le temps
   /// écoulé à l'horloge depuis la réception du dernier point (au plus
@@ -137,7 +143,7 @@ class RecorderService extends ChangeNotifier {
     if (content.endsPaused) tracker.resume(content.lastTime!);
     _sport = content.header.sport;
     _snapshot = tracker.snapshot;
-    return _build(tracker, content.header.sport);
+    return activityFromTracker(tracker, content.header.sport);
   }
 
   /// Pause manuelle.
@@ -176,7 +182,7 @@ class RecorderService extends ChangeNotifier {
     _stop();
     _snapshot = tracker.snapshot;
     notifyListeners();
-    return _build(tracker, _sport!);
+    return activityFromTracker(tracker, _sport!);
   }
 
   /// Abandonne la sortie (en cours ou terminée) : GPS coupé, journal supprimé.
@@ -195,6 +201,26 @@ class RecorderService extends ChangeNotifier {
     _state = state;
     _lastReceipt = null;
     _error = null;
+    _listen();
+    _refresh();
+  }
+
+  /// Rouvre le flux GPS de la sortie en cours (après une erreur ou un GPS muet).
+  void retryGps() {
+    if (_state == RecorderState.idle) return;
+    unawaited(_subscription?.cancel());
+    _error = null;
+    _listen();
+    notifyListeners();
+  }
+
+  void _listen() {
+    _silent = false;
+    _watchdog?.cancel();
+    _watchdog = Timer(gpsSilenceLimit, () {
+      _silent = true;
+      notifyListeners();
+    });
     _subscription = location.recording().listen(
       _onPoint,
       onError: (Object e) {
@@ -202,10 +228,11 @@ class RecorderService extends ChangeNotifier {
         notifyListeners();
       },
     );
-    _refresh();
   }
 
   void _onPoint(TrackPoint p) {
+    _watchdog?.cancel();
+    _silent = false;
     if (_state != RecorderState.recording) return;
     // Le journal d'abord : un point écrit survit à une erreur de calcul ou à un arrêt brutal.
     _journal!.point(p);
@@ -234,6 +261,8 @@ class RecorderService extends ChangeNotifier {
   void _stop() {
     unawaited(_subscription?.cancel());
     _subscription = null;
+    _watchdog?.cancel();
+    _silent = false;
     _journal?.close();
     _journal = null;
     _state = RecorderState.idle;
@@ -251,28 +280,10 @@ class RecorderService extends ChangeNotifier {
   DateTime _now() =>
       DateTime.fromMillisecondsSinceEpoch(_clock().millisecondsSinceEpoch, isUtc: true);
 
-  static Activity? _build(LiveTracker tracker, Sport sport) {
-    final points = List.of(tracker.points);
-    if (points.isEmpty) return null;
-    final first = points.first.time, last = points.last.time;
-    return Activity(
-      id: newId(),
-      sport: sport,
-      name: '',
-      start: first,
-      points: points,
-      // Une pause hors du tracé (avant le premier point, après le dernier) ne compte pas.
-      pauses: [
-        for (final p in tracker.pauses)
-          if (p.end.isAfter(first) && p.start.isBefore(last)) p,
-      ],
-      source: ActivitySource.record,
-    );
-  }
-
   @override
   void dispose() {
     unawaited(_subscription?.cancel());
+    _watchdog?.cancel();
     _journal?.close();
     unawaited(_snapshots.close());
     super.dispose();

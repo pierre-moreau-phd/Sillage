@@ -99,7 +99,7 @@ class DuringView extends StatelessWidget {
   }
 }
 
-/// Indicateur d'état : pause, pause automatique, recherche ou perte du GPS.
+/// Indicateur d'état : pause, pause automatique, recherche ou perte du GPS (avec Réessayer).
 class _Status extends StatelessWidget {
   const _Status({required this.recorder});
 
@@ -112,7 +112,7 @@ class _Status extends StatelessWidget {
     final s = recorder.snapshot;
     final (String? label, IconData icon) = switch (recorder) {
       RecorderService(state: RecorderState.paused) => (t.statusPaused, Icons.pause),
-      RecorderService(error: _?) => (t.statusGpsError, Icons.gps_off),
+      RecorderService(gpsFailed: true) => (t.statusGpsError, Icons.gps_off),
       _ when s.pointCount == 0 => (t.statusSearching, Icons.gps_not_fixed),
       _ when s.autoPaused => (t.statusAutoPaused, Icons.pause_circle_outline),
       _ => (null, Icons.circle),
@@ -121,13 +121,18 @@ class _Status extends StatelessWidget {
       height: SillageSizes.statusHeight,
       child: label == null
           ? null
-          : Center(
-              child: Chip(
-                avatar: Icon(icon, size: SillageSizes.chipIcon, color: colors.primary),
-                label: Text(label),
-                backgroundColor: colors.primarySoft,
-                side: BorderSide.none,
-              ),
+          : Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Chip(
+                  avatar: Icon(icon, size: SillageSizes.chipIcon, color: colors.primary),
+                  label: Text(label),
+                  backgroundColor: colors.primarySoft,
+                  side: BorderSide.none,
+                ),
+                if (recorder.gpsFailed && recorder.state == RecorderState.recording)
+                  TextButton(onPressed: recorder.retryGps, child: Text(t.gpsRetry)),
+              ],
             ),
     );
   }

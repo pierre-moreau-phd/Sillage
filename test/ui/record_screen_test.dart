@@ -87,6 +87,7 @@ void main() {
     expect(location.recordingActive, isTrue);
     expect(find.text('Pause'), findsOneWidget);
     expect(find.text('Terminer'), findsOneWidget);
+    await recorder.discard(); // coupe la veille du GPS muet (minuterie de 20 s)
   });
 
   testWidgets('Avant : état du GPS d’après l’aperçu (précision en mètres)', (tester) async {
@@ -108,6 +109,7 @@ void main() {
     await tester.pump();
     expect(location.previewActive, isFalse); // aperçu fermé avant le flux du service
     expect(location.recordingActive, isTrue);
+    await recorder.discard(); // coupe la veille du GPS muet (minuterie de 20 s)
   });
 
   testWidgets('position refusée définitivement : message clair, bouton vers les réglages', (
@@ -151,6 +153,7 @@ void main() {
     await tester.pump();
     expect(find.textContaining('Notifications refusées'), findsOneWidget);
     expect(recorder.state, RecorderState.recording);
+    await recorder.discard(); // coupe la veille du GPS muet (minuterie de 20 s)
   });
 
   testWidgets('Pendant puis Fin : mesures, Terminer par appui long, nom proposé, Enregistrer', (
@@ -190,6 +193,24 @@ void main() {
     expect(savedNames, [name]);
     expect(recorder.journalFile.existsSync(), isFalse);
     expect(find.text('Départ'), findsOneWidget);
+  });
+
+  testWidgets('GPS muet 20 s après Départ : message, Réessayer rouvre le flux', (tester) async {
+    await show(tester);
+    await tester.tap(find.text('Départ'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Recherche du GPS…'), findsOneWidget);
+    final listens = location.recordingListens;
+    await tester.pump(gpsSilenceLimit);
+    expect(find.text('GPS indisponible'), findsOneWidget);
+    await tester.tap(find.text('Réessayer'));
+    await tester.pump();
+    expect(location.recordingListens, listens + 1);
+    expect(find.text('Recherche du GPS…'), findsOneWidget);
+    await send(tester, testPoint(0, 0));
+    expect(find.text('GPS indisponible'), findsNothing);
+    expect(find.text('Réessayer'), findsNothing);
   });
 
   testWidgets('Fin : Supprimer demande confirmation', (tester) async {
@@ -247,6 +268,7 @@ void main() {
     expect(permissions.calls, ['location', 'notifications']);
     expect(recorder.state, RecorderState.recording);
     expect(find.text('Terminer'), findsOneWidget);
+    await recorder.discard(); // coupe la veille du GPS muet (minuterie de 20 s)
   });
 }
 

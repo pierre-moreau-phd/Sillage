@@ -192,7 +192,11 @@
   },
   "statusGpsError": "GPS indisponible",
   "@statusGpsError": {
-    "description": "Indicateur : erreur du GPS pendant l'enregistrement."
+    "description": "Indicateur : erreur du GPS, ou aucune position depuis 20 s, pendant l'enregistrement."
+  },
+  "gpsRetry": "Réessayer",
+  "@gpsRetry": {
+    "description": "Bouton à côté de « GPS indisponible » : rouvre le flux GPS."
   },
   "pauseButton": "Pause",
   "@pauseButton": {
