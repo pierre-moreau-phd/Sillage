@@ -5,6 +5,8 @@ import 'equality.dart';
 import 'json.dart';
 import 'models.dart';
 import 'sport.dart';
+import 'src/segment_match.dart';
+import 'src/track_filter.dart';
 
 /// Distance maximale entre le départ (ou l'arrivée) du segment et le tracé, en mètres.
 const double segmentEndpointTolerance = 25;
@@ -141,7 +143,24 @@ class SegmentEffort {
 /// Nouvel identifiant (`newId`), sport de [a], [length] mesurée le long du tracé.
 /// Lève `RangeError` si les indices sont hors de `a.points` ou si `startIndex >= endIndex`.
 Segment segmentFromActivity(Activity a, int startIndex, int endIndex, String name) {
-  throw UnimplementedError();
+  final count = a.points.length;
+  RangeError.checkValueInInterval(startIndex, 0, count - 1, 'startIndex');
+  RangeError.checkValueInInterval(endIndex, 0, count - 1, 'endIndex');
+  if (startIndex >= endIndex) {
+    throw RangeError.value(startIndex, 'startIndex', 'doit être inférieur à endIndex ($endIndex)');
+  }
+  final points = a.points.sublist(startIndex, endIndex + 1);
+  var length = 0.0;
+  for (var i = 1; i < points.length; i++) {
+    length += pointDistance(points[i - 1], points[i]);
+  }
+  return Segment(
+    id: newId(),
+    name: name,
+    sport: a.sport,
+    path: [for (final p in points) (p.lat, p.lon)],
+    length: length,
+  );
 }
 
 /// Passages de [a] sur [s], dans l'ordre du temps ; vide si le sport diffère.
@@ -149,6 +168,12 @@ Segment segmentFromActivity(Activity a, int startIndex, int endIndex, String nam
 /// Un passage : départ et arrivée à moins de [segmentEndpointTolerance] (25 m), parcourus dans
 /// le bon sens, tracé à moins de [segmentTrackTolerance] (30 m) du segment sur au moins
 /// [segmentMinCoverage] (90 %) de sa longueur. Plusieurs passages possibles dans une activité.
-List<SegmentEffort> findEfforts(Segment s, Activity a) {
-  throw UnimplementedError();
-}
+///
+/// Méthode (S1) : on repère les visites des zones de départ et d'arrivée (suites de segments
+/// du tracé à moins de 25 m), avec l'instant du passage au plus près, interpolé sur le segment
+/// du tracé ; une arrivée est appariée au départ en attente le plus récent dont le tracé
+/// intermédiaire couvre le segment : échantillons tous les 5 m au plus, couverts dans l'ordre
+/// (sens du segment) par un tracé à moins de 30 m, pour au moins 90 % d'entre eux.
+/// `seconds` = instant d'arrivée − instant de départ, interpolés (pas arrondis à la seconde).
+List<SegmentEffort> findEfforts(Segment s, Activity a) =>
+    s.sport == a.sport ? matchEfforts(s, a) : const [];

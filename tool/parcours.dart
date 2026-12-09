@@ -6,6 +6,7 @@
 
 import 'dart:io';
 
+import 'parcours/formats.dart';
 import 'parcours/readme.dart';
 import 'parcours/scenarios.dart';
 import 'parcours/trace.dart';
@@ -30,7 +31,8 @@ void main() {
       '${g.noisyDistance.toStringAsFixed(1)} m avec bruit',
     );
   }
-  File('${dir.path}/README.md').writeAsStringSync(readme(results));
+  final formats = writeFormatFixtures(dir, results, toGpxText);
+  File('${dir.path}/README.md').writeAsStringSync(readme(results) + formats);
   stdout.writeln('README écrit dans ${dir.path}/README.md');
 }
 
@@ -63,8 +65,9 @@ Generated generate(Scenario sc, int index) {
 
 double _round(double v, int decimals) => double.parse(v.toStringAsFixed(decimals));
 
-/// Texte GPX 1.1 d'une sortie générée (points bruités).
-String toGpxText(Generated g) {
+/// Texte GPX 1.1 d'une sortie générée (points bruités) ; sans `type` si [withType] est faux,
+/// limité aux [count] premiers points si donné.
+String toGpxText(Generated g, {bool withType = true, int? count}) {
   final b = StringBuffer()
     ..writeln('<?xml version="1.0" encoding="UTF-8"?>')
     ..writeln(
@@ -73,10 +76,10 @@ String toGpxText(Generated g) {
     )
     ..writeln('  <metadata><time>${_iso(g.scenario.start)}</time></metadata>')
     ..writeln('  <trk>')
-    ..writeln('    <name>${g.scenario.name}</name>')
-    ..writeln('    <type>${g.scenario.gpxType}</type>')
-    ..writeln('    <trkseg>');
-  for (final p in g.points) {
+    ..writeln('    <name>${g.scenario.name}</name>');
+  if (withType) b.writeln('    <type>${g.scenario.gpxType}</type>');
+  b.writeln('    <trkseg>');
+  for (final p in g.points.take(count ?? g.points.length)) {
     b.writeln(
       '      <trkpt lat="${p.nLat.toStringAsFixed(7)}" lon="${p.nLon.toStringAsFixed(7)}">'
       '<ele>${p.nEle.toStringAsFixed(1)}</ele><time>${_iso(p.time)}</time></trkpt>',
