@@ -309,7 +309,17 @@ Tout vit dans le dossier documents de l'application (`SillageStore`) : `sillage.
   SQLite ne renvoie que le morceau `"bestEfforts":{…}` de la colonne `stats` (les profils pèsent environ 25 Ko
   par activité : 25 Mo par le canal de `sqflite` pour 1 000 activités sinon) ; si ce découpage échoue, la ligne
   est relue en entier. `brokenRecords(miens, avant)` : distances battues strictement, ou atteintes pour la
-  première fois (même règle d'égalité que `personalRecords`).
+  première fois (même règle d'égalité que `personalRecords`). `personalBests()` (S3b) : les records par sport et
+  distance de toutes les activités, par le même découpage (`personalRecords` du domaine, nourri de résumés
+  réduits) ; sert à l'écran Records.
+- Carte de chaleur (S3b, `data/heat_data.dart`) : `HeatData.grids()` rend une `HeatGrid` par sport présent, au
+  zoom 18 (cases d'environ 100 m à Paris). Calcul dans un autre isolat ; les tracés sont lus un par un et décodés
+  par `decodeTrackPath` (`track_codec.dart` : positions seules, temps, altitude et précision sautés) ; un tracé
+  manquant ou illisible est ignoré. « Tous les sports » = somme des grilles, faite par l'écran.
+- Archive de compte Strava en zip (S3b, `data/strava_zip.dart`) : `extractStravaZip(zip, dossier)` lit le zip en
+  flux dans un autre isolat et n'extrait que `activities.csv` (le moins profond sert de racine : archive rangée
+  dans un dossier acceptée) et les fichiers directs de `activities/` ; noms suspects (`..`, sous-dossiers,
+  fichiers cachés) ignorés. Refus traduits par l'écran : `notZip` (pas un zip, ou zip vide), `noCsv`.
 
 ## Enregistrement (`lib/record/`)
 
@@ -388,14 +398,50 @@ tracé), segments (liste, détail), records, carte de chaleur, import, réglages
   Critère 5 (`test/ui/segment_create_test.dart`, curseurs posés aux extrémités de la portion commune de A) :
   A 216,00 s, B 252,89 s, C 288,96 s pour 216 / 252 / 288 théoriques.
 - **Lien vers S3b** : `ActivitiesScreen(onOpenSegment: …)` et `ActivityDetailScreen(onOpenSegment: …)` reçoivent
-  l'identifiant (texte) du segment touché ; null (défaut) : lignes de passage inertes. À brancher à la fusion
-  (`TODO(S3b)` dans `detail_sections.dart`). Les clés ARB `activitiesCount` et `activitiesSoon` (ancien écran
-  provisoire) ne servent plus : laissées en place pour ne pas toucher la fin du fichier ARB pendant S3b, à retirer
-  à la fusion.
+  l'identifiant (texte) du segment touché ; `Shell` ouvre alors `SegmentDetailScreen` (branché en S3b, testé
+  dans `test/ui/segments_test.dart`). Clés ARB `activitiesCount` et `activitiesSoon` retirées.
 - **Crochet d'essai** (`lib/dev_import.dart`, inactif par défaut) : `--dart-define=SILLAGE_DEV_IMPORT=essai`
   importe au lancement, par `ActivityImporter`, les fichiers poussés par `adb` dans
   `/sdcard/Android/data/com.peetstudio.sillage/files/essai/` (dossier créé par l'application au premier
   lancement : un dossier créé par `adb` ne lui est pas lisible).
+
+### Progrès, segments, chaleur, import, sauvegarde, réglages (S3b)
+
+- **Progrès** (`screens/progress_screen.dart`, `progress/`) : filtre de sport (`sport_filter.dart`, puces « Tous »
+  + sports présents, masqué s'il n'y en a qu'un), volume des 12 dernières semaines (`week_chart.dart` :
+  `weeklyTotals`, barres en `CustomPainter`, une barre touchée = sa semaine en tête : distance, durée, nombre de
+  sorties ; semaine en cours par défaut), puis trois entrées : Records, Segments, Carte de chaleur. Vide : texte
+  et bouton « Importer des sorties ». Icône Réglages en haut. Relu à chaque `changes` (`widgets/reload_on_changes.dart`).
+- **Records** (`progress/records_screen.dart`) : par sport, chaque distance cible avec le temps, la date et le
+  nom de la sortie (`personalBests()`).
+- **Segments** (`segments/`) : liste (nom, sport, longueur, passages, meilleur temps) ; détail
+  `SegmentDetailScreen(segmentId: String)` (l'identifiant d'un segment est un texte, pas un entier) : petite carte
+  du segment (début creux, fin pleine), classement des passages du plus rapide au plus lent (rang, temps, date,
+  sortie, allure ou vitesse = longueur du segment / temps), menu renommer et supprimer (confirmation, retour).
+- **Carte de chaleur** (`heat/`) : `HeatLayer` dessine les cases au-dessus de la carte OSM, en un
+  `CustomPainter` (pas de paquet de carte de chaleur) : une case = une tuile de zoom 18, au moins 1,5 px ;
+  6 niveaux sur échelle logarithmique (1 sortie → niveau 0, le maximum → niveau 5), couleur `track` d'opacité
+  `SillageOpacity.heatMin` à 1 ; un `Path` par niveau, cases hors écran écartées. Cases mises en tableaux
+  (`HeatCells`) une fois par filtre. Zoom de carte jusqu'à 16, cadrage initial sur toutes les cases (zoom 14 au
+  plus), sans rotation. Légende : dégradé de 1 au maximum, « sorties par case d'environ N m ».
+  Mesure (critère 6, 1 000 activités) : ordinateur (`test/data/heat_perf_test.dart`, tag `perf`, 1 000 sorties
+  d'une heure à 1 Hz, 34 Mo de tracés) : grilles en 331 ms, cases prêtes en 370 ms (85 099 cases) ; émulateur
+  (APK release arm64, 1 000 sorties restaurées d'une sauvegarde, de 20 à 75 min chacune, de l'ouverture au premier
+  dessin) : 299, 329, 298 ms (51 210 cases). Le temps est écrit dans le journal Android si l'application est
+  construite avec `--dart-define=SILLAGE_MESURE=true` (ou en version de profil).
+- **Import** (`settings/import_screen.dart`, `import_report_view.dart`) : fichiers GPX/TCX/FIT (plusieurs,
+  `.gz` ou non, sans filtre d'extension : Android ne connaît pas leurs types) ou archive Strava `.zip` (extraite
+  dans le dossier temporaire, supprimée après). Avancement, puis rapport : importées, doublons ignorés, erreurs
+  par fichier traduites (`ImportIssueKind` → ARB).
+- **Sauvegarde** (`settings/backup_screen.dart`) : « Créer et partager » écrit `sillage-AAAA-MM-JJ.sillage` dans
+  le dossier temporaire (les anciennes y sont effacées) puis ouvre la feuille de partage ; « Restaurer » : choix
+  du fichier, lecture de sa description, confirmation « Tout remplacer ? » (date et nombre d'activités), puis
+  `restore`.
+- **Réglages** (`screens/settings_screen.dart`) : pause automatique, sport proposé au départ (`lastSport`,
+  l'onglet Enregistrer suit le changement s'il est au repos), entrées Importer et Sauvegarde.
+- Accès au système derrière `settings/file_actions.dart` (`FileActions` : choisir, partager, dossier temporaire,
+  nettoyage des copies du sélecteur) : doublure `FakeFileActions` dans `test/support/fake_ui.dart`.
+- `mapTiles: false` (tests) : cartes sans tuiles, partout.
 
 ## Identité
 
@@ -406,6 +452,14 @@ tracé), segments (liste, détail), records, carte de chaleur, import, réglages
 - En code : `lib/ui/tokens.dart` — `SillageColors` (palettes claire et sombre, extension du thème :
   `SillageColors.of(context)`), `SillageSizes`, `figureStyle` (chiffres tabulaires), `sillageTheme(brightness)`.
   Thème sombre : fond `#0E1519`, encre `#E3EAE7`, principale `#4FB8AD`, tracé `#F06292`, alerte `#F2B8B5`.
+- Icône (S3b) : un sillage (trace en S) blanc cassé terminé par une tête magenta, sur le vert d'eau. Icône
+  adaptative Android 8+ (`res/mipmap-anydpi-v26/ic_launcher.xml` : fond `@color/ic_launcher_background`,
+  premier plan et version d'une couleur en vecteurs dans `res/drawable/`) ; PNG pour Android 7 rendus depuis
+  `tool/icone/sillage.svg` par `sh tool/icone/rendre.sh` (`rsvg-convert`). Les couleurs XML sont recopiées de
+  `tokens.dart` (Android ne peut pas les lire).
+- Petite icône de la notification d'enregistrement : `res/drawable/ic_notification.xml` (le sillage, blanc sur
+  transparent), donnée à `geolocator` par son nom (`AndroidResource`) ; `res/raw/keep.xml` la garde dans la
+  version de publication.
 
 ## Tests et outils
 

@@ -16,6 +16,10 @@ import 'heat_layer.dart';
 /// Zoom de carte le plus proche : une case de la grille (niveau 18) y fait 64 pixels.
 const double heatMaxZoom = 16;
 
+/// Écrire le temps de calcul dans le journal : version de profil, ou construction avec
+/// `--dart-define=SILLAGE_MESURE=true` (essais sur l'émulateur).
+const heatTiming = kProfileMode || bool.fromEnvironment('SILLAGE_MESURE');
+
 /// Zoom de carte le plus proche quand la carte se cadre sur les cases.
 const double heatFitMaxZoom = 14;
 
@@ -55,8 +59,9 @@ class _HeatScreenState extends State<HeatScreen> {
     final grids = await SillageScope.of(context).heat.grids();
     if (!mounted) return;
     setState(() => _grids = grids);
-    if (kProfileMode) {
-      // Mesure du critère 6 (moins de 2 s pour 1 000 activités), en version de profil.
+    if (heatTiming) {
+      // Mesure du critère 6 (moins de 2 s pour 1 000 activités) : de l'ouverture au premier
+      // dessin des cases, dans le journal Android (`adb logcat -s flutter`).
       WidgetsBinding.instance.addPostFrameCallback((_) {
         debugPrint('Carte de chaleur : ${clock.elapsedMilliseconds} ms, ${_current.length} cases');
       });

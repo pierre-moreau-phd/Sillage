@@ -36,10 +36,6 @@
   "@progressEmptyBody": {
     "description": "Écran Progrès sans activité, explication."
   },
-  "settingsEmptyBody": "Les réglages arrivent bientôt.",
-  "@settingsEmptyBody": {
-    "description": "Écran Réglages, texte d'attente."
-  },
   "sportRun": "Course",
   "@sportRun": {
     "description": "Sport : course à pied."
