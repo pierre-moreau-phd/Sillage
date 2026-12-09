@@ -7,8 +7,8 @@
 | S2 | Données (SQLite, tracés, sauvegarde) + enregistrement (GPS, service, journal) + écran Enregistrer | S0 | fait (9be7908) |
 | S3a | Activités : liste, détail, carte, graphiques, export, création de segment | S1, S2 | fait (eb0d6c9) |
 | S3b | Progrès, records, segments, carte de chaleur, import (archive Strava), réglages | S1, S2 | fait (144f469) |
-| S3c | Synchronisation Garmin (API personnelle, décision 003) + import par partage Android | S1, S2 | en cours |
-| S4 | Relecture indépendante + essai complet sur l'émulateur | S3 | à faire |
+| S3c | Synchronisation Garmin (API personnelle, décision 003) + import par partage Android | S1, S2 | fait (054f2b6) |
+| S4 | Relecture indépendante + essai complet sur l'émulateur | S3 | en cours |
 | S5 | Corrections, captures, bilan | S4 | à faire |
 
 S1 et S2 en parallèle, puis S3a et S3b en parallèle, puis S3c (a besoin de la clé Garmin de Pierre pour l'essai réel).
@@ -50,3 +50,9 @@ S1 et S2 en parallèle, puis S3a et S3b en parallèle, puis S3c (a besoin de la 
   « 0:00 /km » pour une sortie de 0 km sur l'écran de fin (doit être un tiret) ; notification en importance
   basse (pas d'icône dans la barre d'état).
 - 09-12 : émulateur relancé avec `-dns-server 8.8.8.8,1.1.1.1` : il a Internet (DNS cassé avant). S3c lancé.
+- 09-12 : S3c fusionné (054f2b6, 238 tests). Essai réel avec la clé de Pierre : 2 courses de la montre
+  importées avec tracé, cardio et altitude (critère 4) ; 2 séances de musculation sans tracé comptées à part.
+  Partage Android et « Ouvrir avec » faits ; tuiles OSM vérifiées. API confirmée (décision 003 mise à jour) ;
+  l'API ne donne pas l'expiration de la clé (saisie facultative). Restes : type Garmin inconnu → marche par
+  défaut (à trancher), sortie envoyée en retard manquée (recouvrement d'un jour seulement).
+- 09-12 : S4 lancé : relecture indépendante (lecture seule) et essai complet sur l'émulateur, en parallèle.
