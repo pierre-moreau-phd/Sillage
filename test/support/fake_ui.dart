@@ -136,11 +136,14 @@ Future<void> settle(WidgetTester tester, [int ms = 30]) async {
   await tester.pumpAndSettle();
 }
 
-/// Répète [settle] jusqu'à trouver [finder] (au plus [tries] fois).
-Future<void> pumpUntil(WidgetTester tester, Finder finder, {int tries = 100}) async {
+/// Laisse avancer le temps réel puis redessine, jusqu'à trouver [finder] (au plus [tries] fois).
+///
+/// Sans `pumpAndSettle` : une barre de progression sans fin ne se « pose » jamais.
+Future<void> pumpUntil(WidgetTester tester, Finder finder, {int tries = 200}) async {
   for (var i = 0; i < tries; i++) {
     if (finder.evaluate().isNotEmpty) return;
-    await settle(tester, 50);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.pump(const Duration(milliseconds: 100));
   }
   expect(finder, findsWidgets);
 }
