@@ -57,6 +57,19 @@ void main() {
     expect(find.byType(WeekHeader), findsNothing);
   });
 
+  testWidgets('semaine sans sortie : le titre seul, pas de zéros', (tester) async {
+    await services.activities.save(
+      sampleActivity(
+        name: 'Sortie ancienne',
+        start: DateTime.now().toUtc().subtract(const Duration(days: 30)),
+      ),
+    );
+    await show(tester);
+    expect(find.text('Cette semaine · Aucune sortie'), findsOneWidget);
+    expect(find.text('Distance'), findsNothing);
+    expect(find.text('Sortie ancienne'), findsOneWidget);
+  });
+
   testWidgets('liste : totaux de la semaine, puis du plus récent au plus ancien, '
       'mise à jour à chaque changement', (tester) async {
     await services.activities.save(fixtureActivity('course_boucle_5km.gpx', 'Boucle du bois'));

@@ -304,6 +304,12 @@ Tout vit dans le dossier documents de l'application (`SillageStore`) : `sillage.
   décodé et préparé dans un autre isolat. Doublons (même sport, départ à 60 s près, y compris dans le même lot)
   ignorés. Rapport `ImportReport` : `imported`, `skipped`, `issues` (fichier, `ImportIssueKind`, détail du
   lecteur) ; l'écran traduit le type d'erreur par les ARB. Nom vide : l'appelant fournit `defaultName`.
+- Meilleurs temps passés (S3a, `data/effort_history.dart`) : `bestEffortsBefore(sport, avant)` (extension de
+  `ActivityRepository`) rend le meilleur temps par distance cible des activités du sport parties avant une date.
+  SQLite ne renvoie que le morceau `"bestEfforts":{…}` de la colonne `stats` (les profils pèsent environ 25 Ko
+  par activité : 25 Mo par le canal de `sqflite` pour 1 000 activités sinon) ; si ce découpage échoue, la ligne
+  est relue en entier. `brokenRecords(miens, avant)` : distances battues strictement, ou atteintes pour la
+  première fois (même règle d'égalité que `personalRecords`).
 
 ## Enregistrement (`lib/record/`)
 
@@ -345,6 +351,51 @@ mesures : `ui/format.dart` ; libellés et nom proposé par sport (« Course du m
 Onglet Enregistrer : `ui/record/` (avant, pendant, fin, reprise).
 Écrans : enregistrement (avant, pendant, fin), liste, détail, création de segment (choisir début et fin sur le
 tracé), segments (liste, détail), records, carte de chaleur, import, réglages.
+
+### Onglet Activités (S3a, `ui/activities/`)
+
+- **Liste** (`activities_screen.dart`, `activity_tile.dart`) : en tête, totaux de la semaine en cours
+  (`weeklyTotals(…, weeks: 1)` ; semaine vide = le titre seul ; D+ montré seulement si une sortie de la semaine
+  en a un), puis les résumés de `ActivityRepository.list()` (aucun tracé lu), relus à chaque `changes`.
+  `ListView.builder` : seules les lignes visibles sont construites. Mesure (critère 6,
+  `test/ui/activities_perf_test.dart`, tag `perf`, ordinateur, SQLite par FFI, 1 000 copies de la boucle de 5 km) :
+  `list()` 1,8 ms ; première image 237 ms avec 9 lignes construites ; défilement de toute la liste en 149 images,
+  moyenne 5,3 ms, médiane 4,8 ms, max 15,8 ms (construction, mise en page, peinture ; sans le rendu GPU).
+  Émulateur (APK release arm64, 1 000 sorties importées par l'application, glissements `adb`, images présentées
+  relevées par `dumpsys SurfaceFlinger --latency`) : 59 images, 16,7 ms en moyenne (60 Hz), max 18,8 ms, aucune
+  au-delà de 20 ms.
+- **Détail** (`activity_detail_screen.dart`, `activity_detail_data.dart`, `detail_sections.dart`) : carte fixe
+  cadrée sur le tracé (`track_map.dart` : `CameraFit.coordinates`, tracé en `track`, départ en `primary`,
+  arrivée en `ink`, une source `OsmTiles` par carte), sport et date, quatre chiffres clés (distance, durée de
+  déplacement, allure ou vitesse moyenne, D+ GPS ; « – » si inconnu), **records battus** (meilleurs temps de la
+  sortie plus rapides que ceux de toutes les sorties du même sport parties avant elle, avec l'ancien temps ou
+  « premier temps »), **passages sur segments** (nom, temps, rang parmi tous les passages du segment). Repliés :
+  kilomètres (`splits_table.dart` : allure ou vitesse = temps de déplacement / longueur, barre rapportée au
+  kilomètre le plus rapide, écart d'altitude GPS), courbes, autres chiffres (temps total, vitesse ou allure max
+  sur 10 s, D−, cardio s'il existe, origine). Relu à chaque changement des activités ou des segments.
+- **Courbes** (`profile_chart.dart`) : un `CustomPainter` maison plutôt qu'une bibliothèque (une ligne remplie,
+  deux graduations, une bande surlignée : aucune dépendance ajoutée). Profil d'altitude = `elevationProfile`
+  (axe d'au moins 10 m, pour qu'un profil plat ne ressemble pas à une montagne) ; allure = 1000 / vitesse de
+  `speedProfile`, coupée sous le seuil de pause automatique du sport, axe inversé (plus rapide en haut) et borné
+  aux 2e et 98e centiles ; vitesse en km/h pour le vélo.
+- **Actions** (menu du détail, `activity_actions.dart`) : renommer (nom non vide), supprimer (confirmation, retour
+  à la liste), exporter en GPX (`toGpx` écrit de façon synchrone dans le dossier temporaire, fichier
+  `sillage-AAAA-MM-JJ-HHMM.gpx`, puis feuille de partage Android par `share_plus`, type `application/gpx+xml`).
+- **Création de segment** (`segment_create_screen.dart`, `track_distances.dart`) : deux curseurs (`RangeSlider`) le
+  long de la distance du tracé ; chaque position va au point le plus proche (distances cumulées haversine, comme
+  la longueur d'un segment) ; la carte surligne la portion, le profil d'altitude (altitudes des points) aussi ;
+  début, fin et longueur affichés ; nom obligatoire ; `SegmentRepository.create`, puis message « N passages ».
+  Critère 5 (`test/ui/segment_create_test.dart`, curseurs posés aux extrémités de la portion commune de A) :
+  A 216,00 s, B 252,89 s, C 288,96 s pour 216 / 252 / 288 théoriques.
+- **Lien vers S3b** : `ActivitiesScreen(onOpenSegment: …)` et `ActivityDetailScreen(onOpenSegment: …)` reçoivent
+  l'identifiant (texte) du segment touché ; null (défaut) : lignes de passage inertes. À brancher à la fusion
+  (`TODO(S3b)` dans `detail_sections.dart`). Les clés ARB `activitiesCount` et `activitiesSoon` (ancien écran
+  provisoire) ne servent plus : laissées en place pour ne pas toucher la fin du fichier ARB pendant S3b, à retirer
+  à la fusion.
+- **Crochet d'essai** (`lib/dev_import.dart`, inactif par défaut) : `--dart-define=SILLAGE_DEV_IMPORT=essai`
+  importe au lancement, par `ActivityImporter`, les fichiers poussés par `adb` dans
+  `/sdcard/Android/data/com.peetstudio.sillage/files/essai/` (dossier créé par l'application au premier
+  lancement : un dossier créé par `adb` ne lui est pas lisible).
 
 ## Identité
 

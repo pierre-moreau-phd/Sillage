@@ -144,15 +144,21 @@ class WeekHeader extends StatelessWidget {
                 '${t.activitiesWeekTitle} · ${t.activitiesWeekCount(total.count)}',
                 style: text.titleSmall?.copyWith(color: colors.ink, fontWeight: FontWeight.w600),
               ),
-              const SizedBox(height: SillageSizes.gap),
-              Row(
-                children: [
-                  cell(t.figureDistance, '${formatKm(total.distance)} ${t.unitKm}'),
-                  cell(t.figureDuration, formatSeconds(total.moving)),
-                  if (hasElevation)
-                    cell(t.figureElevation, '${formatMeters(total.elevationGain)} ${t.unitMeters}'),
-                ],
-              ),
+              // Semaine sans sortie : le titre suffit (pas de rangée de zéros).
+              if (total.count > 0) ...[
+                const SizedBox(height: SillageSizes.gap),
+                Row(
+                  children: [
+                    cell(t.figureDistance, '${formatKm(total.distance)} ${t.unitKm}'),
+                    cell(t.figureDuration, formatSeconds(total.moving)),
+                    if (hasElevation)
+                      cell(
+                        t.figureElevation,
+                        '${formatMeters(total.elevationGain)} ${t.unitMeters}',
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
