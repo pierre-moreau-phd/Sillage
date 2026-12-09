@@ -67,8 +67,9 @@ Le contrat est **en code** depuis S0 : `lib/domain/` (signatures exactes, corps 
 règles en `///`), tout exporté par `lib/domain/domain.dart`. En cas d'écart, le code fait foi ; toute précision se
 reporte ici. Fichiers : `sport.dart`, `models.dart`, `geo.dart`, `stats.dart`, `live.dart`, `segments.dart`,
 `records.dart`, `totals.dart`, `heat.dart`, `formats/` (gpx, tcx, fit, strava_archive, activity_file) ;
-`equality.dart` et `json.dart` sont internes (non exportés). La doc `///` est obligatoire dans `lib/domain/`
-(`public_member_api_docs`, via `lib/domain/analysis_options.yaml`).
+`equality.dart`, `json.dart` et tout `src/` sont internes (non exportés). La doc `///` est obligatoire dans
+`lib/domain/` (`public_member_api_docs`, via `lib/domain/analysis_options.yaml`). Les corps sont écrits (S1) ;
+leurs précisions sont dans « Domaine — précisions de S1 » ci-dessous.
 
 ```dart
 enum Sport { run, ride, walk, hike }   // + autoPauseSpeed (m/s) et maxPlausibleSpeed (m/s) par sport
@@ -178,10 +179,12 @@ class HeatGrid { final int zoom; final Map<int, int> counts; int get max; }
 HeatGrid buildHeat(Iterable<List<(double lat, double lon)>> tracks, {int zoom = 16});
 
 // Formats (activité rendue : id neuf, points nettoyés, sport du fichier sinon walk, nom du fichier sinon vide)
-Activity parseGpx(String xml); Activity parseTcx(String xml); Activity parseFit(Uint8List bytes);
+// sport, s'il est fourni, prime sur celui du fichier (nettoyage et Activity.sport) — ajout S1, voir plus bas.
+Activity parseGpx(String xml, {Sport? sport}); Activity parseTcx(String xml, {Sport? sport});
+Activity parseFit(Uint8List bytes, {Sport? sport});
 String toGpx(Activity a);    // relu par parseGpx : mêmes points, nom et sport
 // .gpx, .tcx, .fit, éventuellement .gz (GZipCodec) ; extension sans casse ; inconnue → FormatException.
-Activity parseActivityFile(String fileName, Uint8List bytes);
+Activity parseActivityFile(String fileName, Uint8List bytes, {Sport? sport});
 // Archive Strava : activities.csv → nom, sport, fichier, date pour chaque activité qui a un fichier.
 class StravaArchiveEntry { final String name; final Sport sport; final String path; final DateTime date; }
 List<StravaArchiveEntry> parseStravaActivitiesCsv(String csv);
@@ -192,6 +195,64 @@ Sport sportFromStravaType(String type);   // Run, Ride, Walk, Hike, VirtualRide�
 `ActivitySummary` = id, sport, name, start, distance, moving, elevationGain, avgSpeed (ce que la liste affiche).
 Les lecteurs lèvent `FormatException` avec un message clair ; un fichier sans point GPS est refusé.
 JSON : dates en ISO 8601 UTC, sport par son nom, paires en `[a, b]`, clés de `bestEfforts` en texte.
+
+### Domaine — précisions de S1
+
+Seul écart de signature : le paramètre nommé `{Sport? sport}` des quatre lecteurs (décision du chef de projet,
+proposée par S2). Un fichier de l'archive Strava sans type de sport est lu avec le sport de `activities.csv`,
+pas avec le plafond de vitesse de la marche (5 m/s) : `parseActivityFile(e.path, bytes, sport: e.sport)`.
+
+Fichiers internes (`lib/domain/src/`) : `track_filter.dart` (règles de `cleanTrack`, partagées avec le direct),
+`track_accumulator.dart` (cœur incrémental partagé par `computeStats` et `LiveTracker` : mêmes chiffres par
+construction), `stats_compute.dart`, `segment_match.dart`, `xml_lite.dart` (lecteur XML minimal, sans
+dépendance), `fit_decoder.dart`, `csv.dart`, `text_values.dart` (sports et dates des fichiers),
+`import_guard.dart`.
+
+- **Nettoyage** : retire aussi les coordonnées impossibles ; trie par temps (stable) ; sauts mesurés depuis le
+  dernier point gardé.
+- **Pause automatique** : au point i, déplacement à vol d'oiseau depuis le dernier point d'au moins 5 s plus ancien
+  (sans traverser une pause manuelle). Sous le seuil du sport, les segments de cette fenêtre sont lents, sauf
+  ceux plus rapides que deux fois le seuil. Une suite de segments lents sort du temps de déplacement dès qu'elle
+  dure 5 s : un arrêt de 4 s compte. Distance : comptée même en pause automatique (règle du contrat).
+- **Vitesse lissée** : distance sur les 10 dernières secondes de temps actif (écoulé moins les pauses manuelles).
+  La vitesse max ne prend que des fenêtres pleines.
+- **Dénivelé** : moyenne glissante des 5 dernières altitudes, puis hystérésis de 3 m. Le lissage repart de zéro
+  après une pause manuelle.
+- **Kilomètres** : passage interpolé dans le segment qui franchit le kilomètre ; temps = déplacement ;
+  `eleDelta` sur l'altitude lissée ; dernier partiel omis s'il fait moins de 1 m.
+- **Meilleurs efforts** : **temps écoulé** (pauses comprises, comme les segments) ; fenêtre glissante sur la
+  distance cumulée, extrémités interpolées, O(n) par distance cible.
+- **Profils** : rééchantillonnés à pas de distance régulier (300 points au plus) ; altitude lissée.
+- **Direct** : un point daté d'avant la dernière reprise est ignoré. Le premier point après une reprise n'est pas
+  comparé au dernier d'avant la pause : un déplacement pendant la pause est permis. Une pause datée d'avant le
+  dernier point commence à ce point, et une pause de durée nulle est ignorée. `autoPaused` est vrai dans une
+  suite lente d'au moins 5 s ; la vitesse vaut alors 0, comme en pause manuelle. Chaque appel coûte O(1)
+  amorti ; `points` et `pauses` sont des vues sans copie.
+- **Segments** : on repère les visites des zones de départ et d'arrivée (segments du tracé à moins de 25 m) et
+  l'instant du passage au plus près, interpolé sur le tracé. Une arrivée est appariée au départ en attente le
+  plus récent dont le tracé intermédiaire couvre le segment : échantillons tous les 5 m au plus, couverts **dans
+  l'ordre** à moins de 30 m, pour au moins 90 % d'entre eux. Le sens est donc vérifié. `seconds` est interpolé,
+  pas arrondi.
+- **Chaleur** : Web Mercator (latitude bornée à ±85,05°) ; cellules traversées par l'algorithme d'Amanatides et
+  Woo ; `RangeError` si le zoom n'est pas entre 0 et 24.
+- **GPX** : lit `type` (libellés usuels et types numériques des anciens GPX de Strava) et le cardio `extensions/…/hr`.
+  Les coupures entre `trkseg` ne deviennent pas des pauses : elles marquent aussi des pertes de signal.
+  `toGpx` écrit un `trkseg` par partie entre deux pauses, des nombres au plus court (sans exposant) et les
+  millisecondes si elles existent.
+- **TCX** : lit le premier `Activity`, tous ses `Lap` et `Track` ; un `Trackpoint` sans `Position` est ignoré.
+- **FIT** : décodeur générique conforme au protocole (en-tête de 12 ou 14 octets, CRC d'en-tête et de fichier
+  vérifiés, 0 toléré, fichiers enchaînés, types locaux redéfinis, deux boutismes, horodatage compressé, champs
+  développeur sautés, sentinelles invalides omises). `record` : position, `enhanced_altitude` sinon `altitude`,
+  cardio ; la vitesse n'est pas gardée, car `TrackPoint` n'a pas de champ pour elle. Sport : premier `session`,
+  sinon `sport` ; sport puis sous-sport. Chaque arrêt du chrono (`event` timer stop ou stop_all, manuel ou
+  automatique sur la montre) suivi d'un start devient une pause, et ses points sont retirés. **Une sortie sans
+  aucune position (tapis, salle) est refusée** : en V1, une activité a toujours un tracé.
+- **Archive Strava** : une colonne en double compte à sa première occurrence. Dates acceptées : anglais
+  `Dec 9, 2026, 7:30:00 AM` (espace insécable toléré), français `9 déc. 2026, 07:30:00`, ISO. Une date
+  illisible lève `FormatException`.
+- **Robustesse** : chaque lecteur convertit toute autre erreur en `FormatException` (`import_guard.dart`). Des
+  tests coupent et corrompent les fichiers (FIT avec CRC à 0 compris) ; en pratique, le décodeur FIT et le lecteur
+  XML ne lèvent d'eux-mêmes que des `FormatException`.
 
 ## Données (`lib/data/`)
 
@@ -285,5 +346,9 @@ tracé), segments (liste, détail), records, carte de chaleur, import, réglages
   autour du bois de Vincennes (boucle de course de 5 km, aller-retour à vélo de 20 km, trois courses sur une même
   portion de 800 m à 4:30, 5:15 et 6:00/km, parcours de 1 km pour l'émulateur), avec bruit GPS corrélé et
   altitude. Distances de référence, temps sur la portion et méthode : `test/fixtures/README.md` (écrit par
-  l'outil). Pas encore de FIT ni de TCX : à S1.
+  l'outil). Le même outil écrit aussi (S1) les FIT (`tool/parcours/fit_writer.dart`, écrivain minimal conforme
+  au protocole), le TCX et un faux extrait d'archive Strava (`test/fixtures/archive_strava/`), tirés des mêmes
+  points ; tout est décrit dans le README des fixtures.
+- Mesures de vitesse : `test/domain/perf_test.dart`, tag `perf` (déclaré dans `dart_test.yaml`). Les tests sont
+  rapides et donc inclus par défaut ; `flutter test --exclude-tags perf` les écarte.
 - Émulateur : toujours `adb -s emulator-5554`.

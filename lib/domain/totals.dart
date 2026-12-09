@@ -145,5 +145,36 @@ List<WeekTotal> weeklyTotals(
   int weeks = 12,
   required DateTime now,
 }) {
-  throw UnimplementedError();
+  if (weeks <= 0) return const [];
+  final monday = _mondayOf(now);
+  final starts = [
+    for (var k = weeks - 1; k >= 0; k--) DateTime(monday.year, monday.month, monday.day - 7 * k),
+  ];
+  final index = {for (var i = 0; i < weeks; i++) starts[i]: i};
+  final distance = List<double>.filled(weeks, 0), moving = List<double>.filled(weeks, 0);
+  final gain = List<double>.filled(weeks, 0), count = List<int>.filled(weeks, 0);
+  for (final s in all) {
+    final i = index[_mondayOf(s.start)];
+    if (i == null) continue;
+    distance[i] += s.distance;
+    moving[i] += s.moving;
+    gain[i] += s.elevationGain ?? 0;
+    count[i]++;
+  }
+  return [
+    for (var i = 0; i < weeks; i++)
+      WeekTotal(
+        weekStart: starts[i],
+        distance: distance[i],
+        moving: moving[i],
+        elevationGain: gain[i],
+        count: count[i],
+      ),
+  ];
+}
+
+/// Lundi 00:00, heure locale, de la semaine de [t].
+DateTime _mondayOf(DateTime t) {
+  final local = t.toLocal();
+  return DateTime(local.year, local.month, local.day - (local.weekday - 1));
 }
