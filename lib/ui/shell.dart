@@ -1,19 +1,23 @@
 import 'package:flutter/material.dart';
 
 import 'l10n/app_text.dart';
+import 'record/record_screen.dart';
 import 'screens/activities_screen.dart';
 import 'screens/progress_screen.dart';
-import 'screens/record_screen.dart';
+import 'services.dart';
 
 /// Coquille : barre du bas à trois onglets (Enregistrer, Activités, Progrès).
 ///
 /// Les onglets gardent leur état quand on passe de l'un à l'autre.
 class Shell extends StatefulWidget {
   /// Crée la coquille ; [initialTab] : 0 Enregistrer, 1 Activités, 2 Progrès.
-  const Shell({super.key, this.initialTab = 0});
+  const Shell({super.key, this.initialTab = 0, this.mapTiles = true});
 
   /// Onglet ouvert au départ.
   final int initialTab;
+
+  /// Charger les tuiles de carte (faux dans les tests).
+  final bool mapTiles;
 
   @override
   State<Shell> createState() => _ShellState();
@@ -22,13 +26,35 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   late int _tab = widget.initialTab;
 
+  /// Après l'enregistrement d'une sortie : onglet Activités et message.
+  void _onSaved(String name) {
+    setState(() => _tab = 1);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(AppText.of(context).savedMessage(name))));
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = AppText.of(context);
+    final services = SillageScope.of(context);
     return Scaffold(
       body: IndexedStack(
         index: _tab,
-        children: const [RecordScreen(), ActivitiesScreen(), ProgressScreen()],
+        children: [
+          RecordScreen(
+            recorder: services.recorder,
+            settings: services.settings,
+            permissions: services.permissions,
+            location: services.location,
+            save: services.activities.save,
+            onSaved: _onSaved,
+            active: _tab == 0,
+            mapTiles: widget.mapTiles,
+          ),
+          const ActivitiesScreen(),
+          const ProgressScreen(),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,

@@ -1,0 +1,64 @@
+/// Rapport d'un import : importées, ignorées (doublons), en erreur avec leur raison.
+library;
+
+/// Raison d'une erreur d'import (le texte affiché vient des ARB, selon le type).
+enum ImportIssueKind {
+  /// Fichier cité par `activities.csv` mais absent du dossier.
+  missingFile,
+
+  /// Fichier illisible (droits, disque) ; [ImportIssue.detail] : message du système.
+  unreadable,
+
+  /// Contenu refusé par le lecteur (format inconnu, XML ou FIT invalide, aucun point GPS) ;
+  /// [ImportIssue.detail] : message du lecteur.
+  invalid,
+
+  /// `activities.csv` absent ou illisible.
+  noCsv,
+
+  /// Autre erreur ; [ImportIssue.detail] : message de l'erreur.
+  failed,
+}
+
+/// Une erreur d'import.
+class ImportIssue {
+  /// Crée une erreur.
+  const ImportIssue(this.file, this.kind, [this.detail]);
+
+  /// Nom du fichier en cause (chemin relatif dans une archive).
+  final String file;
+
+  /// Type d'erreur.
+  final ImportIssueKind kind;
+
+  /// Précision (message du lecteur ou du système), en français si elle vient du domaine.
+  final String? detail;
+
+  @override
+  String toString() => '$file : ${kind.name}${detail == null ? '' : ' ($detail)'}';
+}
+
+/// Bilan d'un import.
+class ImportReport {
+  /// Crée un bilan.
+  const ImportReport({required this.imported, required this.skipped, required this.issues});
+
+  /// Bilan vide.
+  static const empty = ImportReport(imported: [], skipped: [], issues: []);
+
+  /// Noms des fichiers importés.
+  final List<String> imported;
+
+  /// Noms des fichiers ignorés : doublons (même sport, départ à 60 s près d'une activité déjà
+  /// présente ou importée plus tôt dans le même lot).
+  final List<String> skipped;
+
+  /// Fichiers en erreur, avec leur raison.
+  final List<ImportIssue> issues;
+
+  /// Nombre total de fichiers traités.
+  int get total => imported.length + skipped.length + issues.length;
+}
+
+/// Avancement d'un import : [done] fichiers traités sur [total].
+typedef ImportProgress = void Function(int done, int total);

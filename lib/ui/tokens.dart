@@ -149,6 +149,33 @@ abstract final class SillageSizes {
 
   /// Épaisseur du tracé sur la carte.
   static const double trackWidth = 4;
+
+  /// Chiffres secondaires pendant l'enregistrement (distance, allure, dénivelé).
+  static const double figureMedium = 34;
+
+  /// Diamètre du bouton Départ.
+  static const double startButton = 168;
+
+  /// Hauteur des boutons Pause et Terminer (gros, faciles à toucher en courant).
+  static const double controlHeight = 64;
+
+  /// Rayon du point de position sur la carte.
+  static const double positionDot = 7;
+
+  /// Bord clair autour du point de position.
+  static const double positionDotBorder = 2;
+
+  /// Chrono pendant l'enregistrement (le plus gros chiffre de l'application).
+  static const double chrono = 88;
+
+  /// Hauteur réservée à l'indicateur d'état (pause, GPS) au-dessus du chrono.
+  static const double statusHeight = 40;
+
+  /// Icône d'une puce.
+  static const double chipIcon = 18;
+
+  /// Zoom de la mini-carte pendant l'enregistrement.
+  static const double liveMapZoom = 16;
 }
 
 /// Police de l'application (fichier variable, licence OFL : `assets/fonts/OFL.txt`).

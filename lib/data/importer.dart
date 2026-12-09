@@ -1,0 +1,188 @@
+/// Import de fichiers d'activité (GPX, TCX, FIT, compressés ou non) et de l'archive Strava.
+library;
+
+import 'dart:io';
+import 'dart:typed_data';
+
+import '../domain/domain.dart';
+import 'activity_repository.dart';
+import 'import_report.dart';
+import 'prepare.dart';
+
+/// Signature de `parseActivityFile` (remplaçable dans les tests).
+typedef ParseFunction = Activity Function(String fileName, Uint8List bytes);
+
+/// Signature de `parseStravaActivitiesCsv` (remplaçable dans les tests).
+typedef CsvFunction = List<StravaArchiveEntry> Function(String csv);
+
+/// Nom proposé pour une activité sans nom (fourni par l'interface, en français).
+typedef DefaultName = String Function(Activity a);
+
+/// Importe des activités dans [activities].
+///
+/// Chaque fichier est lu, décodé et préparé (statistiques, passages) dans un autre isolat ;
+/// l'interface reste fluide pendant un gros import. Doublons : même sport et départ à 60 s
+/// près d'une activité présente (ou importée plus tôt dans le même lot) → ignorés.
+class ActivityImporter {
+  /// Crée un importateur ; lecteurs, calculs et [worker] remplaçables dans les tests.
+  ActivityImporter(
+    this.activities, {
+    ParseFunction parse = parseActivityFile,
+    CsvFunction parseCsv = parseStravaActivitiesCsv,
+    StatsFunction stats = computeStats,
+    EffortsFunction efforts = findEfforts,
+    Worker worker = runInIsolate,
+  }) : _parse = parse,
+       _parseCsv = parseCsv,
+       _stats = stats,
+       _efforts = efforts,
+       _worker = worker;
+
+  /// Activités de destination.
+  final ActivityRepository activities;
+
+  final ParseFunction _parse;
+  final CsvFunction _parseCsv;
+  final StatsFunction _stats;
+  final EffortsFunction _efforts;
+  final Worker _worker;
+
+  /// Importe des fichiers isolés. Nom : celui du fichier s'il en a un, sinon [defaultName].
+  Future<ImportReport> importFiles(
+    List<File> files, {
+    required DefaultName defaultName,
+    ImportProgress? onProgress,
+  }) async {
+    final report = _ReportBuilder();
+    final context = await activities.preparationContext();
+    for (final file in files) {
+      final name = file.uri.pathSegments.last;
+      final result = await _importTask(_worker, file.path, name, context, _parse, _stats, _efforts);
+      await _finish(report, name, result, defaultName);
+      onProgress?.call(report.done, files.length);
+    }
+    return report.build(activities);
+  }
+
+  /// Importe le dossier d'archive Strava [root] : `activities.csv` et les fichiers qu'il cite.
+  /// Nom et sport viennent du CSV ; [defaultName] sert si le nom est vide.
+  Future<ImportReport> importStravaArchive(
+    Directory root, {
+    required DefaultName defaultName,
+    ImportProgress? onProgress,
+  }) async {
+    final report = _ReportBuilder();
+    final List<StravaArchiveEntry> entries;
+    try {
+      entries = _parseCsv(await File('${root.path}/activities.csv').readAsString());
+    } on FileSystemException catch (e) {
+      report.issues.add(ImportIssue('activities.csv', ImportIssueKind.noCsv, e.message));
+      return report.build(activities);
+    } on FormatException catch (e) {
+      report.issues.add(ImportIssue('activities.csv', ImportIssueKind.noCsv, e.message));
+      return report.build(activities);
+    }
+    final context = await activities.preparationContext();
+    for (final entry in entries) {
+      // Doublon d'après le CSV : rien à lire.
+      if (await activities.hasDuplicate(entry.sport, entry.date)) {
+        report.skipped.add(entry.path);
+      } else if (!await File('${root.path}/${entry.path}').exists()) {
+        report.issues.add(ImportIssue(entry.path, ImportIssueKind.missingFile));
+      } else {
+        final result = await _importTask(
+          _worker,
+          '${root.path}/${entry.path}',
+          entry.path.split('/').last,
+          context,
+          _parse,
+          _stats,
+          _efforts,
+          sport: entry.sport,
+          name: entry.name,
+        );
+        await _finish(report, entry.path, result, defaultName);
+      }
+      onProgress?.call(report.done, entries.length);
+    }
+    return report.build(activities);
+  }
+
+  Future<void> _finish(
+    _ReportBuilder report,
+    String file,
+    _TaskResult result,
+    DefaultName defaultName,
+  ) async {
+    final prepared = result.prepared;
+    if (prepared == null) {
+      report.issues.add(ImportIssue(file, result.kind!, result.detail));
+      return;
+    }
+    final a = prepared.activity;
+    if (await activities.hasDuplicate(a.sport, a.start)) {
+      report.skipped.add(file);
+      return;
+    }
+    final named = a.name.trim().isEmpty ? prepared.renamed(defaultName(a)) : prepared;
+    await activities.commit(named, notify: false);
+    report.imported.add(file);
+  }
+}
+
+/// Résultat d'une tâche d'import : l'activité préparée, ou la raison de l'échec.
+class _TaskResult {
+  const _TaskResult.ok(PreparedActivity this.prepared) : kind = null, detail = null;
+  const _TaskResult.error(ImportIssueKind this.kind, this.detail) : prepared = null;
+
+  final PreparedActivity? prepared;
+  final ImportIssueKind? kind;
+  final String? detail;
+}
+
+/// Lit, décode et prépare un fichier dans [worker]. Fonction de premier niveau : la fermeture
+/// ne capture que des données transmissibles. [sport] et [name] remplacent ceux du fichier.
+Future<_TaskResult> _importTask(
+  Worker worker,
+  String path,
+  String fileName,
+  PreparationContext context,
+  ParseFunction parse,
+  StatsFunction stats,
+  EffortsFunction efforts, {
+  Sport? sport,
+  String? name,
+}) => worker(() {
+  try {
+    final bytes = File(path).readAsBytesSync();
+    final parsed = parse(fileName, bytes).copyWith(sport: sport, name: name);
+    return _TaskResult.ok(
+      prepareActivity(
+        parsed,
+        autoPause: context.autoPause,
+        segments: context.segments,
+        stats: stats,
+        efforts: efforts,
+      ),
+    );
+  } on FileSystemException catch (e) {
+    return _TaskResult.error(ImportIssueKind.unreadable, e.message);
+  } on FormatException catch (e) {
+    return _TaskResult.error(ImportIssueKind.invalid, e.message);
+  } on Object catch (e) {
+    return _TaskResult.error(ImportIssueKind.failed, e.toString());
+  }
+});
+
+class _ReportBuilder {
+  final imported = <String>[];
+  final skipped = <String>[];
+  final issues = <ImportIssue>[];
+
+  int get done => imported.length + skipped.length + issues.length;
+
+  ImportReport build(ActivityRepository activities) {
+    if (imported.isNotEmpty) activities.notifyChanged();
+    return ImportReport(imported: imported, skipped: skipped, issues: issues);
+  }
+}
