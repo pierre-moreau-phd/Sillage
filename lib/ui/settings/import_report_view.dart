@@ -67,7 +67,8 @@ class ImportReportView extends StatelessWidget {
 String importIssueText(AppText t, ImportIssue issue) => switch (issue.kind) {
   ImportIssueKind.missingFile => t.importIssueMissing,
   ImportIssueKind.unreadable => t.importIssueUnreadable,
-  ImportIssueKind.invalid => t.importIssueInvalid(issue.detail ?? unknownValue),
+  ImportIssueKind.invalid ||
+  ImportIssueKind.noTrack => t.importIssueInvalid(issue.detail ?? unknownValue),
   ImportIssueKind.noCsv => t.importIssueNoCsv,
   ImportIssueKind.failed => t.importIssueFailed(issue.detail ?? unknownValue),
   ImportIssueKind.unavailable => t.garminIssueUnavailable,

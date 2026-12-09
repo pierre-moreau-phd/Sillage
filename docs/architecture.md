@@ -22,6 +22,7 @@
 | `permission_handler` | 12.0.3 (Android 13.0.1) | Autorisation des notifications (Android 13+) pour le service de premier plan. |
 | `intl`, `flutter_localizations` | 0.20.2, SDK | Dates, nombres, textes français. |
 | `archive` | 4.7.1 (déjà là en dépendance indirecte) | Fichier de sauvegarde `.sillage` (zip, écrit et lu en flux depuis le disque). `dart:io` sait compresser (`GZipCodec`) mais pas lire ni écrire un zip ; le format zip garde la sauvegarde ouvrable à la main. |
+| `flutter_secure_storage` | 11.2.0 (S3c) | Coffre Android pour la clé personnelle Garmin : la valeur est chiffrée par une clé du Keystore Android (RSA OAEP + AES-GCM) et ne va jamais dans SQLite ni dans la sauvegarde `.sillage`. Version 11 : extension Android en Java (rien à changer à AGP 8.11 ni à Kotlin), minSdk 24 comme Sillage. Ses fichiers `SharedPreferences` sont exclus des sauvegardes Android (`res/xml/backup_rules.xml`, `data_extraction_rules.xml`) : la clé ne quitte pas le téléphone, et une copie restaurée ailleurs serait illisible (clé Keystore absente). |
 | `flutter_lints` (dév.) | 6.0.0 | Règles d'analyse. |
 | `sqflite_common_ffi` (dév.) | 2.4.0+3 | Tests de la couche données sur une vraie base SQLite, sur l'ordinateur (sans téléphone). |
 
@@ -77,7 +78,7 @@ l'utiliser demande de l'ajouter ici avec sa raison.
   `DartWorker` comptés) et l'écriture du tracé attendait derrière elles : « Enregistrer » ne
   finissait pas. D'où 2 connexions au plus, et des entrées-sorties synchrones pour les tracés.
 - **Taille** : l'APK de débogage pèse environ 150 Mo (noyau Dart de débogage) ; l'APK de publication arm64,
-  16 Mo.
+  16 Mo (S0), 21,3 Mo à S3c.
 
 ## Domaine (`lib/domain/`) — contrat
 
@@ -216,6 +217,9 @@ JSON : dates en ISO 8601 UTC, sport par son nom, paires en `[a, b]`, clés de `b
 
 ### Domaine — précisions de S1
 
+- S3c : `NoTrackException` (`models.dart`, sous-classe de `FormatException`, même message) : levée par le
+  lecteur FIT quand le fichier a des points d'activité mais aucune position (tapis, salle, musculation).
+
 Seul écart de signature : le paramètre nommé `{Sport? sport}` des quatre lecteurs (décision du chef de projet,
 proposée par S2). Un fichier de l'archive Strava sans type de sport est lu avec le sport de `activities.csv`,
 pas avec le plafond de vitesse de la marche (5 m/s) : `parseActivityFile(e.path, bytes, sport: e.sport)`.
@@ -320,6 +324,48 @@ Tout vit dans le dossier documents de l'application (`SillageStore`) : `sillage.
   flux dans un autre isolat et n'extrait que `activities.csv` (le moins profond sert de racine : archive rangée
   dans un dossier acceptée) et les fichiers directs de `activities/` ; noms suspects (`..`, sous-dossiers,
   fichiers cachés) ignorés. Refus traduits par l'écran : `notZip` (pas un zip, ou zip vide), `noCsv`.
+- `ActivityImporter.importBytes(nom, octets, …)` (S3c) : import d'un fichier déjà en mémoire (FIT téléchargé de
+  Garmin), même chemin que `importFiles` (isolat, doublons, rapport). Types d'erreur ajoutés : `unavailable`
+  (fichier Garmin introuvable), `unsupported` (fichier partagé qui n'est ni GPX, ni TCX, ni FIT), `noTrack`
+  (fichier sans aucune position : `NoTrackException` du domaine).
+
+### Garmin (S3c, `data/garmin/`, décision 003)
+
+- `GarminApi` (`garmin_api.dart`) : client HTTP injectable (`http.Client`), 30 s par requête.
+  - Échange : `POST /personalapitoken-service/personal-api/personal-api-key/token`, en-tête
+    `Authorization: ApiKey <clé>` ; réponse = un JWT en texte brut, dont on lit `exp`.
+  - Liste : `GET /activitylist-service/activities/search/activities?start=&limit=&startDate=AAAA-MM-JJ&sortOrder=asc`
+    (tableau JSON de résumés, vide à la fin ; `parseGarminActivities`, `GarminActivity`).
+  - Fichier : `GET /download-service/files/activity/{id}` → zip qui contient le FIT (`garminActivityFile` prend
+    la première entrée `.fit`, `.gpx` ou `.tcx` ; un FIT brut est aussi accepté).
+  - Erreurs → `GarminException(GarminError)` : `keyRefused`, `tokenRefused`, `network`, `rateLimited` (avec le
+    délai de `Retry-After`, en secondes ou en date HTTP), `notFound`, `server`. Ni la clé ni le jeton ne
+    paraissent dans un `toString`.
+- `GarminSession` (`garmin_session.dart`) : jeton en mémoire seulement, réutilisé tant qu'il lui reste plus
+  d'une heure (règle de l'exemple officiel). Jeton refusé (401) : un nouvel échange puis un seul nouvel essai.
+  `Retry-After` de 30 s au plus : attente puis un seul nouvel essai ; plus long : arrêt.
+- `GarminSync` (`garmin_sync.dart`) : `syncIfDue` (ouverture : clé présente, pas refusée, dernière synchro de
+  plus de 15 min), `sync` (tirer pour actualiser ; une seule à la fois), `verify` (une nouvelle clé n'est rangée
+  que si Garmin l'accepte), `removeKey`, `setKeyExpiry`, `expiryToWarn` (14 jours avant, une fois par jour),
+  `changes`, `lastIssues`.
+  - Fenêtre : depuis le curseur (départ de la dernière sortie traitée), ou 30 jours à la première synchro
+    (l'historique passe par l'archive Strava), moins un jour de marge. Pages de 20 ; 10 pages et
+    50 téléchargements au plus par synchro. Le curseur avance après chaque sortie : une coupure reprend où
+    elle s'est arrêtée.
+  - Nom Garmin gardé ; sport d'après `activityType.typeKey` (`garminSport`) ; type inconnu → sport du FIT
+    (puis marche) : `Sport` n'a pas de valeur « autre ». Doublons : règle de l'import (même sport, départ à
+    60 s près).
+  - Sans tracé (`hasPolyline` faux : rien n'est téléchargé ; ou FIT sans position) : compté « sans tracé »,
+    pas refusé.
+  - Échec : rangé dans l'état, avec la prochaine tentative (`Retry-After`, ou 15 min pour un 429 sans
+    en-tête) ; aucune exception ne remonte à l'écran.
+- `GarminStatusStore` (`garmin_status.dart`) : dans la table `settings` : curseur, dernière synchro et ses
+  comptes, dernière erreur (son type seulement) et sa date, prochaine tentative, expiration de la clé et sa
+  source (API ou saisie). Rien de secret : la sauvegarde `.sillage` peut l'emporter.
+- `KeyVault` (`key_vault.dart`) : `SecureKeyVault` (coffre Android) ; `MemoryKeyVault` pour les tests. La clé
+  n'est lue qu'au moment d'un échange.
+- Expiration de la clé : l'API ne la donne pas (le jeton vit 24 h). Sillage la déduit seulement si un jeton
+  vit moins de 23 h (hypothèse : jeton borné par la fin de la clé, non vérifiée) ; sinon Pierre peut la saisir.
 
 ## Enregistrement (`lib/record/`)
 
@@ -443,6 +489,29 @@ tracé), segments (liste, détail), records, carte de chaleur, import, réglages
   nettoyage des copies du sélecteur) : doublure `FakeFileActions` dans `test/support/fake_ui.dart`.
 - `mapTiles: false` (tests) : cartes sans tuiles, partout.
 
+### Garmin et partage Android (S3c)
+
+- **Réglages > Garmin** (`settings/garmin_screen.dart`, textes et messages dans `garmin_text.dart`) : champ
+  masqué (sans correction ni suggestions), « Vérifier » (la clé n'est rangée que si Garmin l'accepte, puis une
+  synchro part en arrière-plan), « Retirer » (confirmation), expiration (donnée par l'API, ou saisie par un
+  sélecteur de date ; « inconnue » sinon), ligne d'état (dernière synchro et ses comptes, ou dernière erreur et
+  sa date, ou prochaine tentative) avec un bouton de synchro, marche à suivre repliée (dépliée sans clé, à
+  14 jours de l'expiration ou clé refusée). La même ligne d'état sert de sous-titre à l'entrée Garmin des
+  Réglages.
+- **Quand** : à l'ouverture et au retour au premier plan (`ui/app_events.dart`, après la première image, sans
+  rien bloquer), et en tirant la liste des Activités (`RefreshIndicator`, aussi sur la liste vide). Message
+  discret (`SnackBar`) : « N sorties Garmin ajoutées », « rien de nouveau » (seulement sur demande) ou l'erreur
+  traduite ; clé refusée → bouton « Voir ». Avertissement d'expiration à l'ouverture, une fois par jour.
+- **Partage** : `MainActivity.kt` reçoit `SEND`, `SEND_MULTIPLE` et `VIEW` (« Ouvrir avec »). Chaque
+  `content://` est copié sur un fil à part dans `cache/shared/<n>/<nom>` si son nom finit par `.fit`, `.gpx` ou
+  `.tcx` (`.gz` compris), sinon il est noté `unsupported` (copie impossible : `unreadable`). Canal
+  `sillage/share` : `take` rend et vide la file d'attente, `received` prévient Dart. `launchMode="singleTask"` :
+  un partage arrive dans l'instance ouverte (`onNewIntent`), et l'intent de départ n'est lu qu'à la première
+  création (pas après une rotation). Filtres d'intention : les types MIME courants (`application/octet-stream`,
+  `vnd.ant.fit`, `gpx+xml`, `vnd.garmin.tcx+xml`, XML, gzip…) ; l'extension fait le tri. Côté Dart :
+  `ui/share/share_inbox.dart` (`ShareInbox`, doublure `FakeShareInbox`) ; `AppEvents` ouvre
+  `ImportScreen(shared: …)` (« Fichier reçu »), qui importe, montre le rapport et supprime les copies.
+
 ## Identité
 
 - Police Space Grotesk (la même que Mollo), chiffres tabulaires pour le chrono et les mesures.
@@ -475,3 +544,5 @@ tracé), segments (liste, détail), records, carte de chaleur, import, réglages
 - Mesures de vitesse : `test/domain/perf_test.dart`, tag `perf` (déclaré dans `dart_test.yaml`). Les tests sont
   rapides et donc inclus par défaut ; `flutter test --exclude-tags perf` les écarte.
 - Émulateur : toujours `adb -s emulator-5554`.
+- Garmin (S3c) : `test/support/fake_garmin.dart` (faux serveur Garmin sur `MockClient` : échange, pages,
+  zips, réponses imposées, journal des requêtes). Aucune vraie clé dans le dépôt.

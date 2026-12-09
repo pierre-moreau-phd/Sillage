@@ -181,12 +181,19 @@ class GarminSync {
       ];
       for (final a in todo.take(maxDownloads)) {
         if (a.hasTrack == false) {
-          noTrack++;
+          noTrack++; // `hasPolyline` faux : rien à télécharger
         } else {
           final report = await _importOne(key, a, defaultName);
           added += report.imported.length;
           skipped += report.skipped.length;
-          issues.addAll(report.issues);
+          for (final issue in report.issues) {
+            // Séance sans GPS (musculation, tapis) : ignorée, pas refusée.
+            if (issue.kind == ImportIssueKind.noTrack) {
+              noTrack++;
+            } else {
+              issues.add(issue);
+            }
+          }
         }
         await status.setCursor(a.start.millisecondsSinceEpoch);
       }

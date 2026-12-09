@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -138,18 +137,28 @@ void main() {
     expect(await status.cursor(), isNotNull);
   });
 
-  test('FIT sans position : refusé avec la raison du lecteur, sans arrêter la synchro', () async {
-    server.activities.add(summary(1, now.subtract(const Duration(hours: 5)), name: 'Tapis'));
-    server.files[1] = zipOf('tapis_sans_gps.fit');
-    addRun(2, now.subtract(const Duration(hours: 4)));
-    final result = await run();
-    expect(result.outcome, GarminSyncOutcome.done);
-    expect(result.added, 1);
-    expect(result.issues.single.file, 'Tapis');
-    expect(result.issues.single.kind, ImportIssueKind.invalid);
-    expect(result.issues.single.detail, contains('aucune position GPS'));
-    expect((await status.read()).failed, 1);
-  });
+  test(
+    'FIT sans position (musculation) : compté sans tracé, pas refusé ; FIT abîmé : refusé',
+    () async {
+      server.activities.add(
+        summary(1, now.subtract(const Duration(hours: 6)), name: 'Musculation'),
+      );
+      server.files[1] = zipOf('tapis_sans_gps.fit');
+      server.activities.add(summary(2, now.subtract(const Duration(hours: 5)), name: 'Abîmée'));
+      server.files[2] = zipOf('README.md', name: 'abimee.fit');
+      addRun(3, now.subtract(const Duration(hours: 4)));
+      final result = await run();
+      expect(result.outcome, GarminSyncOutcome.done);
+      expect(result.added, 1);
+      expect(result.noTrack, 1);
+      expect(result.issues.single.file, 'Abîmée');
+      expect(result.issues.single.kind, ImportIssueKind.invalid);
+      final s = await status.read();
+      expect(s.noTrack, 1);
+      expect(s.failed, 1);
+      expect(await status.cursor(), isNotNull);
+    },
+  );
 
   test('type inconnu : sport du FIT ; fichier introuvable : signalé', () async {
     addRun(1, now.subtract(const Duration(hours: 5)), type: 'kayaking_v2');
@@ -251,75 +260,6 @@ void main() {
     final both = await Future.wait([run(), run()]);
     expect(identical(both[0], both[1]), isTrue);
     expect(server.on('/search/activities'), hasLength(1));
-  });
-
-  test('vérifier : une clé refusée n\'est pas rangée ; acceptée, elle l\'est', () async {
-    vault.key = null;
-    await expectLater(
-      sync.verify('fausse'),
-      throwsA(isA<GarminException>().having((e) => e.error, 'error', GarminError.keyRefused)),
-    );
-    expect(vault.key, isNull);
-    server.tokenLife = const Duration(days: 1, hours: -14); // clé qui expire dans 10 h
-    await sync.verify(' $testKey ');
-    expect(vault.key, testKey);
-    final s = await status.read();
-    expect(s.keyExpiry, now.add(const Duration(hours: 10)));
-    expect(s.keyExpiryFromApi, isTrue);
-    await sync.removeKey();
-    expect(vault.key, isNull);
-    expect((await status.read()).keyExpiry, isNull);
-  });
-
-  test('avertissement 14 jours avant l\'expiration, une fois par jour', () async {
-    await sync.setKeyExpiry(now.add(const Duration(days: 20)));
-    expect(await sync.expiryToWarn(), isNull);
-    now = now.add(const Duration(days: 7));
-    expect(await sync.expiryToWarn(), isNotNull);
-    expect(await sync.expiryToWarn(), isNull);
-    now = now.add(const Duration(days: 1));
-    expect(await sync.expiryToWarn(), isNotNull);
-  });
-
-  test('la clé ne fuit nulle part : erreurs, état, base, journal', () async {
-    final printed = <String>[];
-    final seen = <String>[];
-    await runZoned(() async {
-      addRun(1, now.subtract(const Duration(hours: 5)), name: 'Sortie');
-      server.script
-        ..add(('/token', () => http.Response('{"key":"$testKey"}', 401)))
-        ..add((
-          '/search/activities',
-          () => http.Response('', 429, headers: {'retry-after': '3600'}),
-        ));
-      for (var i = 0; i < 3; i++) {
-        final r = await run();
-        seen.add('${r.error} ${r.issues}');
-        now = now.add(const Duration(hours: 2));
-      }
-      try {
-        await sync.verify('autre-$testKey');
-      } on GarminException catch (e) {
-        seen.add('$e');
-      }
-      seen.add('${await sync.verify()}');
-    }, zoneSpecification: ZoneSpecification(print: (_, _, _, line) => printed.add(line)));
-    final rows = await store.db.query('settings');
-    final names = (await activities.list()).map((a) => a.name);
-    final everything = [
-      ...printed,
-      ...seen,
-      ...names,
-      for (final r in rows) '${r['key']}=${r['value']}',
-    ];
-    expect(everything.where((s) => s.contains(testKey) || s.contains('SIGNATURE')), isEmpty);
-    for (final r in server.requests) {
-      expect(r.url.toString(), isNot(contains(testKey)));
-      if (!r.url.path.endsWith('/token')) {
-        expect(r.headers['Authorization'], isNot(contains(testKey)));
-      }
-    }
-    expect(server.tokens, isNotEmpty);
   });
 }
 

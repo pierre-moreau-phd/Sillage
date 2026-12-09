@@ -199,6 +199,8 @@ Future<_TaskResult> _importTask(
     );
   } on FileSystemException catch (e) {
     return _TaskResult.error(ImportIssueKind.unreadable, e.message);
+  } on NoTrackException catch (e) {
+    return _TaskResult.error(ImportIssueKind.noTrack, e.message);
   } on FormatException catch (e) {
     return _TaskResult.error(ImportIssueKind.invalid, e.message);
   } on Object catch (e) {
