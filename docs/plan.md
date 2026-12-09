@@ -4,9 +4,9 @@
 | --- | --- | --- | --- |
 | S0 | Squelette Flutter, dépendances, Android, contrat du domaine en signatures, coquille, outils | — | fait (50d9587) |
 | S1 | Domaine : nettoyage, statistiques, direct, records, segments, chaleur, GPX/TCX/FIT, tests | S0 | fait (ea4605e) |
-| S2 | Données (SQLite, tracés, sauvegarde) + enregistrement (GPS, service, journal) + écran Enregistrer 
-| S3a | Activités : liste, détail, carte, graphiques, export, création de segment | S1, S2 | à faire |
-| S3b | Progrès, records, segments, carte de chaleur, import (archive Strava), réglages | S1, S2 | à faire |
+| S2 | Données (SQLite, tracés, sauvegarde) + enregistrement (GPS, service, journal) + écran Enregistrer | S0 | fait (9be7908) |
+| S3a | Activités : liste, détail, carte, graphiques, export, création de segment | S1, S2 | en cours |
+| S3b | Progrès, records, segments, carte de chaleur, import (archive Strava), réglages | S1, S2 | en cours |
 | S3c | Synchronisation Garmin (API personnelle, décision 003) + import par partage Android | S1, S2 | à faire |
 | S4 | Relecture indépendante + essai complet sur l'émulateur | S3 | à faire |
 | S5 | Corrections, captures, bilan | S4 | à faire |
