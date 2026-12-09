@@ -205,8 +205,14 @@ class ActivityStats {
 /// sans précision est gardé), les sauts plus rapides que `sport.maxPlausibleSpeed` et les
 /// doublons de temps (même instant : le premier est gardé). Rend les points dans l'ordre du temps.
 ///
-/// Un point aux coordonnées impossibles (hors de ±90°, ±180°, ou non finies) est aussi retiré.
-/// Les sauts sont mesurés depuis le dernier point gardé.
+/// Un point aux coordonnées impossibles (hors de ±90°, ±180°, ou non finies) ou en (0, 0) est
+/// aussi retiré. Les sauts sont mesurés depuis le dernier point gardé.
+///
+/// Recalage (S5) : un saut impossible après plus de 60 s sans point (`gapSeconds`), ou 5 points
+/// refusés mais plausibles l'un après l'autre (`reanchorPoints`), font repartir le filtre du
+/// nouveau point ; un premier morceau de moins de 5 points ainsi contredit (premier point
+/// aberrant) est retiré. Le trou compte comme une pause : les lecteurs de fichiers l'ajoutent
+/// à `Activity.pauses`, `LiveTracker` à ses `pauses` ; cette fonction ne rend que les points.
 List<TrackPoint> cleanTrack(List<TrackPoint> raw, Sport sport) => cleanPoints(raw, sport);
 
 /// Calcule les statistiques de [a].

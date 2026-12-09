@@ -52,6 +52,10 @@
   "@sportHike": {
     "description": "Sport : randonnée."
   },
+  "sportOther": "Autre",
+  "@sportOther": {
+    "description": "Sport : autre, ou inconnu (fichier sans type de sport, type non reconnu)."
+  },
   "activityName": "{sport, select, run{Course} ride{Vélo} walk{Marche} hike{Randonnée} other{Sortie}} {moment, select, morning{du matin} noon{du midi} afternoon{de l'après-midi} evening{du soir} other{de nuit}}",
   "@activityName": {
     "description": "Nom proposé d'une sortie d'après le sport et l'heure du départ (Course du matin…).",

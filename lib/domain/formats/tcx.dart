@@ -7,13 +7,12 @@ import '../src/import_guard.dart';
 import '../src/text_values.dart';
 import '../src/track_filter.dart';
 import '../src/xml_lite.dart';
-import '../stats.dart';
 
 /// Lit une activité TCX : les `Trackpoint` avec position de tous les `Lap`, dans l'ordre.
 ///
 /// Rend une activité de source `tcx`, d'identifiant neuf (`newId`), aux points nettoyés
 /// (`cleanTrack`) ; sport d'après l'attribut `Sport` (`Running` → run, `Biking` → ride,
-/// `walk` sinon) ; nom = `Notes` ou vide ; fréquence cardiaque si présente.
+/// `other` sinon) ; nom = `Notes` ou vide ; fréquence cardiaque si présente.
 /// Lève `FormatException` avec un message clair si le XML est invalide ou sans point GPS.
 ///
 /// Précisions (S1) : on lit le premier `Activity` de `Activities` (sport et nom) et les
@@ -44,14 +43,14 @@ Activity parseTcx(String xml, {Sport? sport}) => guardImport('TCX', () {
       switch (activity.attributes['Sport']?.trim().toLowerCase()) {
         'running' => Sport.run,
         'biking' => Sport.ride,
-        _ => Sport.walk,
+        _ => Sport.other,
       };
   return importedActivity(
     format: 'TCX',
     source: ActivitySource.tcx,
     sport: chosen,
     name: activity.child('Notes')?.text ?? '',
-    points: cleanTrack(raw, chosen),
+    raw: raw,
   );
 });
 

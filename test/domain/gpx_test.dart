@@ -57,12 +57,14 @@ void main() {
       expect(a.points[1].time, DateTime.utc(2026, 7, 14, 8, 0, 5, 250));
     });
 
-    test('type inconnu ou absent : marche ; types numériques de Strava', () {
+    test('type inconnu ou absent : autre (jamais marche) ; types numériques de Strava', () {
       String withType(String type) =>
           '$_gpxHead<trk>$type<trkseg><trkpt lat="1" lon="1"><time>2026-01-01T00:00:00Z</time>'
+          '</trkpt><trkpt lat="1" lon="1.00001"><time>2026-01-01T00:00:01Z</time>'
           '</trkpt></trkseg></trk></gpx>';
-      expect(parseGpx(withType('')).sport, Sport.walk);
-      expect(parseGpx(withType('<type>yoga</type>')).sport, Sport.walk);
+      expect(parseGpx(withType('')).sport, Sport.other);
+      expect(parseGpx(withType('<type>yoga</type>')).sport, Sport.other);
+      expect(parseGpx(withType('<type>other</type>')).sport, Sport.other);
       expect(parseGpx(withType('<type>9</type>')).sport, Sport.run);
       expect(parseGpx(withType('<type>1</type>')).sport, Sport.ride);
       expect(parseGpx(withType('<type>mountain_biking</type>')).sport, Sport.ride);
@@ -73,8 +75,10 @@ void main() {
       final asRide = parseGpx(xml, sport: Sport.ride);
       expect(asRide.sport, Sport.ride);
       expect(asRide.points, hasLength(121));
-      // Lu comme marche (5 m/s au plus), il serait presque vidé.
-      expect(parseGpx(xml).points.length, lessThan(5));
+      // Sans type (S5) : « autre », plafond large, aucun point perdu non plus.
+      final unknown = parseGpx(xml);
+      expect(unknown.sport, Sport.other);
+      expect(unknown.points, hasLength(121));
     });
 
     test('erreurs claires', () {

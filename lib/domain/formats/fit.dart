@@ -7,11 +7,10 @@ import '../models.dart';
 import '../sport.dart';
 import '../src/fit_decoder.dart';
 import '../src/import_guard.dart';
-import '../stats.dart';
 
 /// Lit une activité FIT : messages `record` (position en semicercles, altitude, fréquence
 /// cardiaque, horodatage depuis le 31-12-1989 UTC), sport d'après le message `sport` ou
-/// `session` (`walk` sinon), nom vide.
+/// `session` (`other` sinon), nom vide.
 ///
 /// Rend une activité de source `fit`, d'identifiant neuf (`newId`), aux points nettoyés
 /// (`cleanTrack`). Lève `FormatException` avec un message clair si l'en-tête ou un message est
@@ -63,7 +62,7 @@ Activity parseFit(Uint8List bytes, {Sport? sport}) => guardImport('FIT', () {
   if (raw.isEmpty) {
     throw const FormatException('Ce FIT ne contient aucun point d\'activité (message record).');
   }
-  final chosen = sport ?? sessionSport ?? profileSport ?? Sport.walk;
+  final chosen = sport ?? sessionSport ?? profileSport ?? Sport.other;
   final pauses = _pauses(timer);
   final kept = [
     for (final p in raw)
@@ -74,7 +73,7 @@ Activity parseFit(Uint8List bytes, {Sport? sport}) => guardImport('FIT', () {
     source: ActivitySource.fit,
     sport: chosen,
     name: '',
-    points: cleanTrack(kept, chosen),
+    raw: kept,
     pauses: pauses,
   );
 });

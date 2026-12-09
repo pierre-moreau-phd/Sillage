@@ -7,12 +7,11 @@ import '../src/import_guard.dart';
 import '../src/text_values.dart';
 import '../src/track_filter.dart';
 import '../src/xml_lite.dart';
-import '../stats.dart';
 
 /// Lit une activité GPX (1.0 ou 1.1) : tous les `trkpt` de toutes les traces, dans l'ordre.
 ///
 /// Rend une activité de source `gpx`, d'identifiant neuf (`newId`), aux points nettoyés
-/// (`cleanTrack`) ; nom = `trk/name` (vide sinon) ; sport d'après `trk/type` (`walk` sinon).
+/// (`cleanTrack`) ; nom = `trk/name` (vide sinon) ; sport d'après `trk/type` (`other` sinon).
 /// Lève `FormatException` avec un message clair si le XML est invalide ou s'il n'y a aucun point
 /// horodaté.
 ///
@@ -21,7 +20,8 @@ import '../stats.dart';
 /// `gpxtpx:hr` et équivalents) ; `type` accepte les libellés usuels (`running`, `cycling`,
 /// `hiking`, `Run`…) et les types numériques des anciens GPX de Strava (1, 4, 9, 10). Les
 /// coupures entre `trkseg` ne deviennent pas des pauses (elles marquent aussi des pertes de
-/// signal) : l'activité lue n'a pas de pause manuelle.
+/// signal) ; seuls les trous du nettoyage (saut impossible après un silence, recalage : voir
+/// `cleanTrack`) deviennent des pauses.
 ///
 /// [sport], s'il est fourni, prime sur le sport du fichier, pour le nettoyage (plafond de
 /// vitesse) comme pour `Activity.sport` (fichier sans type, sport connu par ailleurs).
@@ -42,13 +42,13 @@ Activity parseGpx(String xml, {Sport? sport}) => guardImport('GPX', () {
     }
   }
   if (raw.isEmpty) throw const FormatException('Ce GPX ne contient aucun point horodaté.');
-  final chosen = sport ?? sportFromLabel(first?.child('type')?.text ?? '') ?? Sport.walk;
+  final chosen = sport ?? sportFromLabel(first?.child('type')?.text ?? '') ?? Sport.other;
   return importedActivity(
     format: 'GPX',
     source: ActivitySource.gpx,
     sport: chosen,
     name: first?.child('name')?.text ?? '',
-    points: cleanTrack(raw, chosen),
+    raw: raw,
   );
 });
 
@@ -78,7 +78,7 @@ TrackPoint? _point(XmlNode pt) {
 /// Précisions (S1) : coordonnées et altitude écrites au plus court qui relit le même nombre
 /// (jamais en notation exponentielle) ; heures en UTC, millisecondes si non nulles ; un nouveau
 /// `trkseg` après chaque pause manuelle (information gardée pour les autres logiciels ; Sillage
-/// ne la relit pas). `type` : `running`, `cycling`, `walking` ou `hiking`.
+/// ne la relit pas). `type` : `running`, `cycling`, `walking`, `hiking` ou `other`.
 String toGpx(Activity a) {
   final breaks = pauseBreaks(a.points, a.pauses);
   final b = StringBuffer()
@@ -120,6 +120,7 @@ String _gpxType(Sport s) => switch (s) {
   Sport.ride => 'cycling',
   Sport.walk => 'walking',
   Sport.hike => 'hiking',
+  Sport.other => 'other',
 };
 
 /// Nombre au plus court qui se relit à l'identique, sans exposant (12 décimales au-delà).

@@ -91,10 +91,11 @@ List<StravaArchiveEntry> parseStravaActivitiesCsv(String csv) {
 /// Sport Sillage d'un type d'activité Strava, sans tenir compte de la casse ni des espaces.
 ///
 /// `Run`, `Trail Run`, `Virtual Run` → run ; `Ride`, `Virtual Ride`, `E-Bike Ride`,
-/// `Mountain Bike Ride`, `Gravel Ride` → ride ; `Walk` → walk ; `Hike` → hike ; inconnu → walk.
+/// `Mountain Bike Ride`, `Gravel Ride` → ride ; `Walk` → walk ; `Hike` → hike ; inconnu (ski,
+/// natation, kayak, type vide…) → other, jamais la marche par défaut.
 /// Les libellés français d'une archive en français (`Course à pied`, `Vélo`, `Marche`,
 /// `Randonnée`…) donnent le même résultat.
 ///
 /// Précision (S1) : les autres libellés courants (`Trail`, `VTT`, `Gravel`, `Velomobile`…)
 /// sont reconnus par mots-clés.
-Sport sportFromStravaType(String type) => sportFromLabel(type) ?? Sport.walk;
+Sport sportFromStravaType(String type) => sportFromLabel(type) ?? Sport.other;

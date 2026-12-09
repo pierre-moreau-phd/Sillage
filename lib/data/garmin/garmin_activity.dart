@@ -85,14 +85,16 @@ List<GarminActivity> parseGarminActivities(Object? json) {
 /// `ultra_run`, `obstacle_run`… (tout type qui contient `run`) ; vélo : `cycling`,
 /// `road_biking`, `mountain_biking`, `gravel_cycling`, `e_bike_*`… (`cycl`, `bik`, `ride`) ;
 /// randonnée : `hiking`, `mountaineering`, `snow_shoe*` ; marche : `walking`,
-/// `casual_walking`, `speed_walking`… (`walk`). Sillage n'a pas de sport « autre » : un type
-/// inconnu (ski, kayak…) garde le sport lu dans le FIT, ou la marche (règle du domaine).
+/// `casual_walking`, `speed_walking`… (`walk`). La moto (`motorcycling`…) n'est pas du vélo. Un
+/// type inconnu (ski, kayak, moto…) rend null : la synchro prend le sport lu dans le FIT, sinon
+/// `Sport.other` (jamais la marche par défaut).
 Sport? garminSport(String? typeKey) {
   final key = typeKey?.toLowerCase();
   if (key == null || key.isEmpty) return null;
   if (key.contains('hik') || key.contains('mountaineering') || key.startsWith('snow_shoe')) {
     return Sport.hike;
   }
+  if (key.contains('motor')) return null;
   if (key.contains('cycl') || key.contains('bik') || key.contains('ride')) return Sport.ride;
   if (key.contains('run')) return Sport.run;
   if (key.contains('walk')) return Sport.walk;

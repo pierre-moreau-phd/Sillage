@@ -44,8 +44,10 @@ void main() {
       final e = entries.last;
       final bytes = File('test/fixtures/$_dir/${e.path}').readAsBytesSync();
       expect(parseActivityFile(e.path, bytes, sport: e.sport).points, hasLength(300));
-      // Sans le sport : marche, plafond de 5 m/s, le tracé est presque vidé.
-      expect(parseActivityFile(e.path, bytes).points.length, lessThan(30));
+      // Sans le sport (S5) : « autre », plafond large, aucun point perdu non plus.
+      final unknown = parseActivityFile(e.path, bytes);
+      expect(unknown.sport, Sport.other);
+      expect(unknown.points, hasLength(300));
     });
 
     test('colonnes repérées par leur nom ; colonne manquante → FormatException', () {
@@ -98,8 +100,13 @@ void main() {
       'VTT': Sport.ride,
       'Marche': Sport.walk,
       'Randonnée': Sport.hike,
-      'Swim': Sport.walk,
-      '': Sport.walk,
+      'Swim': Sport.other,
+      'Alpine Ski': Sport.other,
+      'Nordic Ski': Sport.other,
+      'Inline Skate': Sport.other,
+      'Kayaking': Sport.other,
+      'Workout': Sport.other,
+      '': Sport.other,
     };
     for (final MapEntry(key: type, value: sport) in cases.entries) {
       expect(sportFromStravaType(type), sport, reason: type);
