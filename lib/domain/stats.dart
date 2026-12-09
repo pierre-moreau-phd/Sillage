@@ -1,0 +1,216 @@
+/// Nettoyage du tracé et statistiques d'une activité.
+library;
+
+import 'equality.dart';
+import 'json.dart';
+import 'models.dart';
+import 'sport.dart';
+
+/// Précision horizontale au-delà de laquelle `cleanTrack` retire un point, en mètres.
+const double maxAccuracy = 25;
+
+/// Durée minimale sous `Sport.autoPauseSpeed` pour déclencher la pause automatique, en secondes.
+const double autoPauseMinSeconds = 5;
+
+/// Fenêtre de lissage de la vitesse (vitesse max, vitesse en direct), en secondes.
+const double speedWindowSeconds = 10;
+
+/// Hystérésis du dénivelé : une variation d'altitude n'est comptée qu'au-delà de ce seuil, en m.
+const double elevationHysteresis = 3;
+
+/// Nombre maximal de points des profils d'altitude et de vitesse.
+const int maxProfilePoints = 300;
+
+/// Un kilomètre de l'activité (le dernier peut être partiel).
+class Split {
+  /// Crée un découpage.
+  const Split({required this.index, required this.meters, required this.seconds, this.eleDelta});
+
+  /// Lit un découpage écrit par [toJson].
+  factory Split.fromJson(Map<String, Object?> json) => Split(
+    index: json['index']! as int,
+    meters: readDouble(json['meters']),
+    seconds: readDouble(json['seconds']),
+    eleDelta: readDoubleOrNull(json['eleDelta']),
+  );
+
+  /// Rang, à partir de 1.
+  final int index;
+
+  /// Longueur en mètres : 1000, sauf le dernier, partiel.
+  final double meters;
+
+  /// Temps de déplacement en secondes (hors pauses manuelles et automatiques).
+  final double seconds;
+
+  /// Altitude d'arrivée moins altitude de départ, en mètres ; null sans altitude.
+  final double? eleDelta;
+
+  /// Forme JSON (clés `index`, `meters`, `seconds`, `eleDelta`).
+  Map<String, Object?> toJson() => {
+    'index': index,
+    'meters': meters,
+    'seconds': seconds,
+    'eleDelta': eleDelta,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is Split &&
+      other.index == index &&
+      other.meters == meters &&
+      other.seconds == seconds &&
+      other.eleDelta == eleDelta;
+
+  @override
+  int get hashCode => Object.hash(index, meters, seconds, eleDelta);
+}
+
+/// Statistiques calculées d'une activité (rangées en JSON par la couche données).
+class ActivityStats {
+  /// Crée des statistiques.
+  const ActivityStats({
+    required this.distance,
+    required this.elapsed,
+    required this.moving,
+    required this.avgSpeed,
+    required this.maxSpeed,
+    this.elevationGain,
+    this.elevationLoss,
+    this.avgHr,
+    this.maxHr,
+    this.splits = const [],
+    this.bestEfforts = const {},
+    this.elevationProfile = const [],
+    this.speedProfile = const [],
+  });
+
+  /// Lit des statistiques écrites par [toJson].
+  factory ActivityStats.fromJson(Map<String, Object?> json) => ActivityStats(
+    distance: readDouble(json['distance']),
+    elapsed: readDouble(json['elapsed']),
+    moving: readDouble(json['moving']),
+    avgSpeed: readDouble(json['avgSpeed']),
+    maxSpeed: readDouble(json['maxSpeed']),
+    elevationGain: readDoubleOrNull(json['elevationGain']),
+    elevationLoss: readDoubleOrNull(json['elevationLoss']),
+    avgHr: json['avgHr'] as int?,
+    maxHr: json['maxHr'] as int?,
+    splits: [
+      for (final s in json['splits']! as List<Object?>) Split.fromJson(s! as Map<String, Object?>),
+    ],
+    bestEfforts: {
+      for (final e in (json['bestEfforts']! as Map<String, Object?>).entries)
+        int.parse(e.key): readDouble(e.value),
+    },
+    elevationProfile: readPairs(json['elevationProfile']),
+    speedProfile: readPairs(json['speedProfile']),
+  );
+
+  /// Distance, en mètres.
+  final double distance;
+
+  /// Temps total du premier au dernier point, en secondes.
+  final double elapsed;
+
+  /// Temps de déplacement en secondes : hors pauses manuelles et hors pause automatique.
+  final double moving;
+
+  /// Vitesse moyenne en m/s = [distance] / [moving] (0 si [moving] est nul).
+  final double avgSpeed;
+
+  /// Vitesse maximale en m/s, lissée sur `speedWindowSeconds` (10 s).
+  final double maxSpeed;
+
+  /// Dénivelé positif en mètres, hystérésis de 3 m ; null sans altitude.
+  final double? elevationGain;
+
+  /// Dénivelé négatif en mètres (valeur positive), hystérésis de 3 m ; null sans altitude.
+  final double? elevationLoss;
+
+  /// Fréquence cardiaque moyenne (battements/min) ; null si le fichier n'en a pas.
+  final int? avgHr;
+
+  /// Fréquence cardiaque maximale (battements/min) ; null si le fichier n'en a pas.
+  final int? maxHr;
+
+  /// Découpage par kilomètre ; le dernier est partiel.
+  final List<Split> splits;
+
+  /// Distance cible (m, voir `bestEffortTargets`) → meilleur temps (s) dans l'activité.
+  /// Seules les cibles atteintes y figurent.
+  final Map<int, double> bestEfforts;
+
+  /// Profil d'altitude : (distance en m, altitude en m), au plus 300 points ; vide sans altitude.
+  final List<(double distance, double ele)> elevationProfile;
+
+  /// Profil de vitesse lissée : (distance en m, vitesse en m/s), au plus 300 points.
+  final List<(double distance, double speed)> speedProfile;
+
+  /// Forme JSON. `bestEfforts` a des clés texte (`"5000"`), les profils sont des paires `[a, b]`.
+  Map<String, Object?> toJson() => {
+    'distance': distance,
+    'elapsed': elapsed,
+    'moving': moving,
+    'avgSpeed': avgSpeed,
+    'maxSpeed': maxSpeed,
+    'elevationGain': elevationGain,
+    'elevationLoss': elevationLoss,
+    'avgHr': avgHr,
+    'maxHr': maxHr,
+    'splits': [for (final s in splits) s.toJson()],
+    'bestEfforts': {for (final e in bestEfforts.entries) '${e.key}': e.value},
+    'elevationProfile': writePairs(elevationProfile),
+    'speedProfile': writePairs(speedProfile),
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is ActivityStats &&
+      other.distance == distance &&
+      other.elapsed == elapsed &&
+      other.moving == moving &&
+      other.avgSpeed == avgSpeed &&
+      other.maxSpeed == maxSpeed &&
+      other.elevationGain == elevationGain &&
+      other.elevationLoss == elevationLoss &&
+      other.avgHr == avgHr &&
+      other.maxHr == maxHr &&
+      sameItems(other.splits, splits) &&
+      sameEntries(other.bestEfforts, bestEfforts) &&
+      sameItems(other.elevationProfile, elevationProfile) &&
+      sameItems(other.speedProfile, speedProfile);
+
+  @override
+  int get hashCode => Object.hash(
+    distance,
+    elapsed,
+    moving,
+    avgSpeed,
+    maxSpeed,
+    elevationGain,
+    elevationLoss,
+    avgHr,
+    maxHr,
+    Object.hashAll(splits),
+    hashEntries(bestEfforts),
+    Object.hashAll(elevationProfile),
+    Object.hashAll(speedProfile),
+  );
+}
+
+/// Nettoie un tracé brut : retire les points de précision > [maxAccuracy] (25 m ; un point
+/// sans précision est gardé), les sauts plus rapides que `sport.maxPlausibleSpeed` et les
+/// doublons de temps (même instant : le premier est gardé). Rend les points dans l'ordre du temps.
+List<TrackPoint> cleanTrack(List<TrackPoint> raw, Sport sport) {
+  throw UnimplementedError();
+}
+
+/// Calcule les statistiques de [a].
+///
+/// Distances : `distanceMeters` (haversine) entre points consécutifs, sauf à travers une pause
+/// manuelle. Avec [autoPause], tout passage sous `sport.autoPauseSpeed` pendant au moins
+/// [autoPauseMinSeconds] (5 s) est retiré du temps de déplacement.
+ActivityStats computeStats(Activity a, {bool autoPause = true}) {
+  throw UnimplementedError();
+}

@@ -2,3 +2,23 @@
 build/
 .dart_tool/
 .DS_Store
+
+# Flutter / Dart
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/coverage/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Textes générés par flutter gen-l10n (refaits par flutter pub get)
+lib/ui/l10n/app_text*.dart
+
+# Android : clés de signature, jamais versionnées
+*.jks
+*.keystore
+key.properties
