@@ -1,0 +1,6 @@
+# Textes de l'application : lib/ui/l10n/app_fr.arb (français seul).
+arb-dir: lib/ui/l10n
+template-arb-file: app_fr.arb
+output-localization-file: app_text.dart
+output-class: AppText
+nullable-getter: false

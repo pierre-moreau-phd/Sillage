@@ -1,0 +1,7 @@
+# Domaine : mêmes règles qu'à la racine, plus une doc `///` obligatoire sur chaque déclaration
+# publique (le contrat entre les lots vit aussi dans ces commentaires).
+include: ../../analysis_options.yaml
+
+linter:
+  rules:
+    - public_member_api_docs
