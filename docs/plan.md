@@ -7,11 +7,14 @@
 | S2 | Données (SQLite, tracés, sauvegarde) + enregistrement (GPS, service, journal) + écran Enregistrer | S0 | à faire |
 | S3a | Activités : liste, détail, carte, graphiques, export, création de segment | S1, S2 | à faire |
 | S3b | Progrès, records, segments, carte de chaleur, import (archive Strava), réglages | S1, S2 | à faire |
+| S3c | Synchronisation Garmin (API personnelle, décision 003) + import par partage Android | S1, S2 | à faire |
 | S4 | Relecture indépendante + essai complet sur l'émulateur | S3 | à faire |
 | S5 | Corrections, captures, bilan | S4 | à faire |
 
-S1 et S2 en parallèle, puis S3a et S3b en parallèle.
+S1 et S2 en parallèle, puis S3a et S3b en parallèle, puis S3c (a besoin de la clé Garmin de Pierre pour l'essai réel).
 
 ## Journal
 
 - 09-12 : S0 lancé. Cadrage, contrat (`docs/architecture.md`), décisions 001 et 002.
+- 09-12 : Pierre enregistre avec une montre Garmin. Décision 003 : synchronisation par l'API personnelle Garmin
+  (ouverte le 21-10-2026). Lot S3c ajouté.

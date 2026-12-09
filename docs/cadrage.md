@@ -35,6 +35,8 @@ parcours. 100 % locale : pas de compte, pas de serveur, pas de réseau social.
 - Segments : créer un segment à partir d'une portion d'activité ; détection automatique dans les activités
   enregistrées et importées ; classement de ses propres passages.
 - Carte de chaleur de tous les tracés, filtrable par sport.
+- **Sorties de la montre Garmin** récupérées automatiquement (API personnelle Garmin, décision 003) ; import
+  d'un fichier partagé depuis une autre application.
 - Import de fichiers et de l'archive Strava ; sauvegarde et restauration complètes.
 - Réglages : pause automatique, sport par défaut, import, sauvegarde.
 
@@ -48,11 +50,12 @@ Hors V1 : capteurs Bluetooth (cardio, puissance), montre, partage, comptes, soci
    moins de 2 % de la référence, y compris écran éteint et application en arrière-plan ; une coupure brutale de
    l'application ne perd pas la sortie.
 3. Import : un échantillon d'archive Strava (GPX, TCX, FIT compressés) arrive entier, noms et sports compris.
-4. Segments : un segment créé sur une sortie est retrouvé dans les autres passages, temps juste à 1 s près.
-5. Tenue en charge : 1 000 activités → liste fluide, carte de chaleur en moins de 2 s.
-6. `dart format`, `dart analyze --fatal-infos` et `flutter test` au vert ; fichiers de 300 lignes au plus.
-7. Relecture indépendante faite, défauts graves et moyens corrigés.
-8. Application installée sur l'émulateur, captures de chaque écran. Installation sur le Pixel : seulement avec
+4. Garmin : une sortie faite avec la montre apparaît dans Sillage à l'ouverture, tracé et cardio compris.
+5. Segments : un segment créé sur une sortie est retrouvé dans les autres passages, temps juste à 1 s près.
+6. Tenue en charge : 1 000 activités → liste fluide, carte de chaleur en moins de 2 s.
+7. `dart format`, `dart analyze --fatal-infos` et `flutter test` au vert ; fichiers de 300 lignes au plus.
+8. Relecture indépendante faite, défauts graves et moyens corrigés.
+9. Application installée sur l'émulateur, captures de chaque écran. Installation sur le Pixel : seulement avec
    l'accord de Pierre.
 
 ## Organisation
