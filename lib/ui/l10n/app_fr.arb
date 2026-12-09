@@ -1,27 +1,327 @@
 {
   "@@locale": "fr",
   "appTitle": "Sillage",
-  "@appTitle": {"description": "Nom de l'application."},
+  "@appTitle": {
+    "description": "Nom de l'application."
+  },
   "tabRecord": "Enregistrer",
-  "@tabRecord": {"description": "Onglet de la barre du bas : enregistrer une sortie."},
+  "@tabRecord": {
+    "description": "Onglet de la barre du bas : enregistrer une sortie."
+  },
   "tabActivities": "Activités",
-  "@tabActivities": {"description": "Onglet de la barre du bas : liste des sorties."},
+  "@tabActivities": {
+    "description": "Onglet de la barre du bas : liste des sorties."
+  },
   "tabProgress": "Progrès",
-  "@tabProgress": {"description": "Onglet de la barre du bas : volume et records."},
+  "@tabProgress": {
+    "description": "Onglet de la barre du bas : volume et records."
+  },
   "settingsTitle": "Réglages",
-  "@settingsTitle": {"description": "Titre de l'écran des réglages et libellé de son icône."},
-  "recordEmptyTitle": "Prêt pour une sortie",
-  "@recordEmptyTitle": {"description": "Écran Enregistrer, avant que l'enregistrement existe."},
-  "recordEmptyBody": "Le choix du sport et le départ arrivent ici.",
-  "@recordEmptyBody": {"description": "Écran Enregistrer, texte d'attente."},
+  "@settingsTitle": {
+    "description": "Titre de l'écran des réglages et libellé de son icône."
+  },
   "activitiesEmptyTitle": "Aucune activité",
-  "@activitiesEmptyTitle": {"description": "Liste des activités vide."},
+  "@activitiesEmptyTitle": {
+    "description": "Liste des activités vide."
+  },
   "activitiesEmptyBody": "Tes sorties enregistrées ou importées s'afficheront ici.",
-  "@activitiesEmptyBody": {"description": "Liste des activités vide, explication."},
+  "@activitiesEmptyBody": {
+    "description": "Liste des activités vide, explication."
+  },
   "progressEmptyTitle": "Rien à mesurer pour l'instant",
-  "@progressEmptyTitle": {"description": "Écran Progrès sans activité."},
+  "@progressEmptyTitle": {
+    "description": "Écran Progrès sans activité."
+  },
   "progressEmptyBody": "Volume par semaine et records apparaîtront après ta première sortie.",
-  "@progressEmptyBody": {"description": "Écran Progrès sans activité, explication."},
+  "@progressEmptyBody": {
+    "description": "Écran Progrès sans activité, explication."
+  },
   "settingsEmptyBody": "Les réglages arrivent bientôt.",
-  "@settingsEmptyBody": {"description": "Écran Réglages, texte d'attente."}
+  "@settingsEmptyBody": {
+    "description": "Écran Réglages, texte d'attente."
+  },
+  "sportRun": "Course",
+  "@sportRun": {
+    "description": "Sport : course à pied."
+  },
+  "sportRide": "Vélo",
+  "@sportRide": {
+    "description": "Sport : vélo."
+  },
+  "sportWalk": "Marche",
+  "@sportWalk": {
+    "description": "Sport : marche."
+  },
+  "sportHike": "Randonnée",
+  "@sportHike": {
+    "description": "Sport : randonnée."
+  },
+  "activityName": "{sport, select, run{Course} ride{Vélo} walk{Marche} hike{Randonnée} other{Sortie}} {moment, select, morning{du matin} noon{du midi} afternoon{de l'après-midi} evening{du soir} other{de nuit}}",
+  "@activityName": {
+    "description": "Nom proposé d'une sortie d'après le sport et l'heure du départ (Course du matin…).",
+    "placeholders": {
+      "sport": {
+        "type": "String"
+      },
+      "moment": {
+        "type": "String"
+      }
+    }
+  },
+  "recordStart": "Départ",
+  "@recordStart": {
+    "description": "Gros bouton qui lance l'enregistrement."
+  },
+  "gpsSearching": "Recherche du GPS…",
+  "@gpsSearching": {
+    "description": "État du GPS avant le départ : pas encore de position."
+  },
+  "gpsReady": "GPS prêt · précision {meters} m",
+  "@gpsReady": {
+    "description": "État du GPS : position reçue, précision horizontale.",
+    "placeholders": {
+      "meters": {
+        "type": "int"
+      }
+    }
+  },
+  "gpsWeak": "Signal faible · précision {meters} m",
+  "@gpsWeak": {
+    "description": "État du GPS : précision trop faible (points ignorés au-delà de 25 m).",
+    "placeholders": {
+      "meters": {
+        "type": "int"
+      }
+    }
+  },
+  "gpsNotAllowed": "Position non autorisée",
+  "@gpsNotAllowed": {
+    "description": "État du GPS : autorisation pas encore donnée."
+  },
+  "gpsAllow": "Autoriser",
+  "@gpsAllow": {
+    "description": "Bouton qui demande l'autorisation de localisation."
+  },
+  "locationDeniedTitle": "Sillage a besoin de ta position",
+  "@locationDeniedTitle": {
+    "description": "Titre du message quand la localisation est refusée."
+  },
+  "locationDeniedBody": "Sans la position précise, impossible de tracer ta sortie. Autorise-la dans les réglages de l'application (Autorisations › Position).",
+  "@locationDeniedBody": {
+    "description": "Localisation refusée définitivement."
+  },
+  "locationApproximateBody": "La position approximative ne suffit pas pour tracer une sortie : choisis « Position exacte » dans les réglages de l'application.",
+  "@locationApproximateBody": {
+    "description": "Localisation accordée en approximatif seulement."
+  },
+  "locationServiceOffBody": "La localisation est coupée sur le téléphone : active-la pour enregistrer.",
+  "@locationServiceOffBody": {
+    "description": "Localisation de l'appareil désactivée."
+  },
+  "openAppSettings": "Ouvrir les réglages",
+  "@openAppSettings": {
+    "description": "Bouton vers les réglages Android de Sillage."
+  },
+  "openLocationSettings": "Activer la localisation",
+  "@openLocationSettings": {
+    "description": "Bouton vers les réglages de localisation d'Android."
+  },
+  "notificationsDenied": "Notifications refusées : l'enregistrement continue, mais sans notification visible.",
+  "@notificationsDenied": {
+    "description": "Message quand les notifications sont refusées (Android 13+)."
+  },
+  "notificationTitle": "Sillage enregistre",
+  "@notificationTitle": {
+    "description": "Titre de la notification pendant l'enregistrement."
+  },
+  "notificationText": "Ta sortie est en cours. Touche pour revenir à Sillage.",
+  "@notificationText": {
+    "description": "Texte de la notification pendant l'enregistrement."
+  },
+  "notificationChannel": "Enregistrement",
+  "@notificationChannel": {
+    "description": "Nom du canal de notification dans les réglages Android."
+  },
+  "figureDistance": "Distance",
+  "@figureDistance": {
+    "description": "Libellé de la distance."
+  },
+  "figurePace": "Allure",
+  "@figurePace": {
+    "description": "Libellé de l'allure (course, marche, randonnée)."
+  },
+  "figureSpeed": "Vitesse",
+  "@figureSpeed": {
+    "description": "Libellé de la vitesse (vélo)."
+  },
+  "figureElevation": "D+ (GPS)",
+  "@figureElevation": {
+    "description": "Libellé du dénivelé positif, mesuré par le GPS."
+  },
+  "figureDuration": "Durée",
+  "@figureDuration": {
+    "description": "Libellé du temps de déplacement."
+  },
+  "unitKm": "km",
+  "@unitKm": {
+    "description": "Unité : kilomètres."
+  },
+  "unitPace": "/km",
+  "@unitPace": {
+    "description": "Unité : allure, minutes par kilomètre."
+  },
+  "unitKmh": "km/h",
+  "@unitKmh": {
+    "description": "Unité : vitesse."
+  },
+  "unitMeters": "m",
+  "@unitMeters": {
+    "description": "Unité : mètres."
+  },
+  "statusAutoPaused": "Pause auto",
+  "@statusAutoPaused": {
+    "description": "Indicateur : pause automatique en cours."
+  },
+  "statusPaused": "En pause",
+  "@statusPaused": {
+    "description": "Indicateur : pause manuelle."
+  },
+  "statusSearching": "Recherche du GPS…",
+  "@statusSearching": {
+    "description": "Indicateur pendant l'enregistrement : aucun point encore reçu."
+  },
+  "statusGpsError": "GPS indisponible",
+  "@statusGpsError": {
+    "description": "Indicateur : erreur du GPS, ou aucune position depuis 20 s, pendant l'enregistrement."
+  },
+  "gpsRetry": "Réessayer",
+  "@gpsRetry": {
+    "description": "Bouton à côté de « GPS indisponible » : rouvre le flux GPS."
+  },
+  "pauseButton": "Pause",
+  "@pauseButton": {
+    "description": "Bouton de pause manuelle."
+  },
+  "resumeButton": "Reprendre",
+  "@resumeButton": {
+    "description": "Bouton de reprise après une pause."
+  },
+  "finishButton": "Terminer",
+  "@finishButton": {
+    "description": "Bouton qui termine l'enregistrement (appui long)."
+  },
+  "finishHint": "Garde le doigt appuyé sur Terminer pour finir la sortie.",
+  "@finishHint": {
+    "description": "Aide quand on touche Terminer sans appui long."
+  },
+  "finishTitle": "Sortie terminée",
+  "@finishTitle": {
+    "description": "Titre de l'écran de fin."
+  },
+  "nameLabel": "Nom",
+  "@nameLabel": {
+    "description": "Champ du nom de la sortie."
+  },
+  "saveButton": "Enregistrer",
+  "@saveButton": {
+    "description": "Bouton qui garde la sortie."
+  },
+  "deleteButton": "Supprimer",
+  "@deleteButton": {
+    "description": "Bouton qui jette la sortie."
+  },
+  "deleteConfirmTitle": "Supprimer cette sortie ?",
+  "@deleteConfirmTitle": {
+    "description": "Titre de la confirmation de suppression."
+  },
+  "deleteConfirmBody": "Elle sera perdue : rien n'est encore enregistré.",
+  "@deleteConfirmBody": {
+    "description": "Texte de la confirmation de suppression."
+  },
+  "cancelButton": "Annuler",
+  "@cancelButton": {
+    "description": "Bouton d'annulation."
+  },
+  "noPointsBody": "Aucun point GPS n'a été reçu : il n'y a rien à garder.",
+  "@noPointsBody": {
+    "description": "Écran de fin sans aucun point."
+  },
+  "closeButton": "Fermer",
+  "@closeButton": {
+    "description": "Bouton qui ferme un écran."
+  },
+  "savedMessage": "« {name} » enregistrée.",
+  "@savedMessage": {
+    "description": "Message après l'enregistrement d'une sortie.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "saveError": "Impossible d'enregistrer la sortie : {error}",
+  "@saveError": {
+    "description": "Erreur à l'enregistrement en base.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "startError": "Impossible de démarrer : {error}",
+  "@startError": {
+    "description": "Erreur au départ.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "recoveryTitle": "Sortie interrompue",
+  "@recoveryTitle": {
+    "description": "Titre de la reprise après un arrêt brutal."
+  },
+  "recoveryBody": "{sport} commencée le {date} à {time} : {distance} km avant l'arrêt de l'application.",
+  "@recoveryBody": {
+    "description": "Description de la sortie interrompue.",
+    "placeholders": {
+      "sport": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "recoveryResume": "Reprendre la sortie interrompue",
+  "@recoveryResume": {
+    "description": "Bouton : continuer l'enregistrement interrompu."
+  },
+  "recoverySave": "L'enregistrer telle quelle",
+  "@recoverySave": {
+    "description": "Bouton : terminer la sortie interrompue sans la continuer."
+  },
+  "mapAttribution": "© OpenStreetMap",
+  "@mapAttribution": {
+    "description": "Attribution des tuiles de carte (décision 002)."
+  },
+  "activitiesCount": "{count, plural, =1{1 activité enregistrée} other{{count} activités enregistrées}}",
+  "@activitiesCount": {
+    "description": "Onglet Activités provisoire : nombre d'activités.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activitiesSoon": "La liste détaillée arrive bientôt.",
+  "@activitiesSoon": {
+    "description": "Onglet Activités provisoire, sous le nombre."
+  }
 }

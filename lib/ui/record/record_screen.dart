@@ -1,0 +1,286 @@
+/// Onglet Enregistrer : avant, pendant, fin, et reprise d'une sortie interrompue.
+library;
+
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../data/settings_repository.dart';
+import '../../domain/domain.dart';
+import '../../record/location_source.dart';
+import '../../record/permissions.dart';
+import '../../record/recorder_service.dart';
+import '../l10n/app_text.dart';
+import '../sport_text.dart';
+import 'before_view.dart';
+import 'during_view.dart';
+import 'finish_view.dart';
+import 'gps_preview.dart';
+import 'recovery_view.dart';
+
+enum _Phase { loading, recovery, before, during, finish }
+
+/// Onglet Enregistrer.
+class RecordScreen extends StatefulWidget {
+  /// Crée l'écran ; [save] range l'activité terminée, [onSaved] reçoit son nom ensuite.
+  const RecordScreen({
+    super.key,
+    required this.recorder,
+    required this.settings,
+    required this.permissions,
+    required this.location,
+    required this.save,
+    this.onSaved,
+    this.active = true,
+    this.mapTiles = true,
+  });
+
+  /// Enregistreur.
+  final RecorderService recorder;
+
+  /// Réglages (dernier sport).
+  final SettingsRepository settings;
+
+  /// Autorisations.
+  final PermissionGate permissions;
+
+  /// Positions (aperçu avant le départ).
+  final LocationSource location;
+
+  /// Range une activité terminée.
+  final Future<void> Function(Activity a) save;
+
+  /// Appelé après l'enregistrement, avec le nom de la sortie.
+  final ValueChanged<String>? onSaved;
+
+  /// Faux quand un autre onglet est affiché (l'aperçu GPS s'arrête).
+  final bool active;
+
+  /// Charger les tuiles de la carte (faux dans les tests).
+  final bool mapTiles;
+
+  @override
+  State<RecordScreen> createState() => _RecordScreenState();
+}
+
+class _RecordScreenState extends State<RecordScreen> with WidgetsBindingObserver {
+  late final GpsPreview _preview = GpsPreview(widget.location);
+  bool _loading = true, _busy = false, _visible = true, _finishing = false;
+  Sport _sport = Sport.run;
+  LocationAccess? _access;
+  PendingRecording? _pending;
+  Activity? _finished;
+  late RecorderState _state = widget.recorder.state;
+
+  RecorderService get _recorder => widget.recorder;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _recorder.addListener(_onRecorder);
+    unawaited(_init());
+  }
+
+  Future<void> _init() async {
+    final sport = await widget.settings.lastSport();
+    final pending = _recorder.pending();
+    final access = await widget.permissions.checkLocation();
+    if (!mounted) return;
+    setState(() {
+      _sport = sport ?? Sport.run;
+      _pending = pending;
+      _access = access;
+      _loading = false;
+    });
+    _syncPreview();
+  }
+
+  @override
+  void didUpdateWidget(RecordScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.active != widget.active) _syncPreview();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _visible = state == AppLifecycleState.resumed;
+    if (_visible && !_loading) {
+      // Retour des réglages Android (ou de la boîte de dialogue d'autorisation) : l'accès a
+      // peut-être changé. Android ne distingue pas « refusée » de « refusée définitivement »
+      // sans demander : un refus définitif connu n'est pas ramené à un simple refus.
+      unawaited(
+        widget.permissions.checkLocation().then((access) {
+          final keep = access == LocationAccess.denied && _access == LocationAccess.deniedForever;
+          if (mounted && !keep) setState(() => _access = access);
+          _syncPreview();
+        }),
+      );
+    } else {
+      _syncPreview();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _recorder.removeListener(_onRecorder);
+    _preview.dispose();
+    super.dispose();
+  }
+
+  void _onRecorder() {
+    if (_recorder.state == _state) return;
+    _state = _recorder.state;
+    // Pendant une action, la fin de l'action redessine (pas d'écran intermédiaire).
+    if (_busy) return;
+    setState(() {});
+    _syncPreview();
+  }
+
+  _Phase get _phase {
+    if (_loading) return _Phase.loading;
+    if (_finishing) return _Phase.finish;
+    if (_recorder.state != RecorderState.idle) return _Phase.during;
+    if (_pending != null) return _Phase.recovery;
+    return _Phase.before;
+  }
+
+  /// L'aperçu GPS ne tourne que sur l'écran Avant visible, position autorisée.
+  void _syncPreview() {
+    final wanted =
+        mounted &&
+        widget.active &&
+        _visible &&
+        !_busy &&
+        _phase == _Phase.before &&
+        _access == LocationAccess.granted;
+    if (wanted) {
+      _preview.start();
+    } else {
+      unawaited(_preview.stop());
+    }
+  }
+
+  void _snack(String message, {SnackBarAction? action}) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message), action: action));
+  }
+
+  /// Lance [action] boutons inactifs ; une erreur s'affiche avec [error].
+  Future<void> _run(Future<void> Function() action, String Function(String) error) async {
+    setState(() => _busy = true);
+    _syncPreview();
+    try {
+      await action();
+    } on Object catch (e) {
+      if (mounted) _snack(error('$e'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+      _syncPreview();
+    }
+  }
+
+  /// Localisation précise, puis notifications (Android 13+), au moment du départ.
+  Future<bool> _ensurePermissions() async {
+    final t = AppText.of(context);
+    final access = await widget.permissions.requestLocation();
+    if (mounted) setState(() => _access = access);
+    if (access != LocationAccess.granted) return false;
+    if (!await widget.permissions.requestNotifications() && mounted) {
+      _snack(
+        t.notificationsDenied,
+        action: SnackBarAction(
+          label: t.openAppSettings,
+          onPressed: widget.permissions.openAppSettings,
+        ),
+      );
+    }
+    return true;
+  }
+
+  Future<void> _start() => _run(() async {
+    if (!await _ensurePermissions()) return;
+    await widget.settings.setLastSport(_sport);
+    await _preview.stop();
+    await _recorder.start(_sport);
+  }, AppText.of(context).startError);
+
+  Future<void> _resumePending() => _run(() async {
+    if (!await _ensurePermissions()) return;
+    await _preview.stop();
+    _recorder.resumePending();
+    _pending = null;
+  }, AppText.of(context).startError);
+
+  void _saveAsIs() => setState(() {
+    _finished = _recorder.finishPending();
+    _pending = null;
+    _finishing = true;
+  });
+
+  Future<void> _finish() => _run(() async {
+    _finished = await _recorder.finish();
+    _finishing = true;
+  }, AppText.of(context).saveError);
+
+  Future<void> _save(String name) {
+    final t = AppText.of(context);
+    return _run(() async {
+      final a = _finished!;
+      final finalName = name.isEmpty ? proposedName(t, a.sport, a.start) : name;
+      await widget.save(a.copyWith(name: finalName));
+      await _recorder.discard();
+      _finished = null;
+      _finishing = false;
+      widget.onSaved?.call(finalName);
+    }, t.saveError);
+  }
+
+  Future<void> _delete() => _run(() async {
+    await _recorder.discard();
+    _finished = null;
+    _finishing = false;
+  }, AppText.of(context).saveError);
+
+  @override
+  Widget build(BuildContext context) {
+    switch (_phase) {
+      case _Phase.loading:
+        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      case _Phase.recovery:
+        return RecoveryView(
+          pending: _pending!,
+          busy: _busy,
+          onResume: _resumePending,
+          onSaveAsIs: _saveAsIs,
+        );
+      case _Phase.before:
+        return ListenableBuilder(
+          listenable: _preview,
+          builder: (context, _) => BeforeView(
+            sport: _sport,
+            access: _access,
+            fix: _preview.fix,
+            busy: _busy,
+            onSport: (s) => setState(() => _sport = s),
+            onStart: _start,
+            onAllow: () => _run(_ensurePermissions, AppText.of(context).startError),
+            onAppSettings: widget.permissions.openAppSettings,
+            onLocationSettings: widget.permissions.openLocationSettings,
+          ),
+        );
+      case _Phase.during:
+        return DuringView(recorder: _recorder, onFinish: _finish, mapTiles: widget.mapTiles);
+      case _Phase.finish:
+        return FinishView(
+          activity: _finished,
+          snapshot: _recorder.snapshot,
+          busy: _busy,
+          onSave: _save,
+          onDelete: _delete,
+        );
+    }
+  }
+}
