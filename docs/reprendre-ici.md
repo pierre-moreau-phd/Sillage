@@ -1,33 +1,26 @@
 # Sillage — reprendre ici
 
 Lancé le 09-12-2026 à la demande de Pierre (« Recréer un Strava à nous, de A à Z »). Claude chef de projet,
-développeurs sous-agents. Pause du 09-12, reprise le même jour : S1 et S2 relancés.
+développeurs sous-agents dans des worktrees, relecteur indépendant.
 
-## État
+## État (09-12)
 
-- S0 fait et fusionné dans `main` : squelette, contrat du domaine en code, coquille, outils.
-- S1 (domaine) et S2 (données + enregistrement) **interrompus en cours**, travail commité sur leurs branches,
-  non fusionné :
-  - `worktree-agent-a52e0da09f1c45194` (69de039), worktree `.claude/worktrees/agent-a52e0da09f1c45194` :
-    tout `lib/domain/` codé, signatures inchangées ; mesures à la main justes (boucle 5025,0 m avec bruit ;
-    segments A 216,00 s, B 252,89 s, C 288,96 s ; rien sur la boucle ni à l'envers). Reste : générer les fixtures
-    TCX, FIT et archive Strava (écrivain FIT prêt dans `tool/parcours/`), écrire les tests du domaine,
-    `dart format`, compléter l'architecture.
-  - `worktree-agent-ac5c684797e96bb24` (2dd888a), worktree `.claude/worktrees/agent-ac5c684797e96bb24` :
-    `lib/data/`, `lib/record/`, `lib/ui/record/` codés ; 38 tests de données et d'enregistrement verts avec
-    doublures. Reste : 2 tests d'écran (Fin n'apparaît pas après l'appui long), adapter `test/ui/shell_test.dart`
-    à `SillageApp(services:)`, raisons des dépendances `archive` et `sqflite_common_ffi`, tous les essais sur
-    l'émulateur, puis le bout en bout après fusion de S1.
-- À trancher à la reprise (proposé par S2) : `parseActivityFile(..., {Sport? sport})`, pour qu'un fichier de
-  l'archive Strava sans type ne soit pas nettoyé avec les seuils de la marche.
+- Fusionnés dans `main` : S0 (squelette, contrat), S1 (domaine complet), S2 (données, enregistrement, onglet
+  Enregistrer essayé de bout en bout sur l'émulateur). 165 tests verts.
+- En cours : S3a (Activités : liste, détail, carte, graphiques, export GPX, création de segment) et S3b
+  (Progrès, records, segments, carte de chaleur, import, sauvegarde, réglages, icône), en parallèle.
+- Défauts connus : D+ à 0 sur l'émulateur (`fused` fige l'altitude, à vérifier sur téléphone), icône de
+  notification, tuiles OSM non vérifiées (pas d'Internet sur l'émulateur), premier point très faux → points
+  suivants rejetés (domaine).
 
-## Reprise
+## Suite
 
-1. Relancer un développeur sur chaque branche (dans son worktree), avec le reste à faire ci-dessus.
-2. Fusionner S1, puis S2 (`git merge main` dans S2, essai de bout en bout sur l'émulateur).
-3. Puis S3a et S3b en parallèle, S3c (Garmin : clé à créer par Pierre), S4, S5 (`docs/plan.md`).
+1. Fusionner S3a et S3b, puis S3c (Garmin : Pierre crée la clé de l'API personnelle et la range au trousseau ;
+   jamais dans la conversation ni le dépôt).
+2. S4 : relecture indépendante + essai complet sur l'émulateur. S5 : corrections, captures, bilan.
 
-Émulateur presque plein : APK de publication arm64 seulement, ne rien désinstaller.
+Émulateur : `adb -s emulator-5554` ; APK de publication arm64 ; place juste : désinstaller seulement
+`com.peetstudio.sillage` avant chaque installation. Rejouer un parcours : `tool/rejouer_gpx.sh`.
 
 ## Où lire
 

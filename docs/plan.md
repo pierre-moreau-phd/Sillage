@@ -4,7 +4,7 @@
 | --- | --- | --- | --- |
 | S0 | Squelette Flutter, dépendances, Android, contrat du domaine en signatures, coquille, outils | — | fait (50d9587) |
 | S1 | Domaine : nettoyage, statistiques, direct, records, segments, chaleur, GPX/TCX/FIT, tests | S0 | fait (ea4605e) |
-| S2 | Données (SQLite, tracés, sauvegarde) + enregistrement (GPS, service, journal) + écran Enregistrer | S0 | en cours |
+| S2 | Données (SQLite, tracés, sauvegarde) + enregistrement (GPS, service, journal) + écran Enregistrer 
 | S3a | Activités : liste, détail, carte, graphiques, export, création de segment | S1, S2 | à faire |
 | S3b | Progrès, records, segments, carte de chaleur, import (archive Strava), réglages | S1, S2 | à faire |
 | S3c | Synchronisation Garmin (API personnelle, décision 003) + import par partage Android | S1, S2 | à faire |
@@ -34,3 +34,9 @@ S1 et S2 en parallèle, puis S3a et S3b en parallèle, puis S3c (a besoin de la 
   (petit et gros-boutiste, horodatage compressé, champ développeur). Fusionné. À surveiller en S4 : un premier point
   très faux fait rejeter les suivants jusqu'à ce que la vitesse redevienne plausible. Émulateur : `com.example.app`
   et `com.example.reapit` désinstallés avec l'accord de Pierre (place).
+- 09-12 : S2 fusionné (9be7908, 165 tests). Essais sur l'émulateur, parcours de 1 km (1009,7 m, 5:30) rejoué à
+  1 Hz : écran allumé 1,02 km / 5:27, écran éteint 1,01 km / 5:26, arrière-plan 1,01 km / 5:27, arrêt forcé
+  puis reprise juste (le temps sans l'application compte en pause). « Enregistrer » aboutit hors réseau.
+  Défauts : D+ à 0 sur l'émulateur (le fournisseur `fused` fige l'altitude ; à vérifier sur un téléphone),
+  icône de notification = logo Flutter, tuiles non vérifiées (pas d'Internet sur l'émulateur).
+- 09-12 : S3a et S3b lancés en parallèle.
