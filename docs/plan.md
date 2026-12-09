@@ -3,8 +3,8 @@
 | Lot | Contenu | Dépend de | État |
 | --- | --- | --- | --- |
 | S0 | Squelette Flutter, dépendances, Android, contrat du domaine en signatures, coquille, outils | — | fait (50d9587) |
-| S1 | Domaine : nettoyage, statistiques, direct, records, segments, chaleur, GPX/TCX/FIT, tests | S0 | à faire |
-| S2 | Données (SQLite, tracés, sauvegarde) + enregistrement (GPS, service, journal) + écran Enregistrer | S0 | à faire |
+| S1 | Domaine : nettoyage, statistiques, direct, records, segments, chaleur, GPX/TCX/FIT, tests | S0 | en cours |
+| S2 | Données (SQLite, tracés, sauvegarde) + enregistrement (GPS, service, journal) + écran Enregistrer | S0 | en cours |
 | S3a | Activités : liste, détail, carte, graphiques, export, création de segment | S1, S2 | à faire |
 | S3b | Progrès, records, segments, carte de chaleur, import (archive Strava), réglages | S1, S2 | à faire |
 | S3c | Synchronisation Garmin (API personnelle, décision 003) + import par partage Android | S1, S2 | à faire |
@@ -22,3 +22,5 @@ S1 et S2 en parallèle, puis S3a et S3b en parallèle, puis S3c (a besoin de la 
   vérifié). Fusionné. Versions bornées par Flutter 3.41 (`permission_handler` 12.0.3 : la 13 exige AGP 9).
   geolocator sur émulateur : `forceLocationManager: true`, flux démarré au Départ. Émulateur presque plein :
   décision du chef de projet, on travaille en APK de publication arm64 (16 Mo), on ne désinstalle rien.
+- 09-12 : S1 et S2 lancés en parallèle. S2 code contre le contrat, puis fusionne `main` après S1 pour l'essai
+  de bout en bout sur l'émulateur.
