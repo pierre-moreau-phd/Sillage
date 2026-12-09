@@ -1,0 +1,268 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../data/garmin/garmin_api.dart';
+import '../../data/garmin/garmin_status.dart';
+import '../../domain/domain.dart';
+import '../l10n/app_text.dart';
+import '../services.dart';
+import '../sport_text.dart';
+import '../tokens.dart';
+import '../widgets/reload_on_changes.dart';
+import 'garmin_text.dart';
+import 'import_report_view.dart';
+
+/// Réglages > Garmin : la clé personnelle (champ masqué, « Vérifier », « Retirer »), son
+/// expiration, l'état de la synchro et la marche à suivre pour créer ou renouveler la clé.
+/// La clé n'est jamais affichée.
+class GarminScreen extends StatefulWidget {
+  /// Crée l'écran.
+  const GarminScreen({super.key});
+
+  @override
+  State<GarminScreen> createState() => _GarminScreenState();
+}
+
+class _GarminScreenState extends State<GarminScreen> with ReloadOnChanges {
+  final _field = TextEditingController();
+  bool? _hasKey;
+  GarminStatus _status = const GarminStatus();
+  bool _busy = false;
+  String? _message;
+  bool _failed = false;
+
+  @override
+  List<Stream<void>> changesOf(AppServices services) => [services.garmin.changes];
+
+  @override
+  Future<void> reload() async {
+    final garmin = SillageScope.of(context).garmin;
+    final hasKey = await garmin.hasKey();
+    final status = await garmin.status.read();
+    if (!mounted) return;
+    setState(() {
+      _hasKey = hasKey;
+      _status = status;
+    });
+  }
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  String _defaultName(Activity a) => proposedName(AppText.of(context), a.sport, a.start);
+
+  Future<void> _verify() async {
+    final services = SillageScope.of(context);
+    final t = AppText.of(context);
+    final typed = _field.text.trim();
+    setState(() => _busy = true);
+    try {
+      await services.garmin.verify(typed.isEmpty ? null : typed);
+      _field.clear();
+      _show(t.garminVerified, failed: false);
+      // Clé acceptée : premières sorties en arrière-plan.
+      unawaited(services.garmin.sync(defaultName: _defaultName));
+    } on GarminException catch (e) {
+      _show(t.garminVerifyFailed(garminErrorText(t, e.error)), failed: true);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _show(String message, {required bool failed}) {
+    if (!mounted) return;
+    setState(() {
+      _message = message;
+      _failed = failed;
+    });
+  }
+
+  Future<void> _remove() async {
+    final t = AppText.of(context);
+    final garmin = SillageScope.of(context).garmin;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.garminRemoveTitle),
+        content: Text(t.garminRemoveBody),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(t.garminCancel)),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(t.garminRemove)),
+        ],
+      ),
+    );
+    if (sure != true) return;
+    await garmin.removeKey();
+    if (mounted) setState(() => _message = null);
+  }
+
+  Future<void> _pickExpiry() async {
+    final garmin = SillageScope.of(context).garmin;
+    final now = DateTime.now();
+    final day = await showDatePicker(
+      context: context,
+      initialDate: _status.keyExpiry?.toLocal() ?? now,
+      firstDate: DateTime(now.year - 1),
+      lastDate: DateTime(now.year + 2),
+    );
+    if (day != null) await garmin.setKeyExpiry(day.toUtc());
+  }
+
+  Future<void> _syncNow() async {
+    final t = AppText.of(context);
+    final result = await SillageScope.of(context).garmin.sync(defaultName: _defaultName);
+    if (!mounted) return;
+    final text = garminResultText(t, result, asked: true);
+    if (text != null) showGarminMessage(context, text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppText.of(context);
+    final colors = SillageColors.of(context);
+    final text = Theme.of(context).textTheme;
+    final garmin = SillageScope.of(context).garmin;
+    final hasKey = _hasKey;
+    const padding = EdgeInsets.symmetric(horizontal: SillageSizes.page);
+    if (hasKey == null) return Scaffold(appBar: AppBar(title: Text(t.garminTitle)));
+    final expiry = _status.keyExpiry;
+    final soon = expiry != null && expiry.difference(DateTime.now()) <= const Duration(days: 14);
+    final message = _message;
+    final s = _status;
+    return Scaffold(
+      appBar: AppBar(title: Text(t.garminTitle)),
+      body: ListView(
+        padding: const EdgeInsets.symmetric(vertical: SillageSizes.gap),
+        children: [
+          Padding(
+            padding: padding,
+            child: Text(t.garminIntro, style: text.bodyMedium?.copyWith(color: colors.muted)),
+          ),
+          if (hasKey)
+            ListTile(
+              contentPadding: padding,
+              leading: Icon(Icons.lock_outline, color: colors.primary),
+              title: Text(t.garminKeyStored),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              SillageSizes.page,
+              SillageSizes.gap,
+              SillageSizes.page,
+              0,
+            ),
+            child: TextField(
+              key: const ValueKey('garmin-key'),
+              controller: _field,
+              obscureText: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              enableIMEPersonalizedLearning: false,
+              keyboardType: TextInputType.visiblePassword,
+              decoration: InputDecoration(
+                labelText: hasKey ? t.garminKeyNewLabel : t.garminKeyLabel,
+              ),
+              onSubmitted: (_) => unawaited(_verify()),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(SillageSizes.page),
+            child: Wrap(
+              spacing: SillageSizes.gap,
+              children: [
+                FilledButton(
+                  onPressed: _busy ? null : () => unawaited(_verify()),
+                  child: Text(t.garminVerify),
+                ),
+                if (hasKey)
+                  TextButton(
+                    onPressed: _busy ? null : () => unawaited(_remove()),
+                    child: Text(t.garminRemove),
+                  ),
+              ],
+            ),
+          ),
+          if (_busy) const LinearProgressIndicator(),
+          if (message != null)
+            Padding(
+              padding: padding,
+              child: Text(
+                message,
+                style: text.bodyMedium?.copyWith(color: _failed ? colors.alert : colors.primary),
+              ),
+            ),
+          if (hasKey) ...[
+            const Divider(),
+            ListTile(
+              contentPadding: padding,
+              leading: Icon(Icons.event_outlined, color: soon ? colors.alert : colors.primary),
+              title: Text(
+                expiry == null
+                    ? t.garminExpiryUnknown
+                    : expiry.isBefore(DateTime.now())
+                    ? t.garminExpired(garminDay(expiry))
+                    : t.garminExpiry(garminDay(expiry)),
+                style: soon ? TextStyle(color: colors.alert) : null,
+              ),
+              subtitle: Text(
+                expiry == null
+                    ? t.garminExpiryUnknownBody
+                    : s.keyExpiryFromApi
+                    ? t.garminExpiryFromApi
+                    : t.garminExpiryFromUser,
+              ),
+              onTap: s.keyExpiryFromApi ? null : () => unawaited(_pickExpiry()),
+            ),
+            ListTile(
+              contentPadding: padding,
+              leading: Icon(Icons.sync, color: colors.primary),
+              title: Text(garminStatusLine(t, s, running: garmin.running)),
+              subtitle: s.noTrack + s.failed == 0
+                  ? null
+                  : Text(
+                      [
+                        if (s.noTrack > 0) t.garminStatusNoTrack(s.noTrack),
+                        if (s.failed > 0) t.garminStatusFailed(s.failed),
+                      ].join(' · '),
+                    ),
+              trailing: IconButton(
+                tooltip: t.garminSyncNow,
+                icon: const Icon(Icons.refresh),
+                onPressed: garmin.running ? null : () => unawaited(_syncNow()),
+              ),
+            ),
+            for (final issue in garmin.lastIssues)
+              ListTile(
+                contentPadding: padding,
+                dense: true,
+                title: Text(issue.file),
+                subtitle: Text(importIssueText(t, issue)),
+              ),
+          ],
+          const Divider(),
+          ExpansionTile(
+            tilePadding: padding,
+            childrenPadding: const EdgeInsets.fromLTRB(
+              SillageSizes.page,
+              0,
+              SillageSizes.page,
+              SillageSizes.page,
+            ),
+            initiallyExpanded: !hasKey || soon || s.error == GarminError.keyRefused,
+            title: Text(t.garminHowTo),
+            children: [
+              SelectableText(
+                t.garminHowToSteps,
+                style: text.bodyMedium?.copyWith(color: colors.ink),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

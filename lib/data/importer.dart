@@ -65,6 +65,35 @@ class ActivityImporter {
     return report.build(activities);
   }
 
+  /// Importe le contenu [bytes] d'un fichier nommé [fileName] (l'extension choisit le lecteur),
+  /// venu d'ailleurs que le disque (sortie Garmin). [name] et [sport], s'ils sont donnés,
+  /// remplacent ceux du fichier ; [label] le désigne dans le rapport.
+  Future<ImportReport> importBytes(
+    String fileName,
+    Uint8List bytes, {
+    required String label,
+    String? name,
+    Sport? sport,
+    required DefaultName defaultName,
+  }) async {
+    final report = _ReportBuilder();
+    final context = await activities.preparationContext();
+    final result = await _importTask(
+      _worker,
+      '',
+      fileName,
+      context,
+      _parse,
+      _stats,
+      _efforts,
+      sport: sport,
+      name: name,
+      bytes: bytes,
+    );
+    await _finish(report, label, result, defaultName);
+    return report.build(activities);
+  }
+
   /// Importe le dossier d'archive Strava [root] : `activities.csv` et les fichiers qu'il cite.
   /// Nom et sport viennent du CSV ; [defaultName] sert si le nom est vide.
   Future<ImportReport> importStravaArchive(
@@ -142,7 +171,8 @@ class _TaskResult {
 }
 
 /// Lit, décode et prépare un fichier dans [worker]. Fonction de premier niveau : la fermeture
-/// ne capture que des données transmissibles. [sport] et [name] remplacent ceux du fichier.
+/// ne capture que des données transmissibles. [sport] et [name] remplacent ceux du fichier ;
+/// [bytes], s'il est donné, est le contenu (rien n'est lu sur le disque).
 Future<_TaskResult> _importTask(
   Worker worker,
   String path,
@@ -153,10 +183,11 @@ Future<_TaskResult> _importTask(
   EffortsFunction efforts, {
   Sport? sport,
   String? name,
+  Uint8List? bytes,
 }) => worker(() {
   try {
-    final bytes = File(path).readAsBytesSync();
-    final parsed = parse(fileName, bytes, sport: sport).copyWith(name: name);
+    final data = bytes ?? File(path).readAsBytesSync();
+    final parsed = parse(fileName, data, sport: sport).copyWith(name: name);
     return _TaskResult.ok(
       prepareActivity(
         parsed,

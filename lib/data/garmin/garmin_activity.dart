@@ -1,0 +1,124 @@
+/// Résumé d'une activité Garmin (liste de l'API personnelle), sport Sillage correspondant, et
+/// fichier d'origine tiré du zip téléchargé.
+library;
+
+import 'dart:typed_data';
+
+import 'package:archive/archive.dart';
+
+import '../../domain/domain.dart';
+
+/// Une activité de la liste Garmin (`SummarizedActivityDTO`, champs utiles seulement).
+class GarminActivity {
+  /// Crée un résumé.
+  const GarminActivity({
+    required this.id,
+    required this.start,
+    this.name,
+    this.typeKey,
+    this.hasTrack,
+  });
+
+  /// Lit un résumé ; null sans `activityId` ou sans départ lisible.
+  static GarminActivity? fromJson(Object? json) {
+    if (json is! Map<String, Object?>) return null;
+    final id = json['activityId'];
+    final start = _start(json);
+    if (id is! num || start == null) return null;
+    final type = json['activityType'];
+    final name = json['activityName'];
+    final polyline = json['hasPolyline'];
+    return GarminActivity(
+      id: id.toInt(),
+      start: start,
+      name: name is String && name.trim().isNotEmpty ? name.trim() : null,
+      typeKey: type is Map<String, Object?> && type['typeKey'] is String
+          ? type['typeKey']! as String
+          : null,
+      hasTrack: polyline is bool ? polyline : null,
+    );
+  }
+
+  /// Identifiant Garmin.
+  final int id;
+
+  /// Départ, en UTC (`beginTimestamp`, sinon `startTimeGMT`).
+  final DateTime start;
+
+  /// Nom donné par Garmin Connect, s'il en a un.
+  final String? name;
+
+  /// Type Garmin (`running`, `road_biking`…), s'il est donné.
+  final String? typeKey;
+
+  /// `hasPolyline` : faux pour une séance sans tracé (tapis, salle) ; null si absent.
+  final bool? hasTrack;
+
+  /// Sport Sillage du type Garmin ; null s'il ne correspond à aucun (le FIT décide alors).
+  Sport? get sport => garminSport(typeKey);
+
+  static DateTime? _start(Map<String, Object?> json) {
+    final ms = json['beginTimestamp'];
+    if (ms is num) return DateTime.fromMillisecondsSinceEpoch(ms.toInt(), isUtc: true);
+    final gmt = json['startTimeGMT'];
+    if (gmt is String) return DateTime.tryParse('${gmt.trim().replaceFirst(' ', 'T')}Z');
+    return null;
+  }
+}
+
+/// Résumés d'une réponse de liste : un tableau (Swagger), ou un objet qui en contient un sous
+/// `activities` ou `activityList` (tolérance reprise du client d'exemple officiel).
+/// Lève `FormatException` pour toute autre forme.
+List<GarminActivity> parseGarminActivities(Object? json) {
+  final list = switch (json) {
+    final List<Object?> l => l,
+    {'activities': final List<Object?> l} => l,
+    {'activityList': final List<Object?> l} => l,
+    _ => throw const FormatException('Liste Garmin inattendue.'),
+  };
+  return [for (final item in list) ?GarminActivity.fromJson(item)];
+}
+
+/// Sport Sillage d'un type Garmin (`activityType.typeKey`) ; null si aucun ne correspond.
+///
+/// Course : `running`, `trail_running`, `track_running`, `street_running`, `treadmill_running`,
+/// `ultra_run`, `obstacle_run`… (tout type qui contient `run`) ; vélo : `cycling`,
+/// `road_biking`, `mountain_biking`, `gravel_cycling`, `e_bike_*`… (`cycl`, `bik`, `ride`) ;
+/// randonnée : `hiking`, `mountaineering`, `snow_shoe*` ; marche : `walking`,
+/// `casual_walking`, `speed_walking`… (`walk`). Sillage n'a pas de sport « autre » : un type
+/// inconnu (ski, kayak…) garde le sport lu dans le FIT, ou la marche (règle du domaine).
+Sport? garminSport(String? typeKey) {
+  final key = typeKey?.toLowerCase();
+  if (key == null || key.isEmpty) return null;
+  if (key.contains('hik') || key.contains('mountaineering') || key.startsWith('snow_shoe')) {
+    return Sport.hike;
+  }
+  if (key.contains('cycl') || key.contains('bik') || key.contains('ride')) return Sport.ride;
+  if (key.contains('run')) return Sport.run;
+  if (key.contains('walk')) return Sport.walk;
+  return null;
+}
+
+/// Fichier d'activité d'un téléchargement Garmin : la première entrée `.fit`, `.gpx` ou `.tcx`
+/// du zip, ou le contenu tel quel s'il est déjà un FIT (signature `.FIT`). Le nom rendu garde
+/// l'extension, qui choisit le lecteur. Lève `FormatException` sinon.
+({String name, Uint8List bytes}) garminActivityFile(int id, Uint8List download) {
+  if (_isFit(download)) return (name: 'garmin-$id.fit', bytes: download);
+  final Archive archive;
+  try {
+    archive = ZipDecoder().decodeBytes(download);
+  } on Object {
+    throw const FormatException('Téléchargement Garmin illisible (zip attendu).');
+  }
+  for (final entry in archive) {
+    final lower = entry.name.toLowerCase();
+    final ext = const ['.fit', '.gpx', '.tcx'].where(lower.endsWith).firstOrNull;
+    if (entry.isFile && ext != null) {
+      return (name: 'garmin-$id$ext', bytes: entry.readBytes() ?? Uint8List(0));
+    }
+  }
+  throw const FormatException('Le zip Garmin ne contient ni FIT, ni GPX, ni TCX.');
+}
+
+bool _isFit(Uint8List b) =>
+    b.length > 12 && b[8] == 0x2E && b[9] == 0x46 && b[10] == 0x49 && b[11] == 0x54;
