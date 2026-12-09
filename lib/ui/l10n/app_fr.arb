@@ -307,6 +307,253 @@
   "@recoverySave": {
     "description": "Bouton : terminer la sortie interrompue sans la continuer."
   },
+  "activitiesWeekTitle": "Cette semaine",
+  "@activitiesWeekTitle": {
+    "description": "Liste des activités : titre des totaux de la semaine en cours (lundi à dimanche)."
+  },
+  "activitiesWeekCount": "{count, plural, =0{Aucune sortie} =1{1 sortie} other{{count} sorties}}",
+  "@activitiesWeekCount": {
+    "description": "Totaux de la semaine : nombre de sorties.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activitiesLoadError": "Impossible de lire les activités : {error}",
+  "@activitiesLoadError": {
+    "description": "Erreur de lecture de la liste.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "activityDate": "{date} à {time}",
+  "@activityDate": {
+    "description": "Date et heure de départ d'une activité (« lundi 2 novembre 2026 à 07:30 »).",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "activityGone": "Cette activité n'existe plus.",
+  "@activityGone": {
+    "description": "Détail d'une activité supprimée entre-temps."
+  },
+  "activityMenu": "Actions",
+  "@activityMenu": {
+    "description": "Libellé du menu du détail d'une activité."
+  },
+  "activityRename": "Renommer",
+  "@activityRename": {
+    "description": "Action et bouton : renommer l'activité."
+  },
+  "activityRenameTitle": "Renommer la sortie",
+  "@activityRenameTitle": {
+    "description": "Titre de la fenêtre de renommage."
+  },
+  "activityExport": "Exporter en GPX",
+  "@activityExport": {
+    "description": "Action : partager le tracé en fichier GPX."
+  },
+  "activityExportError": "Impossible d'exporter : {error}",
+  "@activityExportError": {
+    "description": "Erreur à l'export GPX.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "activityCreateSegment": "Créer un segment",
+  "@activityCreateSegment": {
+    "description": "Action : créer un segment sur une portion du tracé."
+  },
+  "activityDelete": "Supprimer",
+  "@activityDelete": {
+    "description": "Action et bouton : supprimer l'activité."
+  },
+  "activityDeleteTitle": "Supprimer cette activité ?",
+  "@activityDeleteTitle": {
+    "description": "Titre de la confirmation de suppression d'une activité enregistrée."
+  },
+  "activityDeleteBody": "La sortie, son tracé et ses passages sur les segments seront effacés de ce téléphone.",
+  "@activityDeleteBody": {
+    "description": "Texte de la confirmation de suppression."
+  },
+  "activityDeleted": "« {name} » supprimée.",
+  "@activityDeleted": {
+    "description": "Message après la suppression.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "activityRecordsTitle": "Records battus",
+  "@activityRecordsTitle": {
+    "description": "Bloc du détail : distances où la sortie bat les sorties précédentes du même sport."
+  },
+  "activityRecordFirst": "premier temps",
+  "@activityRecordFirst": {
+    "description": "Record battu sans sortie précédente sur cette distance."
+  },
+  "activityRecordBefore": "avant : {time}",
+  "@activityRecordBefore": {
+    "description": "Record battu : ancien meilleur temps.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "activityRecordMile": "1 mile",
+  "@activityRecordMile": {
+    "description": "Distance de record : 1 609 m."
+  },
+  "activityRecordHalf": "Semi-marathon",
+  "@activityRecordHalf": {
+    "description": "Distance de record : 21 097 m."
+  },
+  "activityRecordMarathon": "Marathon",
+  "@activityRecordMarathon": {
+    "description": "Distance de record : 42 195 m."
+  },
+  "activitySegmentsTitle": "Segments",
+  "@activitySegmentsTitle": {
+    "description": "Bloc du détail : passages de la sortie sur les segments."
+  },
+  "activitySegmentRank": "{rank, plural, =1{1er} other{{rank}e}} sur {count}",
+  "@activitySegmentRank": {
+    "description": "Rang d'un passage parmi tous les passages du segment (du plus rapide au plus lent).",
+    "placeholders": {
+      "rank": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activitySplitsTitle": "Kilomètres",
+  "@activitySplitsTitle": {
+    "description": "Bloc replié : tableau des kilomètres."
+  },
+  "activitySplitsKm": "Km",
+  "@activitySplitsKm": {
+    "description": "Tableau des kilomètres : colonne du numéro."
+  },
+  "activitySplitsElevation": "Dénivelé",
+  "@activitySplitsElevation": {
+    "description": "Tableau des kilomètres : colonne de l'écart d'altitude (GPS)."
+  },
+  "activityChartsTitle": "Courbes",
+  "@activityChartsTitle": {
+    "description": "Bloc replié : profil d'altitude et courbe d'allure ou de vitesse."
+  },
+  "activityElevationChart": "Altitude (GPS)",
+  "@activityElevationChart": {
+    "description": "Titre du profil d'altitude."
+  },
+  "activityNoElevation": "Pas d'altitude dans ce tracé.",
+  "@activityNoElevation": {
+    "description": "Profil d'altitude absent."
+  },
+  "activityMoreTitle": "Autres chiffres",
+  "@activityMoreTitle": {
+    "description": "Bloc replié : chiffres secondaires."
+  },
+  "activityElapsed": "Temps total, pauses comprises",
+  "@activityElapsed": {
+    "description": "Temps écoulé du premier au dernier point."
+  },
+  "activityMaxSpeed": "Vitesse max (sur 10 s)",
+  "@activityMaxSpeed": {
+    "description": "Vitesse maximale lissée sur 10 s (vélo)."
+  },
+  "activityMaxPace": "Allure la plus rapide (sur 10 s)",
+  "@activityMaxPace": {
+    "description": "Allure la plus rapide, vitesse lissée sur 10 s."
+  },
+  "activityElevationLoss": "D− (GPS)",
+  "@activityElevationLoss": {
+    "description": "Dénivelé négatif mesuré par le GPS."
+  },
+  "activityAvgHr": "Cardio moyen",
+  "@activityAvgHr": {
+    "description": "Fréquence cardiaque moyenne (si le fichier en contient)."
+  },
+  "activityMaxHr": "Cardio max",
+  "@activityMaxHr": {
+    "description": "Fréquence cardiaque maximale."
+  },
+  "activityHrUnit": "bpm",
+  "@activityHrUnit": {
+    "description": "Unité : battements par minute."
+  },
+  "activitySource": "{source, select, record{Enregistrée avec Sillage} gpx{Importée d'un fichier GPX} tcx{Importée d'un fichier TCX} fit{Importée d'un fichier FIT} other{Importée}}",
+  "@activitySource": {
+    "description": "Origine de l'activité.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "segmentCreateTitle": "Nouveau segment",
+  "@segmentCreateTitle": {
+    "description": "Titre de l'écran de création d'un segment."
+  },
+  "segmentCreateHint": "Glisse les deux curseurs sur le début et la fin de la portion.",
+  "@segmentCreateHint": {
+    "description": "Aide de la création de segment."
+  },
+  "segmentCreateStart": "Début",
+  "@segmentCreateStart": {
+    "description": "Création de segment : distance du début depuis le départ."
+  },
+  "segmentCreateEnd": "Fin",
+  "@segmentCreateEnd": {
+    "description": "Création de segment : distance de la fin depuis le départ."
+  },
+  "segmentCreateLength": "Longueur",
+  "@segmentCreateLength": {
+    "description": "Création de segment : longueur de la portion choisie."
+  },
+  "segmentCreateName": "Nom du segment",
+  "@segmentCreateName": {
+    "description": "Champ du nom du segment."
+  },
+  "segmentCreateButton": "Créer le segment",
+  "@segmentCreateButton": {
+    "description": "Bouton de création du segment."
+  },
+  "segmentCreateDone": "Segment « {name} » créé : {count, plural, =1{1 passage} other{{count} passages}}.",
+  "@segmentCreateDone": {
+    "description": "Message après la création d'un segment : passages trouvés dans toutes les sorties.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "segmentCreateError": "Impossible de créer le segment : {error}",
+  "@segmentCreateError": {
+    "description": "Erreur à la création d'un segment.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "mapAttribution": "© OpenStreetMap",
   "@mapAttribution": {
     "description": "Attribution des tuiles de carte (décision 002)."
