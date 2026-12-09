@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import 'activities/activities_screen.dart';
 import 'l10n/app_text.dart';
 import 'record/record_screen.dart';
-import 'screens/activities_screen.dart';
 import 'screens/progress_screen.dart';
+import 'segments/segment_detail_screen.dart';
 import 'services.dart';
 
 /// Coquille : barre du bas à trois onglets (Enregistrer, Activités, Progrès).
@@ -34,6 +37,15 @@ class _ShellState extends State<Shell> {
       ..showSnackBar(SnackBar(content: Text(AppText.of(context).savedMessage(name))));
   }
 
+  /// Depuis le détail d'une activité : l'écran du segment touché.
+  void _openSegment(String segmentId) => unawaited(
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SegmentDetailScreen(segmentId: segmentId, mapTiles: widget.mapTiles),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final t = AppText.of(context);
@@ -52,7 +64,7 @@ class _ShellState extends State<Shell> {
             active: _tab == 0,
             mapTiles: widget.mapTiles,
           ),
-          const ActivitiesScreen(),
+          ActivitiesScreen(mapTiles: widget.mapTiles, onOpenSegment: _openSegment),
           ProgressScreen(mapTiles: widget.mapTiles),
         ],
       ),

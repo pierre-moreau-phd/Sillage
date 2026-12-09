@@ -1,0 +1,194 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sillage/domain/domain.dart';
+import 'package:sillage/ui/activities/activities_screen.dart';
+import 'package:sillage/ui/activities/activity_tile.dart';
+import 'package:sillage/ui/format.dart';
+import 'package:sillage/ui/services.dart';
+
+import '../support/fake_files.dart';
+import 'activities_support.dart';
+
+void main() {
+  late Directory dir;
+  late AppServices services;
+  late List<Activity> shared;
+
+  setUp(() async {
+    dir = await Directory.systemTemp.createTemp('sillage_activities_');
+    services = await openActivityServices(dir);
+    shared = [];
+  });
+  tearDown(() async {
+    await services.store.close();
+    await dir.delete(recursive: true);
+  });
+
+  Future<void> show(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      activityApp(
+        services,
+        ActivitiesScreen(mapTiles: false, shareGpx: (a) async => shared.add(a)),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openDetail(WidgetTester tester, String name) async {
+    await tester.tap(find.text(name));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> menu(WidgetTester tester, String action) async {
+    await tester.tap(find.byTooltip('Actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(action).last);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('liste vide : message, pas de totaux', (tester) async {
+    await show(tester);
+    expect(find.text('Aucune activité'), findsOneWidget);
+    expect(find.byType(WeekHeader), findsNothing);
+  });
+
+  testWidgets('semaine sans sortie : le titre seul, pas de zéros', (tester) async {
+    await services.activities.save(
+      sampleActivity(
+        name: 'Sortie ancienne',
+        start: DateTime.now().toUtc().subtract(const Duration(days: 30)),
+      ),
+    );
+    await show(tester);
+    expect(find.text('Cette semaine · Aucune sortie'), findsOneWidget);
+    expect(find.text('Distance'), findsNothing);
+    expect(find.text('Sortie ancienne'), findsOneWidget);
+  });
+
+  testWidgets('liste : totaux de la semaine, puis du plus récent au plus ancien, '
+      'mise à jour à chaque changement', (tester) async {
+    await services.activities.save(fixtureActivity('course_boucle_5km.gpx', 'Boucle du bois'));
+    final recent = sampleActivity(
+      name: 'Footing de la semaine',
+      start: DateTime.now().toUtc().subtract(const Duration(minutes: 3)),
+    );
+    await services.activities.save(recent);
+    await show(tester);
+
+    // Totaux : ceux du domaine (`weeklyTotals`) pour la semaine en cours.
+    final week = weeklyTotals(await services.activities.list(), weeks: 1, now: DateTime.now());
+    expect(find.textContaining('Cette semaine · ${week.single.count} sortie'), findsOneWidget);
+    expect(find.text('${formatKm(week.single.distance)} km'), findsWidgets);
+
+    final first = tester.getTopLeft(find.text('Footing de la semaine'));
+    final second = tester.getTopLeft(find.text('Boucle du bois'));
+    expect(first.dy, lessThan(second.dy));
+    final boucle = (await services.activities.list()).last;
+    expect(find.textContaining('${formatKm(boucle.distance)} km  ·  '), findsOneWidget);
+
+    await services.activities.rename(boucle.id, 'Tour du lac');
+    await tester.pumpAndSettle();
+    expect(find.text('Tour du lac'), findsOneWidget);
+  });
+
+  testWidgets('détail : chiffres clés, records battus, kilomètres repliés', (tester) async {
+    final saved = await services.activities.save(
+      fixtureActivity('course_boucle_5km.gpx', 'Boucle du bois'),
+    );
+    await show(tester);
+    await openDetail(tester, 'Boucle du bois');
+
+    final stats = (await services.activities.stats(saved.id))!;
+    expect(find.text('Boucle du bois'), findsOneWidget); // barre du haut
+    // Chiffres clés (texte enrichi : valeur puis unité).
+    Finder figure(String s) => find.text(s, findRichText: true);
+    expect(figure('${formatKm(stats.distance)} km'), findsOneWidget);
+    expect(figure('${formatSeconds(stats.moving)} '), findsOneWidget);
+    expect(figure('${formatPace(1000 / stats.avgSpeed)} /km'), findsOneWidget);
+    expect(figure('${formatMeters(stats.elevationGain)} m'), findsOneWidget);
+    // Première sortie : chaque distance atteinte est un record, sans ancien temps.
+    expect(find.text('Records battus'), findsOneWidget);
+    expect(find.text('5 km'), findsOneWidget);
+    expect(find.text(formatSeconds(stats.bestEfforts[5000]!)), findsOneWidget);
+    expect(find.text('premier temps'), findsNWidgets(stats.bestEfforts.length));
+
+    // Kilomètres repliés : visibles après un toucher.
+    expect(find.text('Dénivelé'), findsNothing);
+    await tester.tap(find.text('Kilomètres'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dénivelé'), findsOneWidget);
+    final split = stats.splits.first;
+    expect(find.text('${formatPace(split.seconds / split.meters * 1000)} /km'), findsWidgets);
+  });
+
+  testWidgets('records battus : comparés aux sorties du même sport parties avant', (tester) async {
+    // Boucle (02-11, environ 5:00/km), A (07-11, 4:30/km), B (14-11, 5:15/km).
+    final boucle = await services.activities.save(
+      fixtureActivity('course_boucle_5km.gpx', 'Boucle du bois'),
+    );
+    await services.activities.save(fixtureActivity('course_portion_a.gpx', 'A rapide'));
+    await services.activities.save(fixtureActivity('course_portion_b.gpx', 'B lente'));
+    final before = (await services.activities.stats(boucle.id))!.bestEfforts;
+    await show(tester);
+
+    // B est plus lente que la boucle et que A : aucun record.
+    await openDetail(tester, 'B lente');
+    expect(find.text('Records battus'), findsNothing);
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+
+    // A bat la boucle sur 400 m, 1 km et 1 mile ; l'ancien temps est celui de la boucle.
+    await openDetail(tester, 'A rapide');
+    expect(find.text('Records battus'), findsOneWidget);
+    for (final (label, target) in [('400 m', 400), ('1 km', 1000), ('1 mile', 1609)]) {
+      expect(find.text(label), findsOneWidget);
+      expect(find.text('avant : ${formatSeconds(before[target]!)}'), findsOneWidget);
+    }
+    expect(find.text('premier temps'), findsNothing);
+  });
+
+  testWidgets('renommer puis supprimer (avec confirmation)', (tester) async {
+    final saved = await services.activities.save(
+      fixtureActivity('emulateur_1km.gpx', 'Essai du matin'),
+    );
+    await show(tester);
+    await openDetail(tester, 'Essai du matin');
+
+    await menu(tester, 'Renommer');
+    await tester.enterText(find.byType(TextField), 'Tour du parc');
+    await tester.tap(find.widgetWithText(TextButton, 'Renommer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tour du parc'), findsOneWidget);
+    expect((await services.activities.load(saved.id))!.name, 'Tour du parc');
+
+    await menu(tester, 'Supprimer');
+    expect(find.text('Supprimer cette activité ?'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Annuler'));
+    await tester.pumpAndSettle();
+    expect(await services.activities.count(), 1);
+
+    await menu(tester, 'Supprimer');
+    await tester.tap(find.widgetWithText(TextButton, 'Supprimer'));
+    await tester.pumpAndSettle();
+    expect(await services.activities.count(), 0);
+    expect(find.text('« Tour du parc » supprimée.'), findsOneWidget);
+    expect(find.text('Aucune activité'), findsOneWidget);
+  });
+
+  testWidgets('exporter en GPX : le fichier écrit relit les mêmes points', (tester) async {
+    await services.activities.save(fixtureActivity('emulateur_1km.gpx', 'Essai du matin'));
+    await show(tester);
+    await openDetail(tester, 'Essai du matin');
+    await menu(tester, 'Exporter en GPX');
+
+    expect(shared, hasLength(1));
+    final back = parseGpx(toGpx(shared.single));
+    expect(back.name, 'Essai du matin');
+    expect(back.points.length, shared.single.points.length);
+  });
+}

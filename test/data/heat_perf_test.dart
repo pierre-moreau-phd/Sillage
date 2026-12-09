@@ -8,7 +8,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sillage/data/progress_data.dart';
+import 'package:sillage/data/heat_data.dart';
 import 'package:sillage/data/rows.dart';
 import 'package:sillage/data/store.dart';
 import 'package:sillage/data/track_codec.dart';
@@ -89,7 +89,7 @@ void main() {
       );
 
       final clock = Stopwatch()..start();
-      final grids = await ProgressData(store).heat();
+      final grids = await HeatData(store).grids();
       final data = clock.elapsedMilliseconds;
       final all = HeatCells.of(grids.values);
       final run = HeatCells.of([grids[Sport.run]!]);

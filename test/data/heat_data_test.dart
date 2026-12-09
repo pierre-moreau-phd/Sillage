@@ -1,7 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sillage/data/activity_repository.dart';
+import 'package:sillage/data/effort_history.dart';
+import 'package:sillage/data/heat_data.dart';
 import 'package:sillage/data/prepare.dart';
-import 'package:sillage/data/progress_data.dart';
 import 'package:sillage/data/settings_repository.dart';
 import 'package:sillage/data/store.dart';
 import 'package:sillage/data/track_codec.dart';
@@ -9,13 +10,13 @@ import 'package:sillage/domain/domain.dart';
 
 import '../support/fake_files.dart';
 
-// Records et chaleur lus sur une vraie base, avec le vrai domaine (statistiques complètes :
-// le découpage SQL de `bestEfforts` est vérifié sur le JSON réel, profils compris).
+// Records (`personalBests`) et chaleur lus sur une vraie base, avec le vrai domaine
+// (statistiques complètes : le découpage SQL de `bestEfforts` est vérifié sur le JSON réel).
 
 void main() {
   late SillageStore store;
   late ActivityRepository activities;
-  late ProgressData progress;
+  late HeatData heat;
 
   setUp(() async {
     store = await openTestStore();
@@ -24,7 +25,7 @@ void main() {
       SettingsRepository(SqlKeyValueStore(store)),
       worker: runInline,
     );
-    progress = ProgressData(store, worker: runInline);
+    heat = HeatData(store, worker: runInline);
   });
   tearDown(() => closeTestStore(store));
 
@@ -42,7 +43,7 @@ void main() {
           ((await activities.load(a.id))!, (await activities.stats(a.id))!),
       ]);
 
-      final records = await progress.records();
+      final records = await activities.personalBests();
       expect(records, expected);
       // 700 points à 1 Hz, environ 2,9 m/s : 400 m, 1 km et 1 mile ; le vélo n'atteint pas 5 km.
       expect(records.map((r) => r.target), [400, 1000, 1609]);
@@ -51,7 +52,7 @@ void main() {
   );
 
   test('records : aucune activité, aucun record', () async {
-    expect(await progress.records(), isEmpty);
+    expect(await activities.personalBests(), isEmpty);
   });
 
   test('chaleur : une grille par sport, celle du domaine sur les tracés rangés', () async {
@@ -66,7 +67,7 @@ void main() {
       for (final x in [a, b, c]) (await activities.load(x.id))!,
     ];
 
-    final grids = await progress.heat();
+    final grids = await heat.grids();
     expect(grids.keys, {Sport.run, Sport.ride});
     expect(grids[Sport.run], buildHeat([path(stored[0]), path(stored[1])], zoom: heatZoom));
     expect(grids[Sport.ride], buildHeat([path(stored[2])], zoom: heatZoom));
@@ -77,7 +78,7 @@ void main() {
     final a = sampleActivity(start: DateTime.utc(2026, 11, 1));
     await activities.save(a);
     await store.tracks.delete(a.id);
-    expect((await progress.heat())[Sport.run]!.counts, isEmpty);
+    expect((await heat.grids())[Sport.run]!.counts, isEmpty);
   });
 
   test('decodeTrackPath : les positions de decodeTrack, sans le reste', () {

@@ -52,7 +52,7 @@ class _HeatScreenState extends State<HeatScreen> {
 
   Future<void> _load() async {
     final clock = Stopwatch()..start();
-    final grids = await SillageScope.of(context).progress.heat();
+    final grids = await SillageScope.of(context).heat.grids();
     if (!mounted) return;
     setState(() => _grids = grids);
     if (kProfileMode) {

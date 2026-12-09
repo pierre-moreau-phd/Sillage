@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../data/effort_history.dart';
 import '../../domain/domain.dart';
 import '../format.dart';
 import '../l10n/app_text.dart';
@@ -29,7 +30,7 @@ class _RecordsScreenState extends State<RecordsScreen> with ReloadOnChanges {
   @override
   Future<void> reload() async {
     final services = SillageScope.of(context);
-    final records = await services.progress.records();
+    final records = await services.activities.personalBests();
     final summaries = await services.activities.list();
     if (!mounted) return;
     setState(() {

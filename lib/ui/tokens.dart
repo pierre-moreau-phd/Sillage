@@ -147,6 +147,27 @@ abstract final class SillageSizes {
   /// Chiffres clés ailleurs.
   static const double figure = 28;
 
+  /// Petits chiffres (totaux de la semaine, en tête de la liste des activités).
+  static const double figureSmall = 20;
+
+  /// Diamètre de la pastille du sport dans la liste des activités.
+  static const double sportBadge = 40;
+
+  /// Hauteur de la carte du tracé dans le détail d'une activité.
+  static const double detailMap = 240;
+
+  /// Hauteur d'une courbe (profil d'altitude, allure ou vitesse).
+  static const double chart = 120;
+
+  /// Épaisseur de la ligne d'une courbe.
+  static const double chartLine = 2;
+
+  /// Hauteur d'une barre du tableau des kilomètres.
+  static const double splitBar = 8;
+
+  /// Rayon des marques de début et de fin sur la carte du tracé.
+  static const double endpointDot = 6;
+
   /// Épaisseur du tracé sur la carte.
   static const double trackWidth = 4;
 

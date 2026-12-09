@@ -6,8 +6,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sillage/data/activity_repository.dart';
+import 'package:sillage/data/heat_data.dart';
 import 'package:sillage/data/prepare.dart';
-import 'package:sillage/data/progress_data.dart';
 import 'package:sillage/data/segment_repository.dart';
 import 'package:sillage/data/settings_repository.dart';
 import 'package:sillage/data/store.dart';
@@ -93,7 +93,7 @@ class UiHarness {
       ),
       permissions: FakePermissions(),
       location: location,
-      progress: ProgressData(store, worker: runInline),
+      heat: HeatData(store, worker: runInline),
       files: files,
     );
     return UiHarness._(dir, store, files, services);
