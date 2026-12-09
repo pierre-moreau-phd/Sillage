@@ -1,7 +1,7 @@
 # Sillage — reprendre ici
 
 Lancé le 09-12-2026 à la demande de Pierre (« Recréer un Strava à nous, de A à Z »). Claude chef de projet,
-développeurs sous-agents. **En pause depuis le 09-12, à la demande de Pierre.**
+développeurs sous-agents. Pause du 09-12, reprise le même jour : S1 et S2 relancés.
 
 ## État
 

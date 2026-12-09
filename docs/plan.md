@@ -3,8 +3,8 @@
 | Lot | Contenu | Dépend de | État |
 | --- | --- | --- | --- |
 | S0 | Squelette Flutter, dépendances, Android, contrat du domaine en signatures, coquille, outils | — | fait (50d9587) |
-| S1 | Domaine : nettoyage, statistiques, direct, records, segments, chaleur, GPX/TCX/FIT, tests | S0 | en pause |
-| S2 | Données (SQLite, tracés, sauvegarde) + enregistrement (GPS, service, journal) + écran Enregistrer | S0 | en pause |
+| S1 | Domaine : nettoyage, statistiques, direct, records, segments, chaleur, GPX/TCX/FIT, tests | S0 | en cours |
+| S2 | Données (SQLite, tracés, sauvegarde) + enregistrement (GPS, service, journal) + écran Enregistrer | S0 | en cours |
 | S3a | Activités : liste, détail, carte, graphiques, export, création de segment | S1, S2 | à faire |
 | S3b | Progrès, records, segments, carte de chaleur, import (archive Strava), réglages | S1, S2 | à faire |
 | S3c | Synchronisation Garmin (API personnelle, décision 003) + import par partage Android | S1, S2 | à faire |
@@ -26,3 +26,5 @@ S1 et S2 en parallèle, puis S3a et S3b en parallèle, puis S3c (a besoin de la 
   de bout en bout sur l'émulateur.
 - 09-12 : **pause demandée par Pierre.** S1 et S2 ont commité leur travail en cours sur leurs branches (non
   fusionnées) ; état et reste à faire dans `docs/reprendre-ici.md`.
+- 09-12 : reprise. S1 et S2 relancés sur leurs branches. Décision : `parseActivityFile(..., {Sport? sport})`
+  (proposé par S2), le sport de `activities.csv` prime pour l'archive Strava.
