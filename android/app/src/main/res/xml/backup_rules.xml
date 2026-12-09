@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sauvegarde Android (jusqu'à Android 11) : les préférences partagées, où flutter_secure_storage
+     range le coffre chiffré (clé Garmin), n'en font pas partie. Sillage n'y range rien d'autre. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="." />
+</full-backup-content>

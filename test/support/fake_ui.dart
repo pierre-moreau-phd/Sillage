@@ -1,11 +1,14 @@
 // Outils des tests d'écrans (lot S3b) : services sur une vraie base (SQLite par FFI, sans
 // isolat), choix de fichiers et partage scriptés, application minimale autour d'un écran.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sillage/data/activity_repository.dart';
+import 'package:sillage/data/garmin/garmin_api.dart';
+import 'package:sillage/data/garmin/key_vault.dart';
 import 'package:sillage/data/heat_data.dart';
 import 'package:sillage/data/prepare.dart';
 import 'package:sillage/data/segment_repository.dart';
@@ -15,6 +18,7 @@ import 'package:sillage/record/recorder_service.dart';
 import 'package:sillage/ui/l10n/app_text.dart';
 import 'package:sillage/ui/services.dart';
 import 'package:sillage/ui/settings/file_actions.dart';
+import 'package:sillage/ui/share/share_inbox.dart';
 import 'package:sillage/ui/tokens.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -65,13 +69,25 @@ class FakeFileActions implements FileActions {
   Future<void> cleanUp() async => cleanUps++;
 }
 
+/// Fichiers partagés scriptés : [send] fait arriver un lot.
+class FakeShareInbox implements ShareInbox {
+  final _controller = StreamController<List<SharedFile>>.broadcast();
+
+  @override
+  Stream<List<SharedFile>> get received => _controller.stream;
+
+  /// Fait arriver [files] comme un partage Android.
+  void send(List<SharedFile> files) => _controller.add(files);
+}
+
 /// Base de test et ses services : vrai domaine, calculs sans isolat (sauf import et sauvegarde,
 /// qui gardent le leur : les attendre avec [pumpUntil]).
 class UiHarness {
-  UiHarness._(this.dir, this.store, this.files, this.services);
+  UiHarness._(this.dir, this.store, this.files, this.services, this.share);
 
-  /// Ouvre une base neuve dans un dossier temporaire.
-  static Future<UiHarness> open() async {
+  /// Ouvre une base neuve dans un dossier temporaire ; [garminKey] et [garminApi] : coffre et
+  /// client Garmin (sans clé par défaut : aucun appel).
+  static Future<UiHarness> open({KeyVault? garminKey, GarminApi? garminApi}) async {
     sqfliteFfiInit();
     final dir = await Directory.systemTemp.createTemp('sillage_ui_');
     final store = await SillageStore.open(
@@ -81,6 +97,7 @@ class UiHarness {
     final files = FakeFileActions(await Directory('${dir.path}/tmp').create());
     final settings = SettingsRepository(SqlKeyValueStore(store));
     final location = FakeLocation();
+    final share = FakeShareInbox();
     final services = AppServices(
       store: store,
       settings: settings,
@@ -95,8 +112,11 @@ class UiHarness {
       location: location,
       heat: HeatData(store, worker: runInline),
       files: files,
+      garminKey: garminKey,
+      garminApi: garminApi,
+      share: share,
     );
-    return UiHarness._(dir, store, files, services);
+    return UiHarness._(dir, store, files, services, share);
   }
 
   /// Dossier de travail.
@@ -110,6 +130,9 @@ class UiHarness {
 
   /// Services donnés aux écrans.
   final AppServices services;
+
+  /// Partages scriptés.
+  final FakeShareInbox share;
 
   /// Ferme la base et supprime le dossier.
   Future<void> close() async {
