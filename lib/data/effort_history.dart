@@ -18,22 +18,65 @@ extension EffortHistory on ActivityRepository {
   /// `ActivityStats.toJson` juste avant `"elevationProfile"`. Si ce découpage échoue (forme
   /// inattendue), la ligne est relue en entier.
   Future<Map<int, double>> bestEffortsBefore(Sport sport, DateTime before) async {
-    final rows = await store.db.rawQuery(
-      'SELECT id, CASE WHEN b > 0 AND e > b THEN substr(stats, b, e - b) END AS best '
-      'FROM (SELECT id, stats, instr(stats, ?) AS b, instr(stats, ?) AS e '
-      'FROM activities WHERE sport = ? AND start < ?)',
-      ['"bestEfforts":', '"elevationProfile":', sport.name, toMillis(before)],
-    );
     final best = <int, double>{};
-    for (final r in rows) {
-      final efforts = _parse(r['best'] as String?) ?? await _full(r['id']! as String);
-      for (final MapEntry(key: target, value: seconds) in efforts.entries) {
+    for (final row in await _bestEffortRows('WHERE sport = ? AND start < ?', [
+      sport.name,
+      toMillis(before),
+    ])) {
+      for (final MapEntry(key: target, value: seconds) in row.efforts.entries) {
         if (!seconds.isFinite || seconds <= 0) continue;
         final current = best[target];
         if (current == null || seconds < current) best[target] = seconds;
       }
     }
     return best;
+  }
+
+  /// Records personnels (`personalRecords` du domaine) sur toutes les activités, d'après les
+  /// mêmes morceaux `bestEfforts` (lot S3b, écran Records).
+  ///
+  /// `personalRecords` ne lit que le sport, l'identifiant, le départ et `bestEfforts` : on lui
+  /// passe des activités sans tracé et des statistiques réduites à ces efforts, jamais affichées.
+  Future<List<PersonalRecord>> personalBests() async => personalRecords([
+    for (final row in await _bestEffortRows('', const []))
+      (
+        Activity(
+          id: row.id,
+          sport: row.sport,
+          name: '',
+          start: row.start,
+          points: const [],
+          source: '',
+        ),
+        ActivityStats(
+          distance: 0,
+          elapsed: 0,
+          moving: 0,
+          avgSpeed: 0,
+          maxSpeed: 0,
+          bestEfforts: row.efforts,
+        ),
+      ),
+  ]);
+
+  /// Meilleurs temps de chaque activité retenue par [where] (clause SQL, avec ses [args]).
+  Future<List<({String id, Sport sport, DateTime start, Map<int, double> efforts})>>
+  _bestEffortRows(String where, List<Object?> args) async {
+    final rows = await store.db.rawQuery(
+      'SELECT id, sport, start, CASE WHEN b > 0 AND e > b THEN substr(stats, b, e - b) END AS best '
+      'FROM (SELECT id, sport, start, stats, instr(stats, ?) AS b, instr(stats, ?) AS e '
+      'FROM activities $where)',
+      ['"bestEfforts":', '"elevationProfile":', ...args],
+    );
+    return [
+      for (final r in rows)
+        (
+          id: r['id']! as String,
+          sport: Sport.values.byName(r['sport']! as String),
+          start: fromMillis(r['start']),
+          efforts: _parse(r['best'] as String?) ?? await _full(r['id']! as String),
+        ),
+    ];
   }
 
   /// Lit `"bestEfforts":{…},` ; null si le morceau n'est pas du JSON attendu.

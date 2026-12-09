@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fond de l'icône : couleur principale de lib/ui/tokens.dart (vert d'eau profond). -->
+    <color name="ic_launcher_background">#0E7C74</color>
+</resources>

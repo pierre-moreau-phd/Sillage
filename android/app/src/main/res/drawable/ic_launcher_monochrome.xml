@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icône adaptative, version d'une seule couleur (icônes à thème, Android 13+) : même dessin
+     que ic_launcher_foreground.xml ; le système choisit la couleur. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M32,70 C44,70 48,60 54,54 C60,48 64,38 74,38"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="7"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M74,38 m-6.5,0 a6.5,6.5 0,1 1,13 0 a6.5,6.5 0,1 1,-13 0"
+        android:fillColor="#FFFFFF" />
+</vector>

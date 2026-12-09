@@ -1,0 +1,125 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sillage/domain/domain.dart';
+import 'package:sillage/ui/format.dart';
+import 'package:sillage/ui/heat/heat_layer.dart';
+import 'package:sillage/ui/heat/heat_screen.dart';
+import 'package:sillage/ui/l10n/app_text.dart';
+import 'package:sillage/ui/progress/records_screen.dart';
+import 'package:sillage/ui/progress/week_chart.dart';
+import 'package:sillage/ui/screens/progress_screen.dart';
+
+import '../support/fake_files.dart';
+import '../support/fake_ui.dart';
+
+void main() {
+  late UiHarness h;
+
+  setUp(() async => h = await UiHarness.open());
+  tearDown(() => h.close());
+
+  Future<void> show(WidgetTester tester, Widget screen) async {
+    await tester.pumpWidget(h.app(screen));
+    await settle(tester);
+  }
+
+  /// Une course et un vélo partis maintenant (semaine en cours, quel que soit le jour). À
+  /// appeler sans écran abonné aux changements (voir le test des records).
+  Future<void> addTwo(WidgetTester tester) => tester.runAsync(() async {
+    final now = DateTime.now().toUtc();
+    await h.services.activities.save(sampleActivity(start: now, n: 600, name: 'Course test'));
+    await h.services.activities.save(
+      sampleActivity(sport: Sport.ride, start: now.add(const Duration(hours: 1)), n: 300),
+    );
+  });
+
+  testWidgets('Progrès vide : explication et accès à l’import', (tester) async {
+    await show(tester, const ProgressScreen(mapTiles: false));
+    expect(find.text("Rien à mesurer pour l'instant"), findsOneWidget);
+    expect(find.text('Importer des sorties'), findsOneWidget);
+    expect(find.byType(WeekVolume), findsNothing);
+    await tester.tap(find.text('Importer des sorties'));
+    await settle(tester);
+    expect(find.text('Fichiers GPX, TCX ou FIT'), findsOneWidget);
+  });
+
+  testWidgets('Progrès rempli : semaine en cours, filtre par sport, semaine passée', (
+    tester,
+  ) async {
+    await addTwo(tester);
+    final all = (await tester.runAsync(h.services.activities.list))!;
+    final total = all.fold(0.0, (s, a) => s + a.distance);
+    final run = all.firstWhere((a) => a.sport == Sport.run).distance;
+
+    await show(tester, const ProgressScreen(mapTiles: false));
+    expect(find.text('Cette semaine'), findsOneWidget);
+    expect(find.textContaining(formatKm(total), findRichText: true), findsOneWidget);
+    expect(find.textContaining('2 sorties'), findsOneWidget);
+
+    // Deux sports : filtre « Tous », « Course », « Vélo ».
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Course'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(formatKm(run), findRichText: true), findsOneWidget);
+    expect(find.textContaining('1 sortie'), findsOneWidget);
+
+    // Première barre : il y a 11 semaines, vide.
+    final bars = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is WeekBarsPainter);
+    await tester.tapAt(tester.getTopLeft(bars) + const Offset(4, 70));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Semaine du'), findsOneWidget);
+    expect(find.textContaining(formatKm(0), findRichText: true), findsOneWidget);
+    expect(find.textContaining('aucune sortie'), findsOneWidget);
+
+    // Entrées.
+    expect(find.text('Records'), findsOneWidget);
+    expect(find.text('Segments'), findsOneWidget);
+    expect(find.text('Carte de chaleur'), findsOneWidget);
+  });
+
+  testWidgets('Records : vide, puis rempli avec la date et la sortie d’origine', (tester) async {
+    await show(tester, const RecordsScreen());
+    expect(find.text("Aucun record pour l'instant"), findsOneWidget);
+
+    // Écran démonté pendant l'écriture : ses abonnements tournent dans l'horloge simulée et
+    // bloqueraient la base pendant une écriture faite en temps réel.
+    await tester.pumpWidget(const SizedBox());
+    await addTwo(tester);
+    await show(tester, const RecordsScreen());
+    // 600 points à environ 2,9 m/s : 400 m, 1 km et 1 mile en course ; le vélo n'a pas 5 km.
+    expect(find.text('400 m'), findsOneWidget);
+    expect(find.text('1 km'), findsOneWidget);
+    expect(find.text('1 mile'), findsOneWidget);
+    expect(find.textContaining('Course test'), findsNWidgets(3));
+    expect(find.text('Vélo'), findsNothing);
+  });
+
+  test('Records : libellés des distances', () {
+    final t = lookupAppText(const Locale('fr'));
+    expect(recordDistanceLabel(t, 400), '400 m');
+    expect(recordDistanceLabel(t, 5000), '5 km');
+    expect(recordDistanceLabel(t, 1609), '1 mile');
+    expect(recordDistanceLabel(t, 21097), 'Semi-marathon');
+    expect(recordDistanceLabel(t, 42195), 'Marathon');
+  });
+
+  testWidgets('Carte de chaleur : vide, puis cases et légende ; filtre par sport', (tester) async {
+    await show(tester, const HeatScreen(mapTiles: false));
+    expect(find.text('Aucun tracé'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await addTwo(tester);
+    await show(tester, const HeatScreen(mapTiles: false));
+    final painter = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is HeatPainter);
+    expect(painter, findsOneWidget);
+    expect(find.textContaining("sorties par case d'environ 10"), findsOneWidget);
+    HeatCells cells() => (tester.widget<CustomPaint>(painter).painter! as HeatPainter).cells;
+    final both = cells().length;
+    // Les deux sorties partent du même point vers l'est : les premières cases comptent 2.
+    expect(cells().max, 2);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Vélo'));
+    await tester.pumpAndSettle();
+    expect(cells().max, 1);
+    expect(cells().length, lessThan(both));
+  });
+}

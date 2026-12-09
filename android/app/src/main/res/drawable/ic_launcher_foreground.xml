@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icône adaptative, premier plan : un sillage (trace en S) et sa tête, sur une grille de 108
+     (zone sûre : cercle de 66 au centre). Même dessin que tool/icone/sillage.svg. Couleurs de
+     lib/ui/tokens.dart : blanc cassé #F7F8F6, magenta du tracé #C2185B. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M32,70 C44,70 48,60 54,54 C60,48 64,38 74,38"
+        android:strokeColor="#F7F8F6"
+        android:strokeWidth="7"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M74,38 m-5.5,0 a5.5,5.5 0,1 1,11 0 a5.5,5.5 0,1 1,-11 0"
+        android:fillColor="#C2185B"
+        android:strokeColor="#F7F8F6"
+        android:strokeWidth="2" />
+</vector>

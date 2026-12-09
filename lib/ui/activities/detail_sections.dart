@@ -148,7 +148,6 @@ List<Widget> recordLines(AppText t, Map<int, (double, double?)> records) => [
 ];
 
 /// Passages sur les segments : nom, temps, rang. [onOpen] null : lignes inertes.
-// TODO(S3b) : à la fusion, brancher `onOpen` sur l'écran du segment (lot S3b).
 List<Widget> effortLines(AppText t, List<EffortLine> efforts, ValueChanged<String>? onOpen) => [
   for (final e in efforts)
     DetailLine(

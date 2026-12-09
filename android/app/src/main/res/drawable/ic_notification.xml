@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Petite icône de la notification « Sillage enregistre » : le sillage de l'icône, en blanc
+     sur transparent (Android ne garde que la forme). Désignée par son nom dans
+     lib/record/location_source.dart : res/raw/keep.xml la protège du rétrécissement. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M3.2,18.4 C8,18.4 9.6,14.4 12,12 C14.4,9.6 16,5.6 20,5.6"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M20,5.6 m-2.6,0 a2.6,2.6 0,1 1,5.2 0 a2.6,2.6 0,1 1,-5.2 0"
+        android:fillColor="#FFFFFF" />
+</vector>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Icône de Sillage, version carrée (Android 7, sans icône adaptative) : rendue en PNG par
+     tool/icone/rendre.sh. Même dessin que res/drawable/ic_launcher_foreground.xml, sur une grille
+     de 108 (zone sûre de l'icône adaptative : cercle de 66 au centre).
+     Couleurs de lib/ui/tokens.dart : fond vert d'eau #0E7C74, sillage blanc cassé #F7F8F6,
+     tête magenta #C2185B (couleur du tracé). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="72" height="72">
+  <rect x="18" y="18" width="72" height="72" rx="16" fill="#0E7C74"/>
+  <path d="M32,70 C44,70 48,60 54,54 C60,48 64,38 74,38"
+        fill="none" stroke="#F7F8F6" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="74" cy="38" r="5.5" fill="#C2185B" stroke="#F7F8F6" stroke-width="2"/>
+</svg>

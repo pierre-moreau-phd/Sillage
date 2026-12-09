@@ -1,0 +1,188 @@
+import 'dart:io';
+
+import 'package:archive/archive_io.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sillage/data/backup.dart';
+import 'package:sillage/domain/domain.dart';
+import 'package:sillage/ui/screens/settings_screen.dart';
+import 'package:sillage/ui/settings/backup_screen.dart';
+import 'package:sillage/ui/settings/import_screen.dart';
+import 'package:sillage/ui/shell.dart';
+
+import '../support/fake_files.dart';
+import '../support/fake_ui.dart';
+
+void main() {
+  late UiHarness h;
+
+  setUp(() async => h = await UiHarness.open());
+  tearDown(() => h.close());
+
+  Future<void> show(WidgetTester tester, Widget screen) async {
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(h.app(screen));
+    await settle(tester);
+  }
+
+  testWidgets('Réglages : pause automatique, sport proposé, entrées Import et Sauvegarde', (
+    tester,
+  ) async {
+    await show(tester, const SettingsScreen());
+    expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value, isTrue);
+    await tester.tap(find.text('Pause automatique'));
+    await settle(tester);
+    expect(await h.services.settings.autoPause(), isFalse);
+    expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value, isFalse);
+
+    await tester.tap(find.text('Course'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Randonnée').last);
+    await settle(tester);
+    expect(await h.services.settings.lastSport(), Sport.hike);
+
+    await tester.tap(find.text('Importer'));
+    await settle(tester);
+    expect(find.byType(ImportScreen), findsOneWidget);
+    await tester.tap(find.byTooltip('Retour'));
+    await settle(tester);
+    await tester.tap(find.text('Sauvegarde'));
+    await settle(tester);
+    expect(find.byType(BackupScreen), findsOneWidget);
+  });
+
+  testWidgets('le sport choisi dans les Réglages est proposé au départ', (tester) async {
+    await show(tester, const Shell(initialTab: 2, mapTiles: false));
+    await tester.tap(find.byTooltip('Réglages'));
+    await settle(tester);
+    await tester.tap(find.text('Course'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Vélo').last);
+    await settle(tester);
+    await tester.tap(find.byTooltip('Retour'));
+    await settle(tester);
+    await tester.tap(find.text('Enregistrer'));
+    await settle(tester);
+    expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Vélo')).selected, isTrue);
+  });
+
+  testWidgets('Import de fichiers : rapport avec importée, doublon et erreur traduite', (
+    tester,
+  ) async {
+    final copy = File('${h.dir.path}/copie.gpx');
+    File('$fixtures/emulateur_1km.gpx').copySync(copy.path);
+    h.files.picks = [
+      File('$fixtures/emulateur_1km.gpx'),
+      copy,
+      File('$fixtures/tapis_sans_gps.fit'),
+      File('$fixtures/README.md'),
+    ];
+    await show(tester, const ImportScreen());
+    await tester.tap(find.text('Fichiers GPX, TCX ou FIT'));
+    await pumpUntil(tester, find.text('1 sortie importée'));
+    expect(find.text('1 doublon ignoré : déjà dans Sillage'), findsOneWidget);
+    expect(find.text('2 fichiers non importés :'), findsOneWidget);
+    expect(find.text('tapis_sans_gps.fit'), findsOneWidget);
+    expect(find.text('README.md'), findsOneWidget);
+    expect(find.textContaining('Refusé : '), findsNWidgets(2));
+    expect(h.files.cleanUps, 1);
+    final names = (await h.services.activities.list()).map((a) => a.name);
+    expect(names, ['Parcours émulateur']);
+  });
+
+  testWidgets('Import de l’archive Strava (.zip) : noms et sports du CSV, doublon', (tester) async {
+    final archive = Archive();
+    final root = Directory('$fixtures/archive_strava');
+    for (final f in root.listSync(recursive: true).whereType<File>()) {
+      final name = f.path.substring(root.path.length + 1);
+      archive.addFile(ArchiveFile.bytes(name, f.readAsBytesSync()));
+    }
+    h.files.pick = File('${h.dir.path}/export.zip')
+      ..writeAsBytesSync(ZipEncoder().encodeBytes(archive));
+    await show(tester, const ImportScreen());
+    await tester.tap(find.text('Archive de compte Strava (.zip)'));
+    await pumpUntil(tester, find.text('3 sorties importées'));
+    expect(find.text('1 doublon ignoré : déjà dans Sillage'), findsOneWidget);
+    expect(find.textContaining('non importé'), findsNothing);
+    final all = await h.services.activities.list();
+    expect(
+      {for (final a in all) a.name: a.sport},
+      {
+        'Footing émulateur': Sport.run,
+        'Boucle du bois': Sport.run,
+        'Sortie "longue", aller-retour': Sport.ride,
+      },
+    );
+    // Le dossier d'extraction est supprimé.
+    expect(h.files.temp.listSync(), isEmpty);
+  });
+
+  testWidgets('Import : un fichier qui n’est pas une archive est refusé clairement', (
+    tester,
+  ) async {
+    h.files.pick = File('$fixtures/README.md');
+    await show(tester, const ImportScreen());
+    await tester.tap(find.text('Archive de compte Strava (.zip)'));
+    await pumpUntil(tester, find.text("Ce fichier n'est pas une archive .zip lisible."));
+  });
+
+  testWidgets('Sauvegarde : fichier .sillage créé puis partagé', (tester) async {
+    await h.services.activities.save(sampleActivity(start: DateTime.utc(2026, 11, 1)));
+    await show(tester, const BackupScreen());
+    await tester.tap(find.text('Créer et partager une sauvegarde'));
+    await pumpUntil(tester, find.text('Sauvegarde créée : 1 activité.'));
+    expect(h.files.shared.single.path, endsWith(backupExtension));
+    final info = (await tester.runAsync(() => h.services.backup.inspect(h.files.shared.single)))!;
+    expect(info.activities, 1);
+  });
+
+  group('Restauration', () {
+    late File saved;
+
+    /// Sauvegarde de 2 activités, puis une troisième ajoutée après.
+    Future<void> prepare(WidgetTester tester) async {
+      final activities = h.services.activities;
+      await activities.save(sampleActivity(start: DateTime.utc(2026, 11, 1), name: 'A'));
+      await activities.save(sampleActivity(start: DateTime.utc(2026, 11, 2), name: 'B'));
+      saved = File('${h.dir.path}/essai$backupExtension');
+      await tester.runAsync(() => h.services.backup.export(saved));
+      await activities.save(sampleActivity(start: DateTime.utc(2026, 11, 3), name: 'C'));
+    }
+
+    testWidgets('confirmation explicite : Annuler ne change rien', (tester) async {
+      await prepare(tester);
+      h.files.pick = saved;
+      await show(tester, const BackupScreen());
+      await tester.tap(find.text('Restaurer une sauvegarde'));
+      await pumpUntil(tester, find.text('Tout remplacer ?'));
+      expect(find.textContaining('2 activités'), findsOneWidget);
+      expect(find.textContaining('Toutes les données actuelles'), findsOneWidget);
+      await tester.tap(find.text('Annuler'));
+      await settle(tester);
+      expect(find.text("Restauration annulée : rien n'a changé."), findsOneWidget);
+      expect(await h.services.activities.count(), 3);
+    });
+
+    testWidgets('« Tout remplacer » restaure la sauvegarde', (tester) async {
+      await prepare(tester);
+      h.files.pick = saved;
+      await show(tester, const BackupScreen());
+      await tester.tap(find.text('Restaurer une sauvegarde'));
+      await pumpUntil(tester, find.text('Tout remplacer ?'));
+      await tester.tap(find.text('Tout remplacer'));
+      await pumpUntil(tester, find.text('Sauvegarde restaurée : 2 activités.'));
+      final names = (await h.services.activities.list()).map((a) => a.name).toSet();
+      expect(names, {'A', 'B'});
+    });
+
+    testWidgets('un fichier qui n’est pas une sauvegarde est refusé', (tester) async {
+      h.files.pick = File('$fixtures/README.md');
+      await show(tester, const BackupScreen());
+      await tester.tap(find.text('Restaurer une sauvegarde'));
+      await pumpUntil(tester, find.textContaining('Sauvegarde refusée : '));
+      expect(find.text('Tout remplacer ?'), findsNothing);
+    });
+  });
+}

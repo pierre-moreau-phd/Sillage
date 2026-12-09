@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../data/activity_repository.dart';
 import '../data/backup.dart';
+import '../data/heat_data.dart';
 import '../data/importer.dart';
 import '../data/segment_repository.dart';
 import '../data/settings_repository.dart';
@@ -15,6 +16,7 @@ import '../record/location_source.dart';
 import '../record/permissions.dart';
 import '../record/recorder_service.dart';
 import 'l10n/app_text.dart';
+import 'settings/file_actions.dart';
 
 /// Tout ce dont les écrans ont besoin.
 class AppServices {
@@ -27,7 +29,10 @@ class AppServices {
     required this.recorder,
     required this.permissions,
     required this.location,
-  }) : importer = ActivityImporter(activities),
+    HeatData? heat,
+    this.files = const DeviceFileActions(),
+  }) : heat = heat ?? HeatData(store),
+       importer = ActivityImporter(activities),
        backup = BackupService(
          store,
          onRestored: () {
@@ -86,6 +91,12 @@ class AppServices {
 
   /// Import de fichiers et de l'archive Strava.
   final ActivityImporter importer;
+
+  /// Carte de chaleur.
+  final HeatData heat;
+
+  /// Choix de fichiers et partage (Import, Sauvegarde).
+  final FileActions files;
 
   /// Sauvegarde et restauration.
   final BackupService backup;

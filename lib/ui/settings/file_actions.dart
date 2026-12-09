@@ -1,0 +1,60 @@
+/// Choix de fichiers, partage et dossier temporaire (remplaçables dans les tests).
+library;
+
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+/// Ce que les écrans Import et Sauvegarde demandent au système.
+abstract interface class FileActions {
+  /// Fichiers choisis par l'utilisateur (plusieurs permis) ; vide s'il annule.
+  Future<List<File>> pickFiles();
+
+  /// Un fichier choisi ; null s'il annule.
+  Future<File?> pickFile();
+
+  /// Propose [file] aux autres applications (Drive, courriel, Fichiers…).
+  Future<void> share(File file);
+
+  /// Dossier temporaire de l'application.
+  Future<Directory> tempDir();
+
+  /// Supprime les copies des fichiers choisis.
+  Future<void> cleanUp();
+}
+
+/// [FileActions] du téléphone : `file_picker`, `share_plus`, `path_provider`.
+///
+/// Sur Android, le sélecteur copie chaque fichier choisi dans le cache de l'application : on lit
+/// donc un vrai chemin. Pas de filtre d'extension : Android ne connaît pas le type MIME des
+/// `.gpx`, `.tcx` ou `.fit` et les griserait ; le lecteur refuse ce qu'il ne sait pas lire.
+class DeviceFileActions implements FileActions {
+  /// Crée l'accès au système.
+  const DeviceFileActions();
+
+  @override
+  Future<List<File>> pickFiles() async {
+    final picked = await FilePicker.pickFiles();
+    return [
+      for (final f in picked)
+        if (f.path case final path?) File(path),
+    ];
+  }
+
+  @override
+  Future<File?> pickFile() async {
+    final path = (await FilePicker.pickFile())?.path;
+    return path == null ? null : File(path);
+  }
+
+  @override
+  Future<void> share(File file) => SharePlus.instance.share(ShareParams(files: [XFile(file.path)]));
+
+  @override
+  Future<Directory> tempDir() => getTemporaryDirectory();
+
+  @override
+  Future<void> cleanUp() => FilePicker.clearTemporaryFiles();
+}

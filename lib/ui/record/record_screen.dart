@@ -67,6 +67,8 @@ class _RecordScreenState extends State<RecordScreen> with WidgetsBindingObserver
   late final GpsPreview _preview = GpsPreview(widget.location);
   bool _loading = true, _busy = false, _visible = true, _finishing = false;
   Sport _sport = Sport.run;
+  Sport? _storedSport;
+  StreamSubscription<void>? _settingsChanges;
   LocationAccess? _access;
   PendingRecording? _pending;
   Activity? _finished;
@@ -79,11 +81,20 @@ class _RecordScreenState extends State<RecordScreen> with WidgetsBindingObserver
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _recorder.addListener(_onRecorder);
+    _settingsChanges = widget.settings.changes.listen((_) => unawaited(_onSettings()));
     unawaited(_init());
   }
 
+  /// Sport proposé changé dans les Réglages : repris s'il n'y a pas de sortie en cours.
+  Future<void> _onSettings() async {
+    final stored = await widget.settings.lastSport();
+    if (!mounted || stored == null || stored == _storedSport) return;
+    _storedSport = stored;
+    if (_recorder.state == RecorderState.idle) setState(() => _sport = stored);
+  }
+
   Future<void> _init() async {
-    final sport = await widget.settings.lastSport();
+    final sport = _storedSport = await widget.settings.lastSport();
     final pending = _recorder.pending();
     final access = await widget.permissions.checkLocation();
     if (!mounted) return;
@@ -125,6 +136,7 @@ class _RecordScreenState extends State<RecordScreen> with WidgetsBindingObserver
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _recorder.removeListener(_onRecorder);
+    unawaited(_settingsChanges?.cancel());
     _preview.dispose();
     super.dispose();
   }

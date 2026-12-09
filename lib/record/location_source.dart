@@ -54,6 +54,8 @@ class GeolocatorSource implements LocationSource {
         notificationTitle: notificationTitle,
         notificationText: notificationText,
         notificationChannelName: channelName,
+        // Petite icône propre (res/drawable/ic_notification.xml), pas l'icône de l'application.
+        notificationIcon: const AndroidResource(name: 'ic_notification', defType: 'drawable'),
         // Processeur tenu éveillé écran éteint ; notification non balayable.
         enableWakeLock: true,
         setOngoing: true,

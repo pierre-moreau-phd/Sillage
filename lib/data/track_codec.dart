@@ -83,17 +83,8 @@ Uint8List encodeTrack(List<TrackPoint> points) {
 /// Lève `FormatException` si l'en-tête est inconnu, la version non prise en charge ou le
 /// fichier tronqué.
 List<TrackPoint> decodeTrack(Uint8List bytes) {
-  if (bytes.length < _headerLength) throw const FormatException('Tracé trop court.');
-  for (var i = 0; i < 4; i++) {
-    if (bytes[i] != _magic[i]) throw const FormatException("Ce n'est pas un tracé Sillage.");
-  }
-  final view = ByteData.sublistView(bytes);
-  final version = view.getUint8(4);
-  if (version != trackFormatVersion) {
-    throw FormatException('Version de tracé non prise en charge : $version.');
-  }
-  final count = view.getUint32(8, Endian.little);
-  var time = view.getInt64(12, Endian.little);
+  final (count, t0) = _header(bytes);
+  var time = t0;
   final r = _Reader(bytes, _headerLength);
   var lat = 0, lon = 0, ele = 0;
   final points = <TrackPoint>[];
@@ -123,6 +114,41 @@ List<TrackPoint> decodeTrack(Uint8List bytes) {
   }
   if (!r.atEnd) throw const FormatException('Octets en trop à la fin du tracé.');
   return points;
+}
+
+/// Positions seules d'un tracé écrit par [encodeTrack], en degrés (carte de chaleur) : mêmes
+/// contrôles que [decodeTrack], sans créer de point ni de date.
+List<(double lat, double lon)> decodeTrackPath(Uint8List bytes) {
+  final (count, _) = _header(bytes);
+  final r = _Reader(bytes, _headerLength);
+  var lat = 0, lon = 0;
+  final path = <(double, double)>[];
+  for (var i = 0; i < count; i++) {
+    final flags = r.byte();
+    r.unsigned();
+    lat += r.signed();
+    lon += r.signed();
+    if (flags & _flagEle != 0) r.signed();
+    if (flags & _flagAccuracy != 0) r.unsigned();
+    if (flags & _flagHr != 0) r.unsigned();
+    path.add((lat / 1e7, lon / 1e7));
+  }
+  if (!r.atEnd) throw const FormatException('Octets en trop à la fin du tracé.');
+  return path;
+}
+
+/// Vérifie l'en-tête ; rend le nombre de points et t0 (ms).
+(int count, int t0) _header(Uint8List bytes) {
+  if (bytes.length < _headerLength) throw const FormatException('Tracé trop court.');
+  for (var i = 0; i < 4; i++) {
+    if (bytes[i] != _magic[i]) throw const FormatException("Ce n'est pas un tracé Sillage.");
+  }
+  final view = ByteData.sublistView(bytes);
+  final version = view.getUint8(4);
+  if (version != trackFormatVersion) {
+    throw FormatException('Version de tracé non prise en charge : $version.');
+  }
+  return (view.getUint32(8, Endian.little), view.getInt64(12, Endian.little));
 }
 
 /// Tampon d'écriture extensible.
