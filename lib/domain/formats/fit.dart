@@ -4,6 +4,10 @@ library;
 import 'dart:typed_data';
 
 import '../models.dart';
+import '../sport.dart';
+import '../src/fit_decoder.dart';
+import '../src/import_guard.dart';
+import '../stats.dart';
 
 /// Lit une activité FIT : messages `record` (position en semicercles, altitude, fréquence
 /// cardiaque, horodatage depuis le 31-12-1989 UTC), sport d'après le message `sport` ou
@@ -12,6 +16,120 @@ import '../models.dart';
 /// Rend une activité de source `fit`, d'identifiant neuf (`newId`), aux points nettoyés
 /// (`cleanTrack`). Lève `FormatException` avec un message clair si l'en-tête ou un message est
 /// invalide, ou s'il n'y a aucun point GPS.
-Activity parseFit(Uint8List bytes) {
-  throw UnimplementedError();
+///
+/// Précisions (S1) :
+/// - protocole : voir `src/fit_decoder.dart` (en-tête de 12 ou 14 octets, CRC, fichiers
+///   enchaînés, types locaux redéfinis, deux boutismes, horodatage compressé, champs
+///   développeur ignorés, valeurs invalides omises) ;
+/// - `record` (20) : `enhanced_altitude` (78) de préférence à `altitude` (2) ; la vitesse
+///   (`speed`, `enhanced_speed`) n'est pas gardée (`TrackPoint` n'en a pas : Sillage la
+///   recalcule) ; un point sans position (tapis, salle) est ignoré ;
+/// - sport : premier `session` (18), sinon premier `sport` (12) ; sport puis sous-sport ;
+/// - pauses : chaque arrêt du chrono (`event` 21, `timer`, type `stop`, `stop_all`…) suivi d'un
+///   `start` devient une pause, que l'arrêt soit manuel ou automatique sur la montre (le chrono
+///   ne tournait pas) ; les points pendant une pause sont retirés ;
+/// - un fichier sans aucune position (sortie sur tapis) est refusé : en V1, une activité Sillage
+///   a toujours un tracé.
+Activity parseFit(Uint8List bytes) => guardImport('FIT', () {
+  final messages = decodeFit(bytes);
+  Sport? sessionSport, profileSport;
+  final raw = <TrackPoint>[];
+  final timer = <(int, int)>[]; // (horodatage, type d'événement)
+  var records = 0;
+  for (final m in messages) {
+    switch (m.global) {
+      case 20:
+        records++;
+        final p = _point(m);
+        if (p != null) raw.add(p);
+      case 18:
+        sessionSport ??= _fitSport(m.number(5), m.number(6));
+      case 12:
+        profileSport ??= _fitSport(m.number(0), m.number(1));
+      case 21:
+        final ts = m.number(fitTimestampField), type = m.number(1);
+        if (m.number(0) == 0 && ts != null && type != null) timer.add((ts.toInt(), type.toInt()));
+    }
+  }
+  if (raw.isEmpty) {
+    throw FormatException(
+      records > 0
+          ? 'Ce FIT n\'a aucune position GPS (sortie sur tapis ou en salle ?) : '
+                'Sillage ne garde que les sorties avec un tracé.'
+          : 'Ce FIT ne contient aucun point d\'activité (message record).',
+    );
+  }
+  final sport = sessionSport ?? profileSport ?? Sport.walk;
+  final pauses = _pauses(timer);
+  final kept = [
+    for (final p in raw)
+      if (!pauses.any((r) => p.time.isAfter(r.start) && p.time.isBefore(r.end))) p,
+  ];
+  return importedActivity(
+    format: 'FIT',
+    source: ActivitySource.fit,
+    sport: sport,
+    name: '',
+    points: cleanTrack(kept, sport),
+    pauses: pauses,
+  );
+});
+
+/// Instant d'un horodatage FIT (secondes depuis le 31-12-1989 00:00 UTC).
+DateTime _fitTime(num seconds) =>
+    DateTime.utc(1989, 12, 31).add(Duration(microseconds: (seconds * 1e6).round()));
+
+/// Degrés d'une valeur en semicercles (2^31 semicercles = 180°).
+double _degrees(num semicircles) => semicircles * (180 / 2147483648);
+
+TrackPoint? _point(FitMessage m) {
+  final ts = m.number(fitTimestampField), lat = m.number(0), lon = m.number(1);
+  if (ts == null || lat == null || lon == null) return null;
+  final enhanced = m.number(78), plain = m.number(2);
+  final ele = enhanced != null ? enhanced / 5 - 500 : (plain != null ? plain / 5 - 500 : null);
+  final hr = m.number(3);
+  return TrackPoint(
+    time: _fitTime(ts),
+    lat: _degrees(lat),
+    lon: _degrees(lon),
+    ele: ele?.toDouble(),
+    hr: hr != null && hr > 0 ? hr.toInt() : null,
+  );
 }
+
+/// Pauses : d'un arrêt du chrono au départ suivant.
+List<TimeRange> _pauses(List<(int, int)> timer) {
+  const stops = {1, 4, 8, 9}; // stop, stop_all, stop_disable, stop_disable_all
+  final out = <TimeRange>[];
+  int? stoppedAt;
+  for (final (ts, type) in timer) {
+    if (stops.contains(type)) {
+      stoppedAt ??= ts;
+    } else if (type == 0 && stoppedAt != null) {
+      if (ts > stoppedAt) out.add(TimeRange(_fitTime(stoppedAt), _fitTime(ts)));
+      stoppedAt = null;
+    }
+  }
+  return out;
+}
+
+/// Sport Sillage d'un couple (sport, sous-sport) du profil FIT ; null si aucun ne parle.
+///
+/// Sport : running (1) → run ; cycling (2), e_biking (21) → ride ; walking (11) → walk ;
+/// mountaineering (16), hiking (17), snowshoeing (35) → hike. Sinon, d'après le sous-sport :
+/// vélo (route, VTT, gravel, home trainer…) → ride ; street, trail, track, treadmill,
+/// indoor_running → run ; casual, speed, indoor walking → walk.
+Sport? _fitSport(num? sport, num? subSport) =>
+    switch (sport?.toInt()) {
+      1 => Sport.run,
+      2 || 21 => Sport.ride,
+      11 => Sport.walk,
+      16 || 17 || 35 => Sport.hike,
+      _ => null,
+    } ??
+    switch (subSport?.toInt()) {
+      5 || 6 || 7 || 8 || 9 || 10 || 11 || 12 || 13 || 29 || 46 || 47 || 48 || 49 => Sport.ride,
+      1 || 2 || 3 || 4 || 45 => Sport.run,
+      27 || 30 || 31 => Sport.walk,
+      _ => null,
+    };

@@ -5,6 +5,8 @@ import 'equality.dart';
 import 'json.dart';
 import 'models.dart';
 import 'sport.dart';
+import 'src/stats_compute.dart';
+import 'src/track_filter.dart';
 
 /// Précision horizontale au-delà de laquelle `cleanTrack` retire un point, en mètres.
 const double maxAccuracy = 25;
@@ -202,15 +204,26 @@ class ActivityStats {
 /// Nettoie un tracé brut : retire les points de précision > [maxAccuracy] (25 m ; un point
 /// sans précision est gardé), les sauts plus rapides que `sport.maxPlausibleSpeed` et les
 /// doublons de temps (même instant : le premier est gardé). Rend les points dans l'ordre du temps.
-List<TrackPoint> cleanTrack(List<TrackPoint> raw, Sport sport) {
-  throw UnimplementedError();
-}
+///
+/// Un point aux coordonnées impossibles (hors de ±90°, ±180°, ou non finies) est aussi retiré.
+/// Les sauts sont mesurés depuis le dernier point gardé.
+List<TrackPoint> cleanTrack(List<TrackPoint> raw, Sport sport) => cleanPoints(raw, sport);
 
 /// Calcule les statistiques de [a].
 ///
 /// Distances : `distanceMeters` (haversine) entre points consécutifs, sauf à travers une pause
 /// manuelle. Avec [autoPause], tout passage sous `sport.autoPauseSpeed` pendant au moins
 /// [autoPauseMinSeconds] (5 s) est retiré du temps de déplacement.
-ActivityStats computeStats(Activity a, {bool autoPause = true}) {
-  throw UnimplementedError();
-}
+///
+/// Précisions (S1) :
+/// - pause automatique : au point i, déplacement à vol d'oiseau depuis le dernier point d'au
+///   moins 5 s plus ancien ; sous le seuil, les segments de cette fenêtre sortent du temps de
+///   déplacement, sauf ceux plus rapides que deux fois le seuil ;
+/// - vitesse max : meilleure vitesse moyenne sur une fenêtre de 10 s de temps actif ;
+/// - dénivelé : moyenne glissante de 5 altitudes, puis hystérésis de 3 m ;
+/// - kilomètres : passage de chaque kilomètre interpolé dans le segment qui le franchit ;
+///   un dernier partiel de moins de 1 m est omis ;
+/// - meilleurs efforts : temps écoulé (pauses comprises, comme les segments), fenêtre glissante
+///   sur la distance cumulée, extrémités interpolées, O(n) par distance cible.
+ActivityStats computeStats(Activity a, {bool autoPause = true}) =>
+    computeActivityStats(a, autoPause: autoPause);

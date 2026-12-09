@@ -1,0 +1,198 @@
+/// Cœur incrémental des statistiques, partagé par `computeStats` et `LiveTracker` : les deux
+/// donnent donc exactement les mêmes distance, temps, vitesse et dénivelé sur les mêmes points.
+///
+/// Interne au domaine : non exporté par `domain.dart`.
+library;
+
+import 'dart:collection';
+import 'dart:math' as math;
+
+import '../models.dart';
+import '../sport.dart';
+import '../stats.dart' show autoPauseMinSeconds, elevationHysteresis, speedWindowSeconds;
+import 'track_filter.dart';
+
+/// Nombre d'altitudes de la moyenne glissante (lissage léger avant l'hystérésis).
+const int elevationSmoothingPoints = 5;
+
+/// Un segment plus rapide que ce multiple de `Sport.autoPauseSpeed` n'est jamais mis en pause
+/// automatique (bords d'un arrêt : la seconde où l'on repart compte).
+const double autoPauseMovingFactor = 2;
+
+/// Accumule les points (déjà filtrés) d'une activité, un par un, en O(1) amorti.
+///
+/// Règles :
+/// - distance : haversine entre points consécutifs, sauf à travers une pause manuelle ;
+/// - pause automatique : au point i, fenêtre [j, i] où j est le dernier point (après la
+///   dernière pause manuelle) d'au moins `autoPauseMinSeconds` (5 s) plus ancien ; si le
+///   déplacement à vol d'oiseau de j à i divisé par la durée est sous `Sport.autoPauseSpeed`,
+///   les segments de la fenêtre sortent du temps de déplacement (sauf ceux plus rapides que
+///   [autoPauseMovingFactor] × le seuil) ;
+/// - vitesse lissée : distance sur la fenêtre des 10 dernières secondes de temps actif (temps
+///   écoulé moins les pauses manuelles) ; la vitesse max ne prend que des fenêtres pleines ;
+/// - dénivelé : moyenne glissante des [elevationSmoothingPoints] dernières altitudes, puis
+///   hystérésis de 3 m ; tout repart de zéro après une pause manuelle.
+class TrackAccumulator {
+  /// Crée un accumulateur pour [sport].
+  TrackAccumulator(this.sport, {required this.autoPause});
+
+  /// Sport (seuil de pause automatique).
+  final Sport sport;
+
+  /// Pause automatique active.
+  final bool autoPause;
+
+  /// Points reçus.
+  final List<TrackPoint> points = [];
+
+  /// Secondes depuis le premier point.
+  final List<double> clock = [];
+
+  /// Secondes de temps actif depuis le premier point (écarts des pauses manuelles retirés).
+  final List<double> active = [];
+
+  /// Distance cumulée, en mètres.
+  final List<double> cumDist = [];
+
+  /// Durée du segment qui finit au point i (0 au premier point et après une pause manuelle).
+  final List<double> segDt = [];
+
+  /// Longueur du segment qui finit au point i (0 au premier point et après une pause).
+  final List<double> segDist = [];
+
+  /// Vrai si le segment qui finit au point i est retiré par la pause automatique.
+  final List<bool> autoPaused = [];
+
+  /// Vitesse lissée au point i, en m/s.
+  final List<double> speed = [];
+
+  /// Altitude lissée au point i ; null si le point n'a pas d'altitude.
+  final List<double?> smoothEle = [];
+
+  /// Temps de déplacement, en secondes.
+  double moving = 0;
+
+  /// Dénivelé positif ; null tant qu'aucun point n'a d'altitude.
+  double? gain;
+
+  /// Dénivelé négatif (valeur positive) ; null tant qu'aucun point n'a d'altitude.
+  double? loss;
+
+  /// Vrai si la dernière fenêtre examinée était sous le seuil de pause automatique.
+  bool lastSlow = false;
+
+  double _maxFull = 0;
+  bool _anyFull = false;
+  int _boundary = 0, _pauseStart = 0, _speedStart = 0, _marked = 0;
+  final Queue<double> _eles = Queue<double>();
+  double _eleSum = 0;
+  double? _eleRef;
+
+  /// Distance totale, en mètres.
+  double get distance => cumDist.isEmpty ? 0 : cumDist.last;
+
+  /// Vitesse max lissée : meilleure fenêtre pleine de 10 s ; à défaut, vitesse moyenne active.
+  double get maxSpeed => _anyFull ? _maxFull : (speed.isEmpty ? 0 : speed.last);
+
+  /// Ajoute [p] ; [afterPause] : une pause manuelle sépare [p] du point précédent.
+  void add(TrackPoint p, {bool afterPause = false}) {
+    final i = points.length;
+    points.add(p);
+    if (i == 0) {
+      clock.add(0);
+      active.add(0);
+      cumDist.add(0);
+      segDt.add(0);
+      segDist.add(0);
+      autoPaused.add(false);
+      speed.add(0);
+      _elevation(p, reset: true);
+      return;
+    }
+    final c = secondsBetween(points.first.time, p.time);
+    final dt = afterPause ? 0.0 : math.max(0.0, c - clock[i - 1]);
+    final d = afterPause ? 0.0 : pointDistance(points[i - 1], p);
+    clock.add(c);
+    active.add(active[i - 1] + dt);
+    cumDist.add(cumDist[i - 1] + d);
+    segDt.add(dt);
+    segDist.add(d);
+    autoPaused.add(false);
+    moving += dt;
+    if (afterPause) {
+      _boundary = i;
+      _pauseStart = i;
+      _marked = i;
+    }
+    _autoPause(i);
+    _speed(i);
+    _elevation(p, reset: afterPause);
+  }
+
+  void _autoPause(int i) {
+    lastSlow = false;
+    if (!autoPause) return;
+    final limit = clock[i] - autoPauseMinSeconds;
+    while (_pauseStart + 1 < i && clock[_pauseStart + 1] <= limit) {
+      _pauseStart++;
+    }
+    final j = _pauseStart;
+    if (j < _boundary || j >= i || clock[j] > limit) return;
+    final span = clock[i] - clock[j];
+    final threshold = sport.autoPauseSpeed;
+    if (pointDistance(points[j], points[i]) >= threshold * span) return;
+    lastSlow = true;
+    for (var k = math.max(j + 1, _marked + 1); k <= i; k++) {
+      if (segDist[k] >= autoPauseMovingFactor * threshold * segDt[k] && segDist[k] > 0) continue;
+      autoPaused[k] = true;
+      moving -= segDt[k];
+    }
+    _marked = i;
+  }
+
+  void _speed(int i) {
+    final limit = active[i] - speedWindowSeconds;
+    while (_speedStart + 1 < i && active[_speedStart + 1] <= limit) {
+      _speedStart++;
+    }
+    final j = _speedStart;
+    final span = active[i] - active[j];
+    final v = span > 0 ? (cumDist[i] - cumDist[j]) / span : 0.0;
+    speed.add(v);
+    if (active[j] <= limit && span > 0) {
+      _anyFull = true;
+      if (v > _maxFull) _maxFull = v;
+    }
+  }
+
+  void _elevation(TrackPoint p, {required bool reset}) {
+    if (reset) {
+      _eles.clear();
+      _eleSum = 0;
+      _eleRef = null;
+    }
+    final e = p.ele;
+    if (e == null || !e.isFinite) {
+      smoothEle.add(null);
+      return;
+    }
+    _eles.addLast(e);
+    _eleSum += e;
+    if (_eles.length > elevationSmoothingPoints) _eleSum -= _eles.removeFirst();
+    final s = _eleSum / _eles.length;
+    smoothEle.add(s);
+    var up = gain ?? 0, down = loss ?? 0;
+    final ref = _eleRef;
+    if (ref == null) {
+      _eleRef = s;
+    } else if (s - ref >= elevationHysteresis) {
+      up += s - ref;
+      _eleRef = s;
+    } else if (ref - s >= elevationHysteresis) {
+      down += ref - s;
+      _eleRef = s;
+    }
+    gain = up;
+    loss = down;
+  }
+}
