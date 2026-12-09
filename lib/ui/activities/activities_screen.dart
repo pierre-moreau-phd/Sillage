@@ -1,0 +1,147 @@
+/// Onglet Activités : totaux de la semaine, puis les sorties de la plus récente à la plus
+/// ancienne ; un toucher ouvre le détail.
+library;
+
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
+import '../../domain/domain.dart';
+import '../l10n/app_text.dart';
+import '../services.dart';
+import '../widgets/empty_state.dart';
+import 'activity_actions.dart';
+import 'activity_detail_screen.dart';
+import 'activity_tile.dart';
+
+/// Liste des activités, relue à chaque changement (`ActivityRepository.changes`).
+class ActivitiesScreen extends StatefulWidget {
+  /// Crée l'onglet.
+  const ActivitiesScreen({
+    super.key,
+    this.mapTiles = true,
+    this.onOpenSegment,
+    this.shareGpx = shareGpxFile,
+  });
+
+  /// Charger les tuiles de carte dans le détail (faux dans les tests).
+  final bool mapTiles;
+
+  /// Ouvre l'écran d'un segment (lot S3b, branché à la fusion) ; null : passages non touchables.
+  final ValueChanged<String>? onOpenSegment;
+
+  /// Partage d'un fichier GPX (remplaçable dans les tests).
+  final GpxShare shareGpx;
+
+  @override
+  State<ActivitiesScreen> createState() => _ActivitiesScreenState();
+}
+
+class _ActivitiesScreenState extends State<ActivitiesScreen> {
+  StreamSubscription<void>? _changes;
+  late AppServices _services;
+  _ListState? _state;
+  Object? _error;
+  int _generation = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _services = SillageScope.of(context);
+    if (_changes != null) return;
+    _changes = _services.activities.changes.listen((_) => unawaited(_load()));
+    unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    unawaited(_changes?.cancel());
+    super.dispose();
+  }
+
+  /// Relit les résumés ; une lecture plus ancienne qui finit après une plus récente est ignorée.
+  Future<void> _load() async {
+    final generation = ++_generation;
+    try {
+      final items = await _services.activities.list();
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        _state = _ListState.of(items, DateTime.now());
+        _error = null;
+      });
+    } on Object catch (e) {
+      if (!mounted || generation != _generation) return;
+      setState(() => _error = e);
+    }
+  }
+
+  void _open(ActivitySummary s) {
+    unawaited(
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ActivityDetailScreen(
+            activityId: s.id,
+            mapTiles: widget.mapTiles,
+            onOpenSegment: widget.onOpenSegment,
+            shareGpx: widget.shareGpx,
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppText.of(context);
+    final state = _state;
+    final Widget body;
+    if (state == null && _error != null) {
+      body = EmptyState(
+        icon: Icons.error_outline,
+        title: t.tabActivities,
+        body: t.activitiesLoadError('$_error'),
+      );
+    } else if (state == null) {
+      body = const SizedBox.shrink();
+    } else if (state.items.isEmpty) {
+      body = EmptyState(
+        icon: Icons.route_outlined,
+        title: t.activitiesEmptyTitle,
+        body: t.activitiesEmptyBody,
+      );
+    } else {
+      // Construction paresseuse : seules les lignes visibles existent (critère 6).
+      body = ListView.builder(
+        itemCount: state.items.length + 1,
+        itemBuilder: (context, i) {
+          if (i == 0) return WeekHeader(total: state.week, hasElevation: state.weekHasElevation);
+          final s = state.items[i - 1];
+          return ActivityTile(key: ValueKey(s.id), summary: s, onTap: () => _open(s));
+        },
+      );
+    }
+    return Scaffold(
+      appBar: AppBar(title: Text(t.tabActivities)),
+      body: body,
+    );
+  }
+}
+
+/// Résumés et totaux de la semaine, calculés une fois par lecture (pas à chaque image).
+class _ListState {
+  const _ListState(this.items, this.week, this.weekHasElevation);
+
+  factory _ListState.of(List<ActivitySummary> items, DateTime now) {
+    final week = weeklyTotals(items, weeks: 1, now: now).single;
+    final end = DateTime(week.weekStart.year, week.weekStart.month, week.weekStart.day + 7);
+    final hasElevation = items.any((s) {
+      final local = s.start.toLocal();
+      return s.elevationGain != null && !local.isBefore(week.weekStart) && local.isBefore(end);
+    });
+    return _ListState(items, week, hasElevation);
+  }
+
+  final List<ActivitySummary> items;
+  final WeekTotal week;
+  final bool weekHasElevation;
+}

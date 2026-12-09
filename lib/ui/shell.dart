@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'activities/activities_screen.dart';
 import 'l10n/app_text.dart';
 import 'record/record_screen.dart';
-import 'screens/activities_screen.dart';
 import 'screens/progress_screen.dart';
 import 'services.dart';
 
@@ -52,7 +52,7 @@ class _ShellState extends State<Shell> {
             active: _tab == 0,
             mapTiles: widget.mapTiles,
           ),
-          const ActivitiesScreen(),
+          ActivitiesScreen(mapTiles: widget.mapTiles),
           const ProgressScreen(),
         ],
       ),
