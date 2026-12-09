@@ -13,11 +13,6 @@ import 'prepare.dart';
 /// fichier, avant le nettoyage du tracé (seuils du bon sport).
 typedef ParseFunction = Activity Function(String fileName, Uint8List bytes, {Sport? sport});
 
-/// Lecteur par défaut. En attendant `parseActivityFile(…, sport:)` (lot S1), le sport est
-/// appliqué après la lecture.
-Activity parseFile(String fileName, Uint8List bytes, {Sport? sport}) =>
-    parseActivityFile(fileName, bytes).copyWith(sport: sport);
-
 /// Signature de `parseStravaActivitiesCsv` (remplaçable dans les tests).
 typedef CsvFunction = List<StravaArchiveEntry> Function(String csv);
 
@@ -33,7 +28,7 @@ class ActivityImporter {
   /// Crée un importateur ; lecteurs, calculs et [worker] remplaçables dans les tests.
   ActivityImporter(
     this.activities, {
-    ParseFunction parse = parseFile,
+    ParseFunction parse = parseActivityFile,
     CsvFunction parseCsv = parseStravaActivitiesCsv,
     StatsFunction stats = computeStats,
     EffortsFunction efforts = findEfforts,

@@ -16,6 +16,7 @@
 | --- | --- | --- |
 | `geolocator` | 14.1.2 (Android 5.2.1) | Position GPS, flux en service de premier plan Android (écran éteint). |
 | `flutter_map`, `latlong2` | 8.4.0, 0.10.1 | Carte OSM, tracé, couches dessinées (chaleur, segments). |
+| `http` | 1.6.0 (déjà là en dépendance indirecte, par `flutter_map`) | Client des tuiles OSM limité à 2 connexions (`OsmTiles`) : sans limite, les recherches DNS bloquées sans Internet prennent tous les ports d'entrées-sorties de `dart:io` et bloquent les fichiers. |
 | `sqflite`, `path_provider` | 2.4.2+1, 2.1.6 | Base locale et dossier des tracés. |
 | `file_picker`, `share_plus` | 13.6.0, 13.3.1 | Import de fichiers et du dossier d'archive ; export GPX et sauvegarde. |
 | `permission_handler` | 12.0.3 (Android 13.0.1) | Autorisation des notifications (Android 13+) pour le service de premier plan. |
@@ -58,6 +59,12 @@ l'utiliser demande de l'ajouter ici avec sa raison.
   `userAgentPackageName: 'com.peetstudio.sillage'` à `TileLayer` (en-tête demandé par OSM). Attribution : les
   nouveaux `SimpleAttributionLayer` / `ExpandableAttributionLayer` (les anciens widgets sont dépréciés, donc
   refusés par `--fatal-infos`). Un `PlaceholderGridLayer` sert de fond par défaut sans réseau.
+  Chaque carte crée **une** source `OsmTiles` (`lib/ui/map_tiles.dart`) dans son état et la ferme :
+  un `TileLayer` sans fournisseur en recrée un, avec son client HTTP, à chaque reconstruction.
+  Essai S2 (émulateur relié à un Wi-Fi sans Internet) : les recherches DNS des tuiles restaient
+  bloquées plusieurs minutes, occupaient les 32 ports d'entrées-sorties de `dart:io` (32 fils
+  `DartWorker` comptés) et l'écriture du tracé attendait derrière elles : « Enregistrer » ne
+  finissait pas. D'où 2 connexions au plus, et des entrées-sorties synchrones pour les tracés.
 - **Taille** : l'APK de débogage pèse environ 150 Mo (noyau Dart de débogage) ; l'APK de publication arm64,
   16 Mo.
 

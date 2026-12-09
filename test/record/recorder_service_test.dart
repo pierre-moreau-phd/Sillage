@@ -156,26 +156,20 @@ void main() {
     expect(second.snapshot.pointCount, 2);
   });
 
-  test(
-    'un calcul en erreur ne fait perdre aucun point du journal',
-    () async {
-      final r = recorder(tracker: LiveTracker.new); // domaine pas encore écrit : lève
-      await r.start(Sport.run);
-      await send(testPoint(0, 0));
-      await send(testPoint(1, 3));
-      expect(r.error, isA<UnimplementedError>());
-      expect(RecordingJournal.read(journal)!.events, hasLength(2));
-    },
-    skip: _domainReady ? 'le domaine est écrit (S1)' : false,
-  );
+  test('un calcul en erreur ne fait perdre aucun point du journal', () async {
+    final r = recorder(tracker: _BrokenTracker.new);
+    await r.start(Sport.run);
+    await send(testPoint(0, 0));
+    await send(testPoint(1, 3));
+    expect(r.error, isA<StateError>());
+    expect(RecordingJournal.read(journal)!.events, hasLength(2));
+  });
 }
 
-/// Vrai quand `LiveTracker` est écrit (après la fusion de S1).
-final bool _domainReady = () {
-  try {
-    LiveTracker(Sport.run).add(testPoint(0, 0));
-    return true;
-  } on UnimplementedError {
-    return false;
-  }
-}();
+/// Suivi dont le calcul échoue à chaque point.
+class _BrokenTracker extends FakeTracker {
+  _BrokenTracker(super.sport, {super.autoPause});
+
+  @override
+  void add(TrackPoint p) => throw StateError('calcul en échec');
+}

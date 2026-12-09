@@ -7,13 +7,8 @@ import 'package:latlong2/latlong.dart';
 
 import '../../domain/domain.dart';
 import '../l10n/app_text.dart';
+import '../map_tiles.dart';
 import '../tokens.dart';
-
-/// Adresse des tuiles OpenStreetMap (décision 002).
-const osmTileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-
-/// Identifiant envoyé à OSM avec chaque tuile.
-const osmUserAgentPackage = 'com.peetstudio.sillage';
 
 /// Carte qui suit la position : le tracé (couleur tracé des tokens) et le dernier point.
 ///
@@ -34,6 +29,7 @@ class LiveMap extends StatefulWidget {
 
 class _LiveMapState extends State<LiveMap> {
   final _controller = MapController();
+  late final OsmTiles? _tiles = widget.tiles ? OsmTiles() : null;
   bool _ready = false;
 
   @override
@@ -48,6 +44,7 @@ class _LiveMapState extends State<LiveMap> {
   @override
   void dispose() {
     _controller.dispose();
+    _tiles?.close();
     super.dispose();
   }
 
@@ -69,8 +66,12 @@ class _LiveMapState extends State<LiveMap> {
           onMapReady: () => _ready = true,
         ),
         children: [
-          if (widget.tiles)
-            TileLayer(urlTemplate: osmTileUrl, userAgentPackageName: osmUserAgentPackage),
+          if (_tiles case final tiles?)
+            TileLayer(
+              urlTemplate: osmTileUrl,
+              userAgentPackageName: osmUserAgentPackage,
+              tileProvider: tiles.provider,
+            ),
           PolylineLayer(
             polylines: [
               Polyline(points: line, color: colors.track, strokeWidth: SillageSizes.trackWidth),

@@ -1,0 +1,40 @@
+/// Tuiles OpenStreetMap, communes aux cartes de l'application.
+library;
+
+import 'dart:io';
+
+import 'package:flutter_map/flutter_map.dart';
+import 'package:http/io_client.dart';
+import 'package:http/retry.dart';
+
+/// Adresse des tuiles OpenStreetMap (décision 002).
+const osmTileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+
+/// Identifiant envoyé à OSM avec chaque tuile.
+const osmUserAgentPackage = 'com.peetstudio.sillage';
+
+/// Connexions simultanées au serveur de tuiles, au plus.
+const osmMaxConnections = 2;
+
+/// Source de tuiles d'une carte : un seul client HTTP, [osmMaxConnections] connexions au plus.
+///
+/// À créer une fois par carte (dans l'état, jamais dans `build`), puis à fermer ([close]).
+///
+/// Pourquoi (essai S2 sur l'émulateur) : chaque connexion commence par une recherche DNS, qui
+/// occupe l'un des 32 ports d'entrées-sorties de `dart:io` jusqu'à sa réponse. Sur un réseau
+/// sans Internet, ces recherches restent bloquées plusieurs minutes ; quand elles prennent les
+/// 32 ports, toute lecture ou écriture de fichier asynchrone attend derrière elles
+/// (« Enregistrer » ne finissait pas après une sortie). Un `TileLayer` sans fournisseur en crée
+/// un, avec son propre client, à chaque reconstruction : une connexion de plus par tuile.
+class OsmTiles {
+  /// Ouvre le client.
+  OsmTiles() : _client = IOClient(HttpClient()..maxConnectionsPerHost = osmMaxConnections);
+
+  final IOClient _client;
+
+  /// Fournisseur à passer au `TileLayer`.
+  late final NetworkTileProvider provider = NetworkTileProvider(httpClient: RetryClient(_client));
+
+  /// Ferme le client : le `TileLayer` ne ferme pas un client venu de l'extérieur.
+  void close() => _client.close();
+}

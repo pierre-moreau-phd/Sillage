@@ -75,6 +75,11 @@ class SillageStore {
 }
 
 /// Tracés des activités, un fichier `<id>.trk` par activité (format : `track_codec.dart`).
+///
+/// Entrées-sorties synchrones : les opérations asynchrones de `dart:io` partagent 32 ports
+/// avec les recherches DNS (tuiles de carte) ; sans Internet, celles-ci les occupent plusieurs
+/// minutes et un tracé ne s'écrivait plus (voir `OsmTiles`). Un tracé fait quelques centaines
+/// de kilo-octets au plus : l'attente reste brève.
 class TrackStore {
   /// Tracés rangés dans [dir].
   TrackStore(this.dir);
@@ -94,16 +99,16 @@ class TrackStore {
   Future<void> write(String id, Uint8List bytes) async {
     final target = file(id);
     final temp = File('${target.path}.tmp');
-    await temp.writeAsBytes(bytes, flush: true);
-    await temp.rename(target.path);
+    temp.writeAsBytesSync(bytes, flush: true);
+    temp.renameSync(target.path);
   }
 
   /// Lit les points de [id] ; `FileSystemException` si le fichier manque.
-  Future<List<TrackPoint>> read(String id) async => decodeTrack(await file(id).readAsBytes());
+  Future<List<TrackPoint>> read(String id) async => decodeTrack(file(id).readAsBytesSync());
 
   /// Supprime le tracé de [id] s'il existe.
   Future<void> delete(String id) async {
     final f = file(id);
-    if (await f.exists()) await f.delete();
+    if (f.existsSync()) f.deleteSync();
   }
 }
