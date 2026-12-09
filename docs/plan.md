@@ -6,8 +6,8 @@
 | S1 | Domaine : nettoyage, statistiques, direct, records, segments, chaleur, GPX/TCX/FIT, tests | S0 | fait (ea4605e) |
 | S2 | Données (SQLite, tracés, sauvegarde) + enregistrement (GPS, service, journal) + écran Enregistrer | S0 | fait (9be7908) |
 | S3a | Activités : liste, détail, carte, graphiques, export, création de segment | S1, S2 | fait (eb0d6c9) |
-| S3b | Progrès, records, segments, carte de chaleur, import (archive Strava), réglages | S1, S2 | en cours |
-| S3c | Synchronisation Garmin (API personnelle, décision 003) + import par partage Android | S1, S2 | à faire |
+| S3b | Progrès, records, segments, carte de chaleur, import (archive Strava), réglages | S1, S2 | fait (144f469) |
+| S3c | Synchronisation Garmin (API personnelle, décision 003) + import par partage Android | S1, S2 | en cours |
 | S4 | Relecture indépendante + essai complet sur l'émulateur | S3 | à faire |
 | S5 | Corrections, captures, bilan | S4 | à faire |
 
@@ -44,3 +44,9 @@ S1 et S2 en parallèle, puis S3a et S3b en parallèle, puis S3c (a besoin de la 
   l'émulateur (max 18,8 ms). Segment créé sur la portion commune : 216,00 / 252,89 / 288,96 s (attendu 216 /
   252 / 288 ; C n'a que 0,04 s de marge sur le critère 5). Restes : courbe d'allure bruitée (lissage 10 s),
   axes des deux courbes pas alignés, lien passage → écran segment à brancher avec S3b.
+- 09-12 : S3b fusionné (144f469, 207 tests). Carte de chaleur, 1 000 activités : 0,30 à 0,33 s sur l'émulateur
+  (critère 6). Archive Strava d'exemple : 3 importées + 1 doublon, comme attendu (critère 3). Icône de
+  l'application et de notification faites. Restes : blocage d'import vu une fois, non reproduit ; allure
+  « 0:00 /km » pour une sortie de 0 km sur l'écran de fin (doit être un tiret) ; notification en importance
+  basse (pas d'icône dans la barre d'état).
+- 09-12 : émulateur relancé avec `-dns-server 8.8.8.8,1.1.1.1` : il a Internet (DNS cassé avant). S3c lancé.
