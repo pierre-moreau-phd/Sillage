@@ -92,7 +92,7 @@ void main() {
     File('$fixtures/course_portion_c.gpx').copySync('${work.path}/activities/222.gpx');
     File('${work.path}/activities.csv').writeAsStringSync(
       'Activity Date,Activity Name,Activity Type,Filename\n'
-      '2026-11-14T08:00:00Z,Footing du samedi,Run,activities/111.gpx\n'
+      '2026-11-14T08:00:00Z,Footing du samedi,Ride,activities/111.gpx\n'
       '2026-11-21T08:00:20Z,Fractionné,Run,activities/222.gpx\n'
       '2026-11-22T08:00:00Z,Perdue,Run,activities/333.gpx\n'
       '2026-11-23T08:00:00Z,Saisie à la main,Run,\n',
@@ -108,7 +108,8 @@ void main() {
     expect(report.issues.single.file, 'activities/333.gpx');
     expect(report.issues.single.kind, ImportIssueKind.missingFile);
     final imported = (await activities.list()).firstWhere((s) => s.name == 'Footing du samedi');
-    expect(imported.sport, Sport.run);
+    // Le sport du CSV l'emporte sur celui du fichier (« running »), dès la lecture.
+    expect(imported.sport, Sport.ride);
   });
 
   test('archive sans activities.csv : une erreur claire', () async {

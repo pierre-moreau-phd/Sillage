@@ -37,6 +37,12 @@ class FakeLocation implements LocationSource {
 
   /// Vrai si quelqu'un écoute l'aperçu.
   bool get previewActive => previewController.hasListener;
+
+  /// Ferme les flux.
+  Future<void> close() async {
+    await previewController.close();
+    await recordingController.close();
+  }
 }
 
 /// Autorisations scriptées ; garde l'ordre des demandes.

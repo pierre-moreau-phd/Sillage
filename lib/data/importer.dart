@@ -9,8 +9,14 @@ import 'activity_repository.dart';
 import 'import_report.dart';
 import 'prepare.dart';
 
-/// Signature de `parseActivityFile` (remplaçable dans les tests).
-typedef ParseFunction = Activity Function(String fileName, Uint8List bytes);
+/// Signature de `parseActivityFile` (remplaçable dans les tests) : [sport] remplace celui du
+/// fichier, avant le nettoyage du tracé (seuils du bon sport).
+typedef ParseFunction = Activity Function(String fileName, Uint8List bytes, {Sport? sport});
+
+/// Lecteur par défaut. En attendant `parseActivityFile(…, sport:)` (lot S1), le sport est
+/// appliqué après la lecture.
+Activity parseFile(String fileName, Uint8List bytes, {Sport? sport}) =>
+    parseActivityFile(fileName, bytes).copyWith(sport: sport);
 
 /// Signature de `parseStravaActivitiesCsv` (remplaçable dans les tests).
 typedef CsvFunction = List<StravaArchiveEntry> Function(String csv);
@@ -27,7 +33,7 @@ class ActivityImporter {
   /// Crée un importateur ; lecteurs, calculs et [worker] remplaçables dans les tests.
   ActivityImporter(
     this.activities, {
-    ParseFunction parse = parseActivityFile,
+    ParseFunction parse = parseFile,
     CsvFunction parseCsv = parseStravaActivitiesCsv,
     StatsFunction stats = computeStats,
     EffortsFunction efforts = findEfforts,
@@ -155,7 +161,7 @@ Future<_TaskResult> _importTask(
 }) => worker(() {
   try {
     final bytes = File(path).readAsBytesSync();
-    final parsed = parse(fileName, bytes).copyWith(sport: sport, name: name);
+    final parsed = parse(fileName, bytes, sport: sport).copyWith(name: name);
     return _TaskResult.ok(
       prepareActivity(
         parsed,

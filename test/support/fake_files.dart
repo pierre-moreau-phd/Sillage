@@ -25,8 +25,9 @@ Future<void> closeTestStore(SillageStore store) async {
 }
 
 /// Doublure de `parseActivityFile` : GPX seulement (expressions régulières), `.gz` refusé ;
-/// contenu sans point → `FormatException`, extension inconnue → `FormatException`.
-Activity fakeParse(String fileName, Uint8List bytes) {
+/// contenu sans point → `FormatException`, extension inconnue → `FormatException` ; [sport]
+/// prioritaire sur le type du fichier.
+Activity fakeParse(String fileName, Uint8List bytes, {Sport? sport}) {
   if (!fileName.toLowerCase().endsWith('.gpx')) {
     throw FormatException('Format inconnu : $fileName');
   }
@@ -47,11 +48,13 @@ Activity fakeParse(String fileName, Uint8List bytes) {
   final name = RegExp(r'<trk>\s*<name>([^<]*)</name>').firstMatch(xml)?[1] ?? '';
   return Activity(
     id: newId(),
-    sport: switch (type) {
-      'running' => Sport.run,
-      'cycling' => Sport.ride,
-      _ => Sport.walk,
-    },
+    sport:
+        sport ??
+        switch (type) {
+          'running' => Sport.run,
+          'cycling' => Sport.ride,
+          _ => Sport.walk,
+        },
     name: name,
     start: points.first.time,
     points: points,

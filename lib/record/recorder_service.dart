@@ -9,48 +9,9 @@ import 'package:flutter/foundation.dart';
 import '../domain/domain.dart';
 import 'journal.dart';
 import 'location_source.dart';
+import 'recording_types.dart';
 
-/// État de l'enregistreur.
-enum RecorderState {
-  /// Rien en cours.
-  idle,
-
-  /// GPS écouté, points comptés.
-  recording,
-
-  /// Pause manuelle : GPS toujours écouté, points ignorés.
-  paused,
-}
-
-/// Fabrique de `LiveTracker` (remplaçable dans les tests).
-typedef TrackerFactory = LiveTracker Function(Sport sport, {bool autoPause});
-
-/// Au plus, temps ajouté au chrono depuis la réception du dernier point : sans nouveau point
-/// (GPS perdu), le chrono s'arrête au lieu d'inventer du temps de déplacement.
-const maxChronoExtrapolation = Duration(seconds: 3);
-
-/// Sortie interrompue trouvée dans le journal au lancement.
-class PendingRecording {
-  /// Crée une description.
-  const PendingRecording({
-    required this.sport,
-    required this.startedAt,
-    required this.snapshot,
-    required this.paused,
-  });
-
-  /// Sport.
-  final Sport sport;
-
-  /// Appui sur Départ, en UTC.
-  final DateTime startedAt;
-
-  /// État reconstruit à partir du journal.
-  final LiveSnapshot snapshot;
-
-  /// Vrai si la sortie était en pause manuelle.
-  final bool paused;
-}
+export 'recording_types.dart';
 
 /// Enregistre une sortie. Une seule à la fois ; vit aussi longtemps que l'application.
 ///
@@ -212,7 +173,7 @@ class RecorderService extends ChangeNotifier {
       tracker.resume(at);
       _journal!.resume(at);
     }
-    await _stop();
+    _stop();
     _snapshot = tracker.snapshot;
     notifyListeners();
     return _build(tracker, _sport!);
@@ -220,7 +181,7 @@ class RecorderService extends ChangeNotifier {
 
   /// Abandonne la sortie (en cours ou terminée) : GPS coupé, journal supprimé.
   Future<void> discard() async {
-    await _stop();
+    _stop();
     if (journalFile.existsSync()) journalFile.deleteSync();
     _tracker = null;
     _snapshot = LiveSnapshot.empty;
@@ -268,8 +229,10 @@ class RecorderService extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _stop() async {
-    await _subscription?.cancel();
+  /// Coupe le GPS sans attendre la fin de l'annulation : `geolocator` libère son flux dès
+  /// l'appel (un nouveau Départ peut suivre aussitôt).
+  void _stop() {
+    unawaited(_subscription?.cancel());
     _subscription = null;
     _journal?.close();
     _journal = null;
