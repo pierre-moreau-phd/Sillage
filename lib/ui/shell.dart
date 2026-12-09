@@ -53,7 +53,7 @@ class _ShellState extends State<Shell> {
             mapTiles: widget.mapTiles,
           ),
           const ActivitiesScreen(),
-          const ProgressScreen(),
+          ProgressScreen(mapTiles: widget.mapTiles),
         ],
       ),
       bottomNavigationBar: NavigationBar(

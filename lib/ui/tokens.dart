@@ -176,6 +176,44 @@ abstract final class SillageSizes {
 
   /// Zoom de la mini-carte pendant l'enregistrement.
   static const double liveMapZoom = 16;
+
+  // Progrès, segments, carte de chaleur (S3b).
+
+  /// Hauteur du graphique des semaines.
+  static const double chartHeight = 140;
+
+  /// Rayon du haut des barres du graphique.
+  static const double barRadius = 4;
+
+  /// Hauteur d'une barre de semaine vide (repère).
+  static const double barEmpty = 2;
+
+  /// Hauteur de la carte d'un segment.
+  static const double segmentMapHeight = 200;
+
+  /// Côté minimal d'une case de chaleur à l'écran (sinon invisible vue de loin).
+  static const double heatCellMin = 1.5;
+
+  /// Largeur de la barre de légende de la carte de chaleur.
+  static const double heatLegendWidth = 96;
+
+  /// Épaisseur de la barre de légende de la carte de chaleur.
+  static const double heatLegendBar = 8;
+
+  /// Marge autour des tracés quand la carte les cadre.
+  static const double mapFitPadding = 32;
+}
+
+/// Opacités appliquées aux couleurs du thème dans les graphiques (S3b).
+abstract final class SillageOpacity {
+  /// Barres des semaines non choisies (couleur principale).
+  static const double bar = 0.35;
+
+  /// Case de chaleur la plus pâle (couleur du tracé) ; la plus dense est opaque.
+  static const double heatMin = 0.3;
+
+  /// Fond de la légende posée sur la carte.
+  static const double overlay = 0.92;
 }
 
 /// Police de l'application (fichier variable, licence OFL : `assets/fonts/OFL.txt`).

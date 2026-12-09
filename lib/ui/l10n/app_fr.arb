@@ -323,5 +323,398 @@
   "activitiesSoon": "La liste détaillée arrive bientôt.",
   "@activitiesSoon": {
     "description": "Onglet Activités provisoire, sous le nombre."
+  },
+  "progressAllSports": "Tous",
+  "@progressAllSports": {
+    "description": "Filtre par sport : tous les sports."
+  },
+  "progressThisWeek": "Cette semaine",
+  "@progressThisWeek": {
+    "description": "Progrès : titre des chiffres de la semaine en cours."
+  },
+  "progressWeekOf": "Semaine du {date}",
+  "@progressWeekOf": {
+    "description": "Progrès : titre des chiffres d'une semaine passée (son lundi).",
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "MMMd"
+      }
+    }
+  },
+  "progressWeekDetail": "{duration} · {count, plural, =0{aucune sortie} =1{1 sortie} other{{count} sorties}}",
+  "@progressWeekDetail": {
+    "description": "Progrès : temps de déplacement et nombre de sorties de la semaine choisie.",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "progressDateShort": "{date}",
+  "@progressDateShort": {
+    "description": "Progrès : date courte sous le graphique (lundi de la semaine).",
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "MMMd"
+      }
+    }
+  },
+  "progressImport": "Importer des sorties",
+  "@progressImport": {
+    "description": "Progrès vide : bouton vers l'import."
+  },
+  "recordsTitle": "Records",
+  "@recordsTitle": {
+    "description": "Titre de l'écran des records personnels et de son entrée."
+  },
+  "recordsEmptyTitle": "Aucun record pour l'instant",
+  "@recordsEmptyTitle": {
+    "description": "Records : aucun."
+  },
+  "recordsEmptyBody": "Tes meilleurs temps sur 400 m, 1 km, 5 km… apparaîtront dès qu'une sortie atteint ces distances.",
+  "@recordsEmptyBody": {
+    "description": "Records : aucun, explication."
+  },
+  "recordsOrigin": "{date} · {name}",
+  "@recordsOrigin": {
+    "description": "Date et nom de la sortie d'origine (record, passage sur un segment).",
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "yMMMd"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recordsMile": "1 mile",
+  "@recordsMile": {
+    "description": "Distance de record : 1 609 m."
+  },
+  "recordsHalfMarathon": "Semi-marathon",
+  "@recordsHalfMarathon": {
+    "description": "Distance de record : 21 097 m."
+  },
+  "recordsMarathon": "Marathon",
+  "@recordsMarathon": {
+    "description": "Distance de record : 42 195 m."
+  },
+  "segmentsTitle": "Segments",
+  "@segmentsTitle": {
+    "description": "Titre de la liste des segments et de son entrée."
+  },
+  "segmentsEmptyTitle": "Aucun segment",
+  "@segmentsEmptyTitle": {
+    "description": "Segments : liste vide."
+  },
+  "segmentsEmptyBody": "Crée un segment depuis le détail d'une sortie (Activités) : choisis son début et sa fin sur le tracé.",
+  "@segmentsEmptyBody": {
+    "description": "Segments : liste vide, explication."
+  },
+  "segmentsSummary": "{km} km · {count, plural, =0{aucun passage} =1{1 passage} other{{count} passages}}",
+  "@segmentsSummary": {
+    "description": "Segments : longueur et nombre de passages.",
+    "placeholders": {
+      "km": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "segmentsDetailLine": "{sport} · {km} km · {count, plural, =0{aucun passage} =1{1 passage} other{{count} passages}}",
+  "@segmentsDetailLine": {
+    "description": "Détail d'un segment : sport, longueur, passages.",
+    "placeholders": {
+      "sport": {
+        "type": "String"
+      },
+      "km": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "segmentsRanking": "Classement",
+  "@segmentsRanking": {
+    "description": "Détail d'un segment : titre de la liste des passages, du plus rapide au plus lent."
+  },
+  "segmentsNoEffort": "Aucun passage : les sorties qui l'empruntaient ont été supprimées.",
+  "@segmentsNoEffort": {
+    "description": "Détail d'un segment sans passage."
+  },
+  "segmentsGoneTitle": "Segment introuvable",
+  "@segmentsGoneTitle": {
+    "description": "Détail d'un segment supprimé entre-temps."
+  },
+  "segmentsGoneBody": "Il a été supprimé.",
+  "@segmentsGoneBody": {
+    "description": "Détail d'un segment supprimé, explication."
+  },
+  "segmentsRename": "Renommer",
+  "@segmentsRename": {
+    "description": "Menu et titre : renommer le segment."
+  },
+  "segmentsRenameConfirm": "Renommer",
+  "@segmentsRenameConfirm": {
+    "description": "Bouton qui valide le nouveau nom."
+  },
+  "segmentsDelete": "Supprimer",
+  "@segmentsDelete": {
+    "description": "Menu : supprimer le segment."
+  },
+  "segmentsDeleteTitle": "Supprimer ce segment ?",
+  "@segmentsDeleteTitle": {
+    "description": "Titre de la confirmation de suppression d'un segment."
+  },
+  "segmentsDeleteBody": "{count, plural, =0{Le segment sera effacé.} =1{Le segment et son passage seront effacés.} other{Le segment et ses {count} passages seront effacés.}} Tes sorties restent.",
+  "@segmentsDeleteBody": {
+    "description": "Confirmation de suppression d'un segment.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "heatTitle": "Carte de chaleur",
+  "@heatTitle": {
+    "description": "Titre de la carte de chaleur et de son entrée."
+  },
+  "heatEmptyTitle": "Aucun tracé",
+  "@heatEmptyTitle": {
+    "description": "Carte de chaleur sans activité."
+  },
+  "heatEmptyBody": "Tes parcours s'y superposeront dès ta première sortie.",
+  "@heatEmptyBody": {
+    "description": "Carte de chaleur sans activité, explication."
+  },
+  "heatLegend": "sorties par case d'environ {meters} m",
+  "@heatLegend": {
+    "description": "Légende : ce que compte une case (côté calculé à la latitude du centre).",
+    "placeholders": {
+      "meters": {
+        "type": "int"
+      }
+    }
+  },
+  "importTitle": "Importer",
+  "@importTitle": {
+    "description": "Titre de l'écran d'import et de son entrée."
+  },
+  "importFiles": "Fichiers GPX, TCX ou FIT",
+  "@importFiles": {
+    "description": "Import : choisir des fichiers."
+  },
+  "importFilesBody": "Un ou plusieurs, compressés (.gz) ou non",
+  "@importFilesBody": {
+    "description": "Import de fichiers, précision."
+  },
+  "importArchive": "Archive de compte Strava (.zip)",
+  "@importArchive": {
+    "description": "Import : l'archive demandée à Strava."
+  },
+  "importArchiveBody": "Le fichier d'export de ton compte : noms et sports compris",
+  "@importArchiveBody": {
+    "description": "Import de l'archive, précision."
+  },
+  "importExtracting": "Ouverture de l'archive…",
+  "@importExtracting": {
+    "description": "Import : extraction du zip en cours."
+  },
+  "importProgress": "{done} / {total} fichiers",
+  "@importProgress": {
+    "description": "Import : avancement.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "importImported": "{count, plural, =0{Aucune sortie importée} =1{1 sortie importée} other{{count} sorties importées}}",
+  "@importImported": {
+    "description": "Rapport d'import : sorties ajoutées.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importSkipped": "{count, plural, =1{1 doublon ignoré : déjà dans Sillage} other{{count} doublons ignorés : déjà dans Sillage}}",
+  "@importSkipped": {
+    "description": "Rapport d'import : doublons (même sport, départ à une minute près).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importIssues": "{count, plural, =1{1 fichier non importé :} other{{count} fichiers non importés :}}",
+  "@importIssues": {
+    "description": "Rapport d'import : titre de la liste des erreurs.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importIssueMissing": "Absent de l'archive (cité par activities.csv)",
+  "@importIssueMissing": {
+    "description": "Erreur d'import : fichier manquant."
+  },
+  "importIssueUnreadable": "Fichier illisible",
+  "@importIssueUnreadable": {
+    "description": "Erreur d'import : lecture impossible."
+  },
+  "importIssueInvalid": "Refusé : {detail}",
+  "@importIssueInvalid": {
+    "description": "Erreur d'import : contenu refusé par le lecteur (raison du lecteur).",
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "importIssueNoCsv": "activities.csv absent ou illisible",
+  "@importIssueNoCsv": {
+    "description": "Erreur d'import : archive sans liste des activités."
+  },
+  "importIssueFailed": "Erreur inattendue ({detail})",
+  "@importIssueFailed": {
+    "description": "Erreur d'import : autre.",
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "importZipNotZip": "Ce fichier n'est pas une archive .zip lisible.",
+  "@importZipNotZip": {
+    "description": "Import de l'archive : pas un zip."
+  },
+  "importZipNoCsv": "Ce zip ne contient pas activities.csv : est-ce bien l'archive de ton compte Strava ?",
+  "@importZipNoCsv": {
+    "description": "Import de l'archive : pas d'activities.csv."
+  },
+  "importFailed": "Import interrompu : {error}",
+  "@importFailed": {
+    "description": "Import : erreur imprévue.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "backupTitle": "Sauvegarde",
+  "@backupTitle": {
+    "description": "Titre de l'écran de sauvegarde et de son entrée."
+  },
+  "backupIntro": "Un seul fichier .sillage contient tout : sorties, tracés, segments et réglages. Garde-le hors du téléphone (Drive, ordinateur…).",
+  "@backupIntro": {
+    "description": "Sauvegarde : explication."
+  },
+  "backupCreate": "Créer et partager une sauvegarde",
+  "@backupCreate": {
+    "description": "Bouton : écrire le fichier .sillage et le partager."
+  },
+  "backupRestore": "Restaurer une sauvegarde",
+  "@backupRestore": {
+    "description": "Bouton : choisir un fichier .sillage."
+  },
+  "backupCreated": "{count, plural, =0{Sauvegarde créée (aucune activité).} =1{Sauvegarde créée : 1 activité.} other{Sauvegarde créée : {count} activités.}}",
+  "@backupCreated": {
+    "description": "Sauvegarde : fichier écrit.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupConfirmTitle": "Tout remplacer ?",
+  "@backupConfirmTitle": {
+    "description": "Titre de la confirmation de restauration."
+  },
+  "backupConfirmBody": "Sauvegarde du {date} : {count, plural, =0{aucune activité} =1{1 activité} other{{count} activités}}.\n\nToutes les données actuelles de Sillage seront remplacées par celles du fichier : sorties, segments et réglages. Ce qui n'est pas dans la sauvegarde sera perdu.",
+  "@backupConfirmBody": {
+    "description": "Confirmation explicite de restauration.",
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "yMMMd"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupConfirmButton": "Tout remplacer",
+  "@backupConfirmButton": {
+    "description": "Bouton qui lance la restauration."
+  },
+  "backupRestored": "{count, plural, =0{Sauvegarde restaurée (aucune activité).} =1{Sauvegarde restaurée : 1 activité.} other{Sauvegarde restaurée : {count} activités.}}",
+  "@backupRestored": {
+    "description": "Restauration réussie.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backupRestoreCancelled": "Restauration annulée : rien n'a changé.",
+  "@backupRestoreCancelled": {
+    "description": "Restauration annulée."
+  },
+  "backupRefused": "Sauvegarde refusée : {reason}",
+  "@backupRefused": {
+    "description": "Fichier choisi refusé (raison donnée par la lecture du fichier).",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "backupFailed": "Échec : {error}",
+  "@backupFailed": {
+    "description": "Sauvegarde ou restauration : erreur imprévue.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsAutoPause": "Pause automatique",
+  "@settingsAutoPause": {
+    "description": "Réglage : pause automatique."
+  },
+  "settingsAutoPauseBody": "Le chrono s'arrête quand tu ne bouges plus. Compte à la prochaine sortie.",
+  "@settingsAutoPauseBody": {
+    "description": "Réglage : pause automatique, explication."
+  },
+  "settingsSport": "Sport proposé au départ",
+  "@settingsSport": {
+    "description": "Réglage : sport choisi d'avance à l'écran Enregistrer."
+  },
+  "settingsSportBody": "Change aussi quand tu en choisis un autre au départ.",
+  "@settingsSportBody": {
+    "description": "Réglage du sport, explication."
+  },
+  "settingsImportBody": "Fichiers GPX, TCX, FIT ou archive Strava",
+  "@settingsImportBody": {
+    "description": "Réglages : entrée Import."
+  },
+  "settingsBackupBody": "Créer un fichier de sauvegarde, ou restaurer",
+  "@settingsBackupBody": {
+    "description": "Réglages : entrée Sauvegarde."
   }
 }

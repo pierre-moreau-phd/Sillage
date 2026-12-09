@@ -1,0 +1,146 @@
+// Outils des tests d'écrans (lot S3b) : services sur une vraie base (SQLite par FFI, sans
+// isolat), choix de fichiers et partage scriptés, application minimale autour d'un écran.
+
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sillage/data/activity_repository.dart';
+import 'package:sillage/data/prepare.dart';
+import 'package:sillage/data/progress_data.dart';
+import 'package:sillage/data/segment_repository.dart';
+import 'package:sillage/data/settings_repository.dart';
+import 'package:sillage/data/store.dart';
+import 'package:sillage/record/recorder_service.dart';
+import 'package:sillage/ui/l10n/app_text.dart';
+import 'package:sillage/ui/services.dart';
+import 'package:sillage/ui/settings/file_actions.dart';
+import 'package:sillage/ui/tokens.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'fake_record.dart';
+
+/// Choix de fichiers scriptés : [picks] et [pick] sont rendus puis vidés ; les fichiers
+/// partagés sont gardés dans [shared].
+class FakeFileActions implements FileActions {
+  /// Crée la doublure ; [temp] sert de dossier temporaire.
+  FakeFileActions(this.temp);
+
+  /// Dossier temporaire.
+  final Directory temp;
+
+  /// Prochain choix de plusieurs fichiers.
+  List<File> picks = [];
+
+  /// Prochain choix d'un fichier (null : l'utilisateur annule).
+  File? pick;
+
+  /// Fichiers partagés.
+  final List<File> shared = [];
+
+  /// Nombre de nettoyages demandés.
+  int cleanUps = 0;
+
+  @override
+  Future<List<File>> pickFiles() async {
+    final files = picks;
+    picks = [];
+    return files;
+  }
+
+  @override
+  Future<File?> pickFile() async {
+    final file = pick;
+    pick = null;
+    return file;
+  }
+
+  @override
+  Future<void> share(File file) async => shared.add(file);
+
+  @override
+  Future<Directory> tempDir() async => temp;
+
+  @override
+  Future<void> cleanUp() async => cleanUps++;
+}
+
+/// Base de test et ses services : vrai domaine, calculs sans isolat (sauf import et sauvegarde,
+/// qui gardent le leur : les attendre avec [pumpUntil]).
+class UiHarness {
+  UiHarness._(this.dir, this.store, this.files, this.services);
+
+  /// Ouvre une base neuve dans un dossier temporaire.
+  static Future<UiHarness> open() async {
+    sqfliteFfiInit();
+    final dir = await Directory.systemTemp.createTemp('sillage_ui_');
+    final store = await SillageStore.open(
+      Directory('${dir.path}/data'),
+      factory: databaseFactoryFfiNoIsolate,
+    );
+    final files = FakeFileActions(await Directory('${dir.path}/tmp').create());
+    final settings = SettingsRepository(SqlKeyValueStore(store));
+    final location = FakeLocation();
+    final services = AppServices(
+      store: store,
+      settings: settings,
+      activities: ActivityRepository(store, settings, worker: runInline),
+      segments: SegmentRepository(store, worker: runInline),
+      recorder: RecorderService(
+        location: location,
+        journalFile: store.journalFile,
+        autoPause: settings.autoPause,
+      ),
+      permissions: FakePermissions(),
+      location: location,
+      progress: ProgressData(store, worker: runInline),
+      files: files,
+    );
+    return UiHarness._(dir, store, files, services);
+  }
+
+  /// Dossier de travail.
+  final Directory dir;
+
+  /// Base.
+  final SillageStore store;
+
+  /// Fichiers scriptés.
+  final FakeFileActions files;
+
+  /// Services donnés aux écrans.
+  final AppServices services;
+
+  /// Ferme la base et supprime le dossier.
+  Future<void> close() async {
+    await store.close();
+    await dir.delete(recursive: true);
+  }
+
+  /// Application minimale (thème, français) autour de [home].
+  Widget app(Widget home) => SillageScope(
+    services: services,
+    child: MaterialApp(
+      theme: sillageTheme(Brightness.light),
+      locale: const Locale('fr'),
+      supportedLocales: AppText.supportedLocales,
+      localizationsDelegates: AppText.localizationsDelegates,
+      home: home,
+    ),
+  );
+}
+
+/// Laisse les entrées-sorties réelles avancer (base, isolats), puis redessine.
+Future<void> settle(WidgetTester tester, [int ms = 30]) async {
+  await tester.runAsync(() => Future<void>.delayed(Duration(milliseconds: ms)));
+  await tester.pumpAndSettle();
+}
+
+/// Répète [settle] jusqu'à trouver [finder] (au plus [tries] fois).
+Future<void> pumpUntil(WidgetTester tester, Finder finder, {int tries = 100}) async {
+  for (var i = 0; i < tries; i++) {
+    if (finder.evaluate().isNotEmpty) return;
+    await settle(tester, 50);
+  }
+  expect(finder, findsWidgets);
+}

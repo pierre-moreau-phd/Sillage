@@ -53,7 +53,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Réglages'));
     await tester.pumpAndSettle();
-    expect(find.text('Les réglages arrivent bientôt.'), findsOneWidget);
+    expect(find.text('Pause automatique'), findsOneWidget);
   });
 
   testWidgets('le thème sombre se construit', (tester) async {
