@@ -52,7 +52,9 @@ List<List<String>> parseCsv(String text) {
     }
     i++;
   }
-  if (quoted) throw const FormatException('CSV invalide : guillemet non fermé (fichier tronqué ?).');
+  if (quoted) {
+    throw const FormatException('CSV invalide : guillemet non fermé (fichier tronqué ?).');
+  }
   if (fieldStarted || field.isNotEmpty || row.isNotEmpty) endRow();
   return rows;
 }

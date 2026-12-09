@@ -30,7 +30,10 @@ import '../stats.dart';
 ///   ne tournait pas) ; les points pendant une pause sont retirés ;
 /// - un fichier sans aucune position (sortie sur tapis) est refusé : en V1, une activité Sillage
 ///   a toujours un tracé.
-Activity parseFit(Uint8List bytes) => guardImport('FIT', () {
+///
+/// [sport], s'il est fourni, prime sur le sport du fichier, pour le nettoyage (plafond de
+/// vitesse) comme pour `Activity.sport` (fichier sans type, sport connu par ailleurs).
+Activity parseFit(Uint8List bytes, {Sport? sport}) => guardImport('FIT', () {
   final messages = decodeFit(bytes);
   Sport? sessionSport, profileSport;
   final raw = <TrackPoint>[];
@@ -59,7 +62,7 @@ Activity parseFit(Uint8List bytes) => guardImport('FIT', () {
           : 'Ce FIT ne contient aucun point d\'activité (message record).',
     );
   }
-  final sport = sessionSport ?? profileSport ?? Sport.walk;
+  final chosen = sport ?? sessionSport ?? profileSport ?? Sport.walk;
   final pauses = _pauses(timer);
   final kept = [
     for (final p in raw)
@@ -68,9 +71,9 @@ Activity parseFit(Uint8List bytes) => guardImport('FIT', () {
   return importedActivity(
     format: 'FIT',
     source: ActivitySource.fit,
-    sport: sport,
+    sport: chosen,
     name: '',
-    points: cleanTrack(kept, sport),
+    points: cleanTrack(kept, chosen),
     pauses: pauses,
   );
 });

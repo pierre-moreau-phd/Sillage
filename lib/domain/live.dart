@@ -163,7 +163,7 @@ class LiveTracker {
     final first = _acc.points.first.time;
     final last = _lastEvent ?? first;
     final paused = _pausedAt != null;
-    final autoPaused = !paused && _acc.lastSlow;
+    final autoPaused = !paused && _acc.inAutoPause;
     return LiveSnapshot(
       distance: _acc.distance,
       moving: _acc.moving < 0 ? 0 : _acc.moving,

@@ -6,6 +6,7 @@ import 'dart:io' show GZipCodec;
 import 'dart:typed_data';
 
 import '../models.dart';
+import '../sport.dart';
 import '../src/import_guard.dart';
 import 'fit.dart';
 import 'gpx.dart';
@@ -20,7 +21,11 @@ import 'tcx.dart';
 ///
 /// Précision (S1) : [fileName] peut être un chemin (`activities/123.fit.gz`) ; un octet UTF-8
 /// invalide devient le caractère de remplacement (fichiers d'origine inconnue).
-Activity parseActivityFile(String fileName, Uint8List bytes) {
+///
+/// [sport], s'il est fourni, prime sur le sport du fichier, pour le nettoyage (plafond de
+/// vitesse) comme pour `Activity.sport` : un fichier de l'archive Strava sans type de sport
+/// est lu avec le sport de `activities.csv`, pas avec le plafond de la marche.
+Activity parseActivityFile(String fileName, Uint8List bytes, {Sport? sport}) {
   var name = fileName.trim().toLowerCase();
   var data = bytes;
   if (name.endsWith('.gz')) {
@@ -33,9 +38,9 @@ Activity parseActivityFile(String fileName, Uint8List bytes) {
       }
     });
   }
-  if (name.endsWith('.fit')) return parseFit(data);
-  if (name.endsWith('.gpx')) return parseGpx(_text(data));
-  if (name.endsWith('.tcx')) return parseTcx(_text(data));
+  if (name.endsWith('.fit')) return parseFit(data, sport: sport);
+  if (name.endsWith('.gpx')) return parseGpx(_text(data), sport: sport);
+  if (name.endsWith('.tcx')) return parseTcx(_text(data), sport: sport);
   throw FormatException('Format de fichier non pris en charge : « $fileName » (GPX, TCX ou FIT).');
 }
 

@@ -26,8 +26,9 @@ const double autoPauseMovingFactor = 2;
 /// - pause automatique : au point i, fenêtre [j, i] où j est le dernier point (après la
 ///   dernière pause manuelle) d'au moins `autoPauseMinSeconds` (5 s) plus ancien ; si le
 ///   déplacement à vol d'oiseau de j à i divisé par la durée est sous `Sport.autoPauseSpeed`,
-///   les segments de la fenêtre sortent du temps de déplacement (sauf ceux plus rapides que
-///   [autoPauseMovingFactor] × le seuil) ;
+///   les segments de la fenêtre sont lents (sauf ceux plus rapides que
+///   [autoPauseMovingFactor] × le seuil) ; une suite ininterrompue de segments lents sort du
+///   temps de déplacement dès qu'elle dure au moins 5 s (un arrêt de 4 s compte) ;
 /// - vitesse lissée : distance sur la fenêtre des 10 dernières secondes de temps actif (temps
 ///   écoulé moins les pauses manuelles) ; la vitesse max ne prend que des fenêtres pleines ;
 /// - dénivelé : moyenne glissante des [elevationSmoothingPoints] dernières altitudes, puis
@@ -78,12 +79,17 @@ class TrackAccumulator {
   /// Dénivelé négatif (valeur positive) ; null tant qu'aucun point n'a d'altitude.
   double? loss;
 
-  /// Vrai si la dernière fenêtre examinée était sous le seuil de pause automatique.
-  bool lastSlow = false;
+  /// Vrai si le dernier segment est dans une pause automatique (suite lente d'au moins 5 s).
+  bool get inAutoPause => _committed && _lastSlowSegment == points.length - 1;
 
   double _maxFull = 0;
   bool _anyFull = false;
   int _boundary = 0, _pauseStart = 0, _speedStart = 0, _marked = 0;
+  // Suite de segments lents en cours : segments pas encore retirés, durée, retirée ou non.
+  final List<int> _run = [];
+  double _runSeconds = 0;
+  bool _committed = false;
+  int _lastSlowSegment = -1;
   final Queue<double> _eles = Queue<double>();
   double _eleSum = 0;
   double? _eleRef;
@@ -130,7 +136,6 @@ class TrackAccumulator {
   }
 
   void _autoPause(int i) {
-    lastSlow = false;
     if (!autoPause) return;
     final limit = clock[i] - autoPauseMinSeconds;
     while (_pauseStart + 1 < i && clock[_pauseStart + 1] <= limit) {
@@ -141,13 +146,31 @@ class TrackAccumulator {
     final span = clock[i] - clock[j];
     final threshold = sport.autoPauseSpeed;
     if (pointDistance(points[j], points[i]) >= threshold * span) return;
-    lastSlow = true;
     for (var k = math.max(j + 1, _marked + 1); k <= i; k++) {
       if (segDist[k] >= autoPauseMovingFactor * threshold * segDt[k] && segDist[k] > 0) continue;
-      autoPaused[k] = true;
-      moving -= segDt[k];
+      _slow(k);
     }
     _marked = i;
+  }
+
+  /// Segment [k] lent : il prolonge la suite en cours (ou en commence une) ; la suite sort du
+  /// temps de déplacement dès qu'elle atteint `autoPauseMinSeconds`.
+  void _slow(int k) {
+    if (k != _lastSlowSegment + 1) {
+      _run.clear();
+      _runSeconds = 0;
+      _committed = false;
+    }
+    _lastSlowSegment = k;
+    _runSeconds += segDt[k];
+    _run.add(k);
+    if (!_committed && _runSeconds < autoPauseMinSeconds) return;
+    _committed = true;
+    for (final r in _run) {
+      autoPaused[r] = true;
+      moving -= segDt[r];
+    }
+    _run.clear();
   }
 
   void _speed(int i) {

@@ -111,12 +111,12 @@ class _FitFile {
 
   int decode() {
     if (b.length - start < 12) _fail('Fichier FIT trop court pour un en-tête.');
+    if (String.fromCharCodes(b, start + 8, start + 12) != '.FIT') {
+      _fail('Signature « .FIT » absente : ce n\'est pas un fichier FIT.');
+    }
     final headerSize = b[start];
     if (headerSize < 12 || b.length - start < headerSize) {
       _fail('En-tête FIT invalide ($headerSize octets annoncés).');
-    }
-    if (String.fromCharCodes(b, start + 8, start + 12) != '.FIT') {
-      _fail('Signature « .FIT » absente : ce n\'est pas un fichier FIT.');
     }
     final dataSize = data.getUint32(start + 4, Endian.little);
     if (headerSize >= 14) {

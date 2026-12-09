@@ -93,14 +93,19 @@ Uint8List portionFit(Generated g) {
     ..write(1, [0, 0, FitBase.uint16, 'Puissance', 'W'])
     ..define(2, 21, _eventFields)
     ..write(2, [t0 - 2, 0, 0, 0]) // timer start
-    ..define(0, 20, const [
-      (253, 4, FitBase.uint32),
-      (0, 4, FitBase.sint32),
-      (1, 4, FitBase.sint32),
-      (3, 1, FitBase.uint8),
-      (78, 4, FitBase.uint32), // enhanced_altitude
-      (73, 4, FitBase.uint32), // enhanced_speed
-    ], dev: const [(0, 2, 0)])
+    ..define(
+      0,
+      20,
+      const [
+        (253, 4, FitBase.uint32),
+        (0, 4, FitBase.sint32),
+        (1, 4, FitBase.sint32),
+        (3, 1, FitBase.uint8),
+        (78, 4, FitBase.uint32), // enhanced_altitude
+        (73, 4, FitBase.uint32), // enhanced_speed
+      ],
+      dev: const [(0, 2, 0)],
+    )
     ..define(3, 20, const [
       (0, 4, FitBase.sint32),
       (1, 4, FitBase.sint32),

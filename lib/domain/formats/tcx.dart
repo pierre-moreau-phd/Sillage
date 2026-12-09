@@ -19,7 +19,10 @@ import '../stats.dart';
 /// Précisions (S1) : on lit le premier `Activity` de `Activities` (sport et nom) et les
 /// `Trackpoint` de tous ses `Lap` et `Track` ; un point sans `Time` ou sans `Position` est
 /// ignoré. Les coupures entre `Track` ne deviennent pas des pauses.
-Activity parseTcx(String xml) => guardImport('TCX', () {
+///
+/// [sport], s'il est fourni, prime sur le sport du fichier, pour le nettoyage (plafond de
+/// vitesse) comme pour `Activity.sport` (fichier sans type, sport connu par ailleurs).
+Activity parseTcx(String xml, {Sport? sport}) => guardImport('TCX', () {
   final root = parseXml(xml);
   if (root.name != 'TrainingCenterDatabase') {
     throw FormatException('Ce fichier n\'est pas un TCX (racine <${root.name}>).');
@@ -36,17 +39,19 @@ Activity parseTcx(String xml) => guardImport('TCX', () {
     }
   }
   if (raw.isEmpty) throw const FormatException('Ce TCX ne contient aucun point GPS.');
-  final sport = switch (activity.attributes['Sport']?.trim().toLowerCase()) {
-    'running' => Sport.run,
-    'biking' => Sport.ride,
-    _ => Sport.walk,
-  };
+  final chosen =
+      sport ??
+      switch (activity.attributes['Sport']?.trim().toLowerCase()) {
+        'running' => Sport.run,
+        'biking' => Sport.ride,
+        _ => Sport.walk,
+      };
   return importedActivity(
     format: 'TCX',
     source: ActivitySource.tcx,
-    sport: sport,
+    sport: chosen,
     name: activity.child('Notes')?.text ?? '',
-    points: cleanTrack(raw, sport),
+    points: cleanTrack(raw, chosen),
   );
 });
 

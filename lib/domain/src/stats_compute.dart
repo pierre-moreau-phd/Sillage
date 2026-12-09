@@ -71,9 +71,7 @@ List<double>? filledElevations(List<double?> smooth) {
   final first = smooth.firstWhere((e) => e != null, orElse: () => null);
   if (first == null) return null;
   var last = first;
-  return [
-    for (final e in smooth) last = e ?? last,
-  ];
+  return [for (final e in smooth) last = e ?? last];
 }
 
 /// Découpage par kilomètre : passage de chaque kilomètre interpolé dans le segment qui le

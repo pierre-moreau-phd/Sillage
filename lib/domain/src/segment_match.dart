@@ -71,10 +71,8 @@ List<SegmentEffort> matchEfforts(Segment s, Activity a) {
   }
   final track = _Track(xs, ys, ts);
   final (ex, ey) = (plane.x(s.path.last.$2), plane.y(s.path.last.$1));
-  final events = [
-    ...track.visits(0, 0, isStart: true),
-    ...track.visits(ex, ey, isStart: false),
-  ]..sort((p, q) => p.time != q.time ? p.time.compareTo(q.time) : (p.isStart ? 1 : -1));
+  final events = [...track.visits(0, 0, isStart: true), ...track.visits(ex, ey, isStart: false)]
+    ..sort((p, q) => p.time != q.time ? p.time.compareTo(q.time) : (p.isStart ? 1 : -1));
   final samples = _samples(s, plane);
   final efforts = <SegmentEffort>[];
   final pending = <_Visit>[];

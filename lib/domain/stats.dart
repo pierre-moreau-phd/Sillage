@@ -217,8 +217,9 @@ List<TrackPoint> cleanTrack(List<TrackPoint> raw, Sport sport) => cleanPoints(ra
 ///
 /// Précisions (S1) :
 /// - pause automatique : au point i, déplacement à vol d'oiseau depuis le dernier point d'au
-///   moins 5 s plus ancien ; sous le seuil, les segments de cette fenêtre sortent du temps de
-///   déplacement, sauf ceux plus rapides que deux fois le seuil ;
+///   moins 5 s plus ancien ; sous le seuil, les segments de cette fenêtre sont lents, sauf ceux
+///   plus rapides que deux fois le seuil ; une suite de segments lents d'au moins 5 s sort du
+///   temps de déplacement ;
 /// - vitesse max : meilleure vitesse moyenne sur une fenêtre de 10 s de temps actif ;
 /// - dénivelé : moyenne glissante de 5 altitudes, puis hystérésis de 3 m ;
 /// - kilomètres : passage de chaque kilomètre interpolé dans le segment qui le franchit ;

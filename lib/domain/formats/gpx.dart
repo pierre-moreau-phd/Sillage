@@ -22,7 +22,10 @@ import '../stats.dart';
 /// `hiking`, `Run`…) et les types numériques des anciens GPX de Strava (1, 4, 9, 10). Les
 /// coupures entre `trkseg` ne deviennent pas des pauses (elles marquent aussi des pertes de
 /// signal) : l'activité lue n'a pas de pause manuelle.
-Activity parseGpx(String xml) => guardImport('GPX', () {
+///
+/// [sport], s'il est fourni, prime sur le sport du fichier, pour le nettoyage (plafond de
+/// vitesse) comme pour `Activity.sport` (fichier sans type, sport connu par ailleurs).
+Activity parseGpx(String xml, {Sport? sport}) => guardImport('GPX', () {
   final root = parseXml(xml);
   if (root.name != 'gpx') {
     throw FormatException('Ce fichier n\'est pas un GPX (racine <${root.name}>).');
@@ -39,13 +42,13 @@ Activity parseGpx(String xml) => guardImport('GPX', () {
     }
   }
   if (raw.isEmpty) throw const FormatException('Ce GPX ne contient aucun point horodaté.');
-  final sport = sportFromLabel(first?.child('type')?.text ?? '') ?? Sport.walk;
+  final chosen = sport ?? sportFromLabel(first?.child('type')?.text ?? '') ?? Sport.walk;
   return importedActivity(
     format: 'GPX',
     source: ActivitySource.gpx,
-    sport: sport,
+    sport: chosen,
     name: first?.child('name')?.text ?? '',
-    points: cleanTrack(raw, sport),
+    points: cleanTrack(raw, chosen),
   );
 });
 
