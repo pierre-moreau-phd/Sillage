@@ -123,6 +123,24 @@ void main() {
     expect(recorder.state, RecorderState.idle);
   });
 
+  testWidgets('refus définitif dans la boîte Android : le retour à l’appli ne l’efface pas', (
+    tester,
+  ) async {
+    // Essai émulateur : après le 2e refus, la relecture au retour (Android ne sait dire que
+    // « refusée ») ramenait le message à « Position non autorisée ».
+    permissions.afterRequest = LocationAccess.deniedForever;
+    await show(tester);
+    await tester.tap(find.text('Départ'));
+    await tester.pump();
+    permissions.current = LocationAccess.denied;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Sillage a besoin de ta position'), findsOneWidget);
+    expect(find.text('Ouvrir les réglages'), findsOneWidget);
+  });
+
   testWidgets('notifications refusées : message, l’enregistrement démarre quand même', (
     tester,
   ) async {

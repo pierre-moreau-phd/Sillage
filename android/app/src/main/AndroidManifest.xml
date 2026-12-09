@@ -7,6 +7,9 @@
          plus FOREGROUND_SERVICE_LOCATION lui-même : c'est à l'application de le faire. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <!-- Verrou de veille du service (enableWakeLock) : le GPS continue écran éteint. Sans lui,
+         geolocator échoue au démarrage du flux et aucun point n'arrive (essai émulateur S2). -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Notification « Sillage enregistre » (Android 13+). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Tuiles OpenStreetMap (décision 002). -->

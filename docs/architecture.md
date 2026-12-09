@@ -39,6 +39,8 @@ l'utiliser demande de l'ajouter ici avec sa raison.
   `targetSdk` 36. Le paquet `geolocator_android` déclare lui-même le service `GeolocatorLocationService`
   (`foregroundServiceType="location"`) mais **plus** la permission `FOREGROUND_SERVICE_LOCATION` depuis
   5.1.1+1 (le README de `geolocator` dit l'inverse, il est en retard) : le manifeste de Sillage la déclare.
+  Il ne déclare pas non plus `WAKE_LOCK`, exigée par `enableWakeLock` : sans elle, l'ouverture du flux
+  échoue côté Android, l'erreur ne parvient pas au flux Dart et aucun point n'arrive.
   Pas d'`ACCESS_BACKGROUND_LOCATION`.
 - **`geolocator`, essais sur l'émulateur (API 36)** :
   - flux avec `ForegroundNotificationConfig` : le service tourne bien au premier plan, type `location` ;

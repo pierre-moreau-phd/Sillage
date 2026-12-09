@@ -106,10 +106,13 @@ class _RecordScreenState extends State<RecordScreen> with WidgetsBindingObserver
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _visible = state == AppLifecycleState.resumed;
     if (_visible && !_loading) {
-      // Retour des réglages Android : l'autorisation a peut-être changé.
+      // Retour des réglages Android (ou de la boîte de dialogue d'autorisation) : l'accès a
+      // peut-être changé. Android ne distingue pas « refusée » de « refusée définitivement »
+      // sans demander : un refus définitif connu n'est pas ramené à un simple refus.
       unawaited(
         widget.permissions.checkLocation().then((access) {
-          if (mounted) setState(() => _access = access);
+          final keep = access == LocationAccess.denied && _access == LocationAccess.deniedForever;
+          if (mounted && !keep) setState(() => _access = access);
           _syncPreview();
         }),
       );
