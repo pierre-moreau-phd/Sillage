@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'activities/activities_screen.dart';
+import 'app_events.dart';
 import 'l10n/app_text.dart';
 import 'record/record_screen.dart';
 import 'screens/progress_screen.dart';
@@ -50,44 +51,46 @@ class _ShellState extends State<Shell> {
   Widget build(BuildContext context) {
     final t = AppText.of(context);
     final services = SillageScope.of(context);
-    return Scaffold(
-      body: IndexedStack(
-        index: _tab,
-        children: [
-          RecordScreen(
-            recorder: services.recorder,
-            settings: services.settings,
-            permissions: services.permissions,
-            location: services.location,
-            save: services.activities.save,
-            onSaved: _onSaved,
-            active: _tab == 0,
-            mapTiles: widget.mapTiles,
-          ),
-          ActivitiesScreen(mapTiles: widget.mapTiles, onOpenSegment: _openSegment),
-          ProgressScreen(mapTiles: widget.mapTiles),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.radio_button_unchecked),
-            selectedIcon: const Icon(Icons.radio_button_checked),
-            label: t.tabRecord,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.route_outlined),
-            selectedIcon: const Icon(Icons.route),
-            label: t.tabActivities,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.insights_outlined),
-            selectedIcon: const Icon(Icons.insights),
-            label: t.tabProgress,
-          ),
-        ],
+    return AppEvents(
+      child: Scaffold(
+        body: IndexedStack(
+          index: _tab,
+          children: [
+            RecordScreen(
+              recorder: services.recorder,
+              settings: services.settings,
+              permissions: services.permissions,
+              location: services.location,
+              save: services.activities.save,
+              onSaved: _onSaved,
+              active: _tab == 0,
+              mapTiles: widget.mapTiles,
+            ),
+            ActivitiesScreen(mapTiles: widget.mapTiles, onOpenSegment: _openSegment),
+            ProgressScreen(mapTiles: widget.mapTiles),
+          ],
+        ),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _tab,
+          onDestinationSelected: (i) => setState(() => _tab = i),
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.radio_button_unchecked),
+              selectedIcon: const Icon(Icons.radio_button_checked),
+              label: t.tabRecord,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.route_outlined),
+              selectedIcon: const Icon(Icons.route),
+              label: t.tabActivities,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.insights_outlined),
+              selectedIcon: const Icon(Icons.insights),
+              label: t.tabProgress,
+            ),
+          ],
+        ),
       ),
     );
   }

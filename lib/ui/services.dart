@@ -7,6 +7,10 @@ import 'package:path_provider/path_provider.dart';
 
 import '../data/activity_repository.dart';
 import '../data/backup.dart';
+import '../data/garmin/garmin_api.dart';
+import '../data/garmin/garmin_status.dart';
+import '../data/garmin/garmin_sync.dart';
+import '../data/garmin/key_vault.dart';
 import '../data/heat_data.dart';
 import '../data/importer.dart';
 import '../data/segment_repository.dart';
@@ -17,6 +21,7 @@ import '../record/permissions.dart';
 import '../record/recorder_service.dart';
 import 'l10n/app_text.dart';
 import 'settings/file_actions.dart';
+import 'share/share_inbox.dart';
 
 /// Tout ce dont les écrans ont besoin.
 class AppServices {
@@ -31,15 +36,26 @@ class AppServices {
     required this.location,
     HeatData? heat,
     this.files = const DeviceFileActions(),
+    KeyVault? garminKey,
+    GarminApi? garminApi,
+    ShareInbox? share,
   }) : heat = heat ?? HeatData(store),
        importer = ActivityImporter(activities),
+       share = share ?? DeviceShareInbox(),
        backup = BackupService(
          store,
          onRestored: () {
            activities.notifyChanged();
            segments.notifyChanged();
          },
-       );
+       ) {
+    garmin = GarminSync(
+      api: garminApi ?? GarminApi(),
+      vault: garminKey ?? MemoryKeyVault(),
+      status: GarminStatusStore(settings.kv),
+      importer: importer,
+    );
+  }
 
   /// Ouvre les données dans le dossier de l'application et crée l'enregistreur.
   static Future<AppServices> open(AppText t) async {
@@ -52,6 +68,7 @@ class AppServices {
         channelName: t.notificationChannel,
       ),
       permissions: const DevicePermissions(),
+      garminKey: const SecureKeyVault(),
     );
   }
 
@@ -60,6 +77,7 @@ class AppServices {
     SillageStore store, {
     required LocationSource location,
     required PermissionGate permissions,
+    KeyVault? garminKey,
   }) {
     final settings = SettingsRepository(SqlKeyValueStore(store));
     return AppServices(
@@ -74,6 +92,7 @@ class AppServices {
       ),
       permissions: permissions,
       location: location,
+      garminKey: garminKey,
     );
   }
 
@@ -109,6 +128,12 @@ class AppServices {
 
   /// Positions GPS.
   final LocationSource location;
+
+  /// Sorties de la montre Garmin (clé dans le coffre en vrai, en mémoire dans les tests).
+  late final GarminSync garmin;
+
+  /// Fichiers partagés depuis une autre application.
+  final ShareInbox share;
 }
 
 /// Donne les [AppServices] aux écrans : `SillageScope.of(context)`.

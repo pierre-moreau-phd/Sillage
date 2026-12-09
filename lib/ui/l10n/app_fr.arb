@@ -946,5 +946,247 @@
   "settingsBackupBody": "Créer un fichier de sauvegarde, ou restaurer",
   "@settingsBackupBody": {
     "description": "Réglages : entrée Sauvegarde."
+  },
+  "garminTitle": "Garmin",
+  "@garminTitle": {
+    "description": "Réglages : entrée et écran de la synchronisation Garmin."
+  },
+  "garminSettingsOff": "Ajoute ta clé : les sorties de ta montre arrivent seules",
+  "@garminSettingsOff": {
+    "description": "Réglages : entrée Garmin, sans clé."
+  },
+  "garminIntro": "Sillage récupère les sorties de ta montre par l'API personnelle de Garmin, en lecture seule, à l'ouverture et quand tu tires la liste des activités vers le bas. La clé reste dans le coffre du téléphone.",
+  "@garminIntro": {
+    "description": "Écran Garmin : explication en tête."
+  },
+  "garminKeyLabel": "Clé personnelle",
+  "@garminKeyLabel": {
+    "description": "Écran Garmin : champ de la clé, aucune clé rangée."
+  },
+  "garminKeyNewLabel": "Nouvelle clé",
+  "@garminKeyNewLabel": {
+    "description": "Écran Garmin : champ de la clé, une clé est déjà rangée."
+  },
+  "garminKeyStored": "Clé rangée dans le coffre du téléphone",
+  "@garminKeyStored": {
+    "description": "Écran Garmin : une clé est rangée (jamais affichée)."
+  },
+  "garminVerify": "Vérifier",
+  "@garminVerify": {
+    "description": "Écran Garmin : bouton qui échange la clé contre un jeton."
+  },
+  "garminRemove": "Retirer",
+  "@garminRemove": {
+    "description": "Écran Garmin : bouton qui efface la clé."
+  },
+  "garminRemoveTitle": "Retirer la clé ?",
+  "@garminRemoveTitle": {
+    "description": "Confirmation avant d'effacer la clé."
+  },
+  "garminRemoveBody": "Sillage ne récupérera plus tes sorties Garmin. Celles déjà là restent.",
+  "@garminRemoveBody": {
+    "description": "Confirmation avant d'effacer la clé : explication."
+  },
+  "garminCancel": "Annuler",
+  "@garminCancel": {
+    "description": "Bouton d'annulation."
+  },
+  "garminVerified": "Clé acceptée par Garmin.",
+  "@garminVerified": {
+    "description": "Écran Garmin : la vérification a réussi."
+  },
+  "garminVerifyFailed": "Clé non vérifiée : {reason}",
+  "@garminVerifyFailed": {
+    "description": "Écran Garmin : la vérification a échoué.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "garminExpiry": "Expire le {date}",
+  "@garminExpiry": {
+    "description": "Écran Garmin : date d'expiration de la clé.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "garminExpired": "A expiré le {date}",
+  "@garminExpired": {
+    "description": "Écran Garmin : clé expirée.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "garminExpiryFromApi": "Date donnée par Garmin",
+  "@garminExpiryFromApi": {
+    "description": "Écran Garmin : la date vient du jeton."
+  },
+  "garminExpiryFromUser": "Date indiquée par toi ; touche pour la changer",
+  "@garminExpiryFromUser": {
+    "description": "Écran Garmin : la date a été saisie."
+  },
+  "garminExpiryUnknown": "Date d'expiration : à indiquer",
+  "@garminExpiryUnknown": {
+    "description": "Écran Garmin : date d'expiration inconnue."
+  },
+  "garminExpiryUnknownBody": "Garmin ne la donne pas à Sillage : recopie celle de la page de ta clé pour être prévenu 14 jours avant.",
+  "@garminExpiryUnknownBody": {
+    "description": "Écran Garmin : pourquoi indiquer la date."
+  },
+  "garminHowTo": "Créer ou renouveler la clé",
+  "@garminHowTo": {
+    "description": "Écran Garmin : titre de la marche à suivre."
+  },
+  "garminHowToSteps": "1. Sur connect.garmin.com, ouvre Paramètres > Clé d'API personnelle (connect.garmin.com/app/settings/personalApiToken).\n2. Touche « Créer une clé », accepte les conditions, choisis une durée (30 jours à 1 an).\n3. Copie la clé : Garmin ne l'affiche qu'une fois.\n4. Colle-la ici, puis touche « Vérifier ».",
+  "@garminHowToSteps": {
+    "description": "Écran Garmin : marche à suivre pour créer ou renouveler la clé."
+  },
+  "garminStatusNever": "Pas encore synchronisé",
+  "@garminStatusNever": {
+    "description": "Ligne d'état : jamais de synchro réussie."
+  },
+  "garminStatusRunning": "Synchronisation…",
+  "@garminStatusRunning": {
+    "description": "Ligne d'état : synchro en cours."
+  },
+  "garminStatusSynced": "Dernière synchro : {date} · {added}",
+  "@garminStatusSynced": {
+    "description": "Ligne d'état : dernière synchro réussie.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "added": {
+        "type": "String"
+      }
+    }
+  },
+  "garminStatusAdded": "{count, plural, =0{rien de neuf} =1{1 sortie ajoutée} other{{count} sorties ajoutées}}",
+  "@garminStatusAdded": {
+    "description": "Ligne d'état : sorties ajoutées à la dernière synchro.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "garminStatusError": "Échec le {date} : {reason}",
+  "@garminStatusError": {
+    "description": "Ligne d'état : la dernière tentative a échoué.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "garminStatusWaiting": "Garmin demande d'attendre : nouvel essai après {time}",
+  "@garminStatusWaiting": {
+    "description": "Ligne d'état : limite de débit (Retry-After).",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "garminStatusNoTrack": "{count, plural, =1{1 séance sans tracé ignorée} other{{count} séances sans tracé ignorées}}",
+  "@garminStatusNoTrack": {
+    "description": "Écran Garmin : séances sans tracé (tapis, salle) ignorées à la dernière synchro.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "garminStatusFailed": "{count, plural, =1{1 sortie non importée} other{{count} sorties non importées}}",
+  "@garminStatusFailed": {
+    "description": "Écran Garmin : sorties refusées à la dernière synchro.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "garminSyncNow": "Synchroniser",
+  "@garminSyncNow": {
+    "description": "Écran Garmin : bouton de synchro."
+  },
+  "garminErrorKeyRefused": "clé refusée ou expirée",
+  "@garminErrorKeyRefused": {
+    "description": "Raison d'échec : la clé n'est pas acceptée."
+  },
+  "garminErrorNetwork": "pas de connexion à Internet",
+  "@garminErrorNetwork": {
+    "description": "Raison d'échec : réseau."
+  },
+  "garminErrorRateLimited": "trop de demandes, Garmin demande d'attendre",
+  "@garminErrorRateLimited": {
+    "description": "Raison d'échec : limite de débit."
+  },
+  "garminErrorServer": "Garmin ne répond pas comme prévu",
+  "@garminErrorServer": {
+    "description": "Raison d'échec : erreur du serveur ou réponse inattendue."
+  },
+  "garminAdded": "{count, plural, =1{1 sortie Garmin ajoutée} other{{count} sorties Garmin ajoutées}}",
+  "@garminAdded": {
+    "description": "Message après une synchro qui a ajouté des sorties.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "garminNothingNew": "Aucune nouvelle sortie Garmin",
+  "@garminNothingNew": {
+    "description": "Message après une synchro demandée sans nouveauté."
+  },
+  "garminNoKey": "Aucune clé Garmin : ajoute-la dans Réglages > Garmin.",
+  "@garminNoKey": {
+    "description": "Message : synchro demandée sans clé."
+  },
+  "garminSyncFailed": "Synchro Garmin impossible : {reason}",
+  "@garminSyncFailed": {
+    "description": "Message : la synchro a échoué.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "garminExpiryWarning": "Ta clé Garmin expire le {date} : renouvelle-la dans Réglages > Garmin.",
+  "@garminExpiryWarning": {
+    "description": "Avertissement 14 jours avant l'expiration.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "garminExpiredWarning": "Ta clé Garmin a expiré : renouvelle-la dans Réglages > Garmin.",
+  "@garminExpiredWarning": {
+    "description": "Avertissement : clé expirée."
+  },
+  "garminOpen": "Voir",
+  "@garminOpen": {
+    "description": "Action du message : ouvrir l'écran Garmin."
+  },
+  "garminIssueUnavailable": "Fichier introuvable chez Garmin",
+  "@garminIssueUnavailable": {
+    "description": "Erreur d'import : téléchargement refusé ou absent."
+  },
+  "shareIssueUnsupported": "Pas un fichier GPX, TCX ou FIT : non lu",
+  "@shareIssueUnsupported": {
+    "description": "Erreur d'import : fichier partagé d'un autre type."
+  },
+  "shareTitle": "Fichier reçu",
+  "@shareTitle": {
+    "description": "Titre de l'écran d'import d'un fichier partagé depuis une autre application."
   }
 }

@@ -18,6 +18,16 @@ enum ImportIssueKind {
 
   /// Autre erreur ; [ImportIssue.detail] : message de l'erreur.
   failed,
+
+  /// Fichier d'une sortie Garmin introuvable ou interdit au téléchargement (403, 404, 410).
+  unavailable,
+
+  /// Fichier partagé qui n'est ni un GPX, ni un TCX, ni un FIT (d'après son nom) : pas lu.
+  unsupported,
+
+  /// Fichier lisible sans aucune position GPS (tapis, salle) ; [ImportIssue.detail] : message
+  /// du lecteur. La synchro Garmin compte ces séances à part.
+  noTrack,
 }
 
 /// Une erreur d'import.

@@ -29,7 +29,7 @@ import '../stats.dart';
 ///   `start` devient une pause, que l'arrêt soit manuel ou automatique sur la montre (le chrono
 ///   ne tournait pas) ; les points pendant une pause sont retirés ;
 /// - un fichier sans aucune position (sortie sur tapis) est refusé : en V1, une activité Sillage
-///   a toujours un tracé.
+///   a toujours un tracé (S3c : par une `NoTrackException`).
 ///
 /// [sport], s'il est fourni, prime sur le sport du fichier, pour le nettoyage (plafond de
 /// vitesse) comme pour `Activity.sport` (fichier sans type, sport connu par ailleurs).
@@ -54,13 +54,14 @@ Activity parseFit(Uint8List bytes, {Sport? sport}) => guardImport('FIT', () {
         if (m.number(0) == 0 && ts != null && type != null) timer.add((ts.toInt(), type.toInt()));
     }
   }
-  if (raw.isEmpty) {
-    throw FormatException(
-      records > 0
-          ? 'Ce FIT n\'a aucune position GPS (sortie sur tapis ou en salle ?) : '
-                'Sillage ne garde que les sorties avec un tracé.'
-          : 'Ce FIT ne contient aucun point d\'activité (message record).',
+  if (raw.isEmpty && records > 0) {
+    throw const NoTrackException(
+      'Ce FIT n\'a aucune position GPS (sortie sur tapis ou en salle ?) : '
+      'Sillage ne garde que les sorties avec un tracé.',
     );
+  }
+  if (raw.isEmpty) {
+    throw const FormatException('Ce FIT ne contient aucun point d\'activité (message record).');
   }
   final chosen = sport ?? sessionSport ?? profileSport ?? Sport.walk;
   final pauses = _pauses(timer);

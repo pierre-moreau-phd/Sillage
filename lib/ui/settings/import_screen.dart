@@ -8,6 +8,7 @@ import '../../data/strava_zip.dart';
 import '../../domain/domain.dart';
 import '../l10n/app_text.dart';
 import '../services.dart';
+import '../share/share_inbox.dart';
 import '../sport_text.dart';
 import '../tokens.dart';
 import 'import_report_view.dart';
@@ -16,9 +17,15 @@ enum _Phase { idle, extracting, importing }
 
 /// Import : fichiers GPX, TCX ou FIT (plusieurs à la fois, compressés ou non), ou l'archive de
 /// compte Strava (`.zip`). Avancement pendant l'import, puis le rapport.
+///
+/// Ouvert avec [shared] (fichiers partagés depuis une autre application) : les importe tout de
+/// suite, montre le rapport, puis supprime les copies.
 class ImportScreen extends StatefulWidget {
   /// Crée l'écran.
-  const ImportScreen({super.key});
+  const ImportScreen({super.key, this.shared = const []});
+
+  /// Fichiers reçus d'une autre application, à importer dès l'ouverture.
+  final List<SharedFile> shared;
 
   @override
   State<ImportScreen> createState() => _ImportScreenState();
@@ -29,6 +36,15 @@ class _ImportScreenState extends State<ImportScreen> {
   int _done = 0, _total = 0;
   ImportReport? _report;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.shared.isNotEmpty) {
+      _phase = _Phase.importing;
+      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_importShared()));
+    }
+  }
 
   String _defaultName(Activity a) => proposedName(AppText.of(context), a.sport, a.start);
 
@@ -77,6 +93,49 @@ class _ImportScreenState extends State<ImportScreen> {
     }
   }
 
+  Future<void> _importShared() async {
+    final services = SillageScope.of(context);
+    final t = AppText.of(context);
+    final copies = [for (final s in widget.shared) ?s.file];
+    final refused = [
+      for (final s in widget.shared)
+        if (s.file == null)
+          ImportIssue(
+            s.name,
+            s.error == SharedError.unsupported
+                ? ImportIssueKind.unsupported
+                : ImportIssueKind.unreadable,
+          ),
+    ];
+    _begin(_Phase.importing, copies.length);
+    try {
+      final report = await services.importer.importFiles(
+        copies,
+        defaultName: _defaultName,
+        onProgress: _onProgress,
+      );
+      _end(
+        report: ImportReport(
+          imported: report.imported,
+          skipped: report.skipped,
+          issues: [...report.issues, ...refused],
+        ),
+      );
+    } on Object catch (e) {
+      _end(error: t.importFailed('$e'));
+    } finally {
+      // Les copies de MainActivity, chacune dans son dossier : le dossier vide part aussi.
+      for (final copy in copies) {
+        try {
+          copy.deleteSync();
+          copy.parent.deleteSync();
+        } on FileSystemException {
+          // déjà partie, ou dossier non vide : rien à faire
+        }
+      }
+    }
+  }
+
   Future<void> _importArchive() async {
     final services = SillageScope.of(context);
     final t = AppText.of(context);
@@ -117,7 +176,7 @@ class _ImportScreenState extends State<ImportScreen> {
     final idle = _phase == _Phase.idle;
     final report = _report, error = _error;
     return Scaffold(
-      appBar: AppBar(title: Text(t.importTitle)),
+      appBar: AppBar(title: Text(widget.shared.isEmpty ? t.importTitle : t.shareTitle)),
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: SillageSizes.gap),
         children: [

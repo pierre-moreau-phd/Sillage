@@ -17,6 +17,7 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   flutter_map: ^8.4.0
+  flutter_secure_storage: ^11.2.0
   geolocator: ^14.1.2
   http: ^1.6.0
   intl: ^0.20.2

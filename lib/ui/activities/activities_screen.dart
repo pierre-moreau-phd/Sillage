@@ -1,5 +1,5 @@
 /// Onglet Activités : totaux de la semaine, puis les sorties de la plus récente à la plus
-/// ancienne ; un toucher ouvre le détail.
+/// ancienne ; un toucher ouvre le détail ; tirer vers le bas synchronise Garmin.
 library;
 
 import 'dart:async';
@@ -9,6 +9,8 @@ import 'package:flutter/material.dart';
 import '../../domain/domain.dart';
 import '../l10n/app_text.dart';
 import '../services.dart';
+import '../settings/garmin_text.dart';
+import '../sport_text.dart';
 import '../widgets/empty_state.dart';
 import 'activity_actions.dart';
 import 'activity_detail_screen.dart';
@@ -75,6 +77,16 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
     }
   }
 
+  /// Tirer pour actualiser : synchro Garmin, puis un message (ajoutées, rien de neuf, échec).
+  Future<void> _refresh() async {
+    final t = AppText.of(context);
+    final result = await _services.garmin.sync(
+      defaultName: (a) => proposedName(t, a.sport, a.start),
+    );
+    final text = garminResultText(t, result, asked: true);
+    if (text != null && mounted) showGarminMessage(context, text);
+  }
+
   void _open(ActivitySummary s) {
     unawaited(
       Navigator.of(context).push(
@@ -96,22 +108,27 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
     final state = _state;
     final Widget body;
     if (state == null && _error != null) {
-      body = EmptyState(
-        icon: Icons.error_outline,
-        title: t.tabActivities,
-        body: t.activitiesLoadError('$_error'),
+      body = _Scrollable(
+        EmptyState(
+          icon: Icons.error_outline,
+          title: t.tabActivities,
+          body: t.activitiesLoadError('$_error'),
+        ),
       );
     } else if (state == null) {
       body = const SizedBox.shrink();
     } else if (state.items.isEmpty) {
-      body = EmptyState(
-        icon: Icons.route_outlined,
-        title: t.activitiesEmptyTitle,
-        body: t.activitiesEmptyBody,
+      body = _Scrollable(
+        EmptyState(
+          icon: Icons.route_outlined,
+          title: t.activitiesEmptyTitle,
+          body: t.activitiesEmptyBody,
+        ),
       );
     } else {
       // Construction paresseuse : seules les lignes visibles existent (critère 6).
       body = ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
         itemCount: state.items.length + 1,
         itemBuilder: (context, i) {
           if (i == 0) return WeekHeader(total: state.week, hasElevation: state.weekHasElevation);
@@ -122,9 +139,27 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
     }
     return Scaffold(
       appBar: AppBar(title: Text(t.tabActivities)),
-      body: body,
+      body: RefreshIndicator(onRefresh: _refresh, child: body),
     );
   }
+}
+
+/// Écran vide qu'on peut quand même tirer vers le bas (actualiser).
+class _Scrollable extends StatelessWidget {
+  const _Scrollable(this.child);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: box.maxHeight),
+        child: child,
+      ),
+    ),
+  );
 }
 
 /// Résumés et totaux de la semaine, calculés une fois par lecture (pas à chaque image).
