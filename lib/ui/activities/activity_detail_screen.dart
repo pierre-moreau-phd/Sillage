@@ -52,7 +52,7 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
   final List<StreamSubscription<void>> _subscriptions = [];
   late AppServices _services;
   ActivityDetail? _detail;
-  bool _loaded = false;
+  bool _loaded = false, _unreadable = false;
   int _generation = 0;
 
   @override
@@ -76,12 +76,28 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
 
   Future<void> _load() async {
     final generation = ++_generation;
-    final detail = await loadActivityDetail(_services, widget.activityId);
+    ActivityDetail? detail;
+    var unreadable = false;
+    try {
+      detail = await loadActivityDetail(_services, widget.activityId);
+    } on Object catch (e, s) {
+      // Tracé abîmé ou absent (relecture S4 5.4) : message et Supprimer, pas un écran vide.
+      FlutterError.reportError(FlutterErrorDetails(exception: e, stack: s));
+      unreadable = true;
+    }
     if (!mounted || generation != _generation) return;
     setState(() {
       _detail = detail;
+      _unreadable = unreadable;
       _loaded = true;
     });
+  }
+
+  Future<void> _deleteUnreadable() async {
+    final services = _services;
+    if (!await confirmActivityDelete(context) || !mounted) return;
+    Navigator.of(context).pop();
+    await services.activities.delete(widget.activityId);
   }
 
   void _message(String text) {
@@ -126,6 +142,24 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
     final t = AppText.of(context);
     final d = _detail;
     if (!_loaded) return Scaffold(appBar: AppBar());
+    if (_unreadable) {
+      return Scaffold(
+        appBar: AppBar(
+          actions: [
+            IconButton(
+              tooltip: t.activityDelete,
+              icon: const Icon(Icons.delete_outline),
+              onPressed: () => unawaited(_deleteUnreadable()),
+            ),
+          ],
+        ),
+        body: EmptyState(
+          icon: Icons.report_outlined,
+          title: t.activityUnreadable,
+          body: t.activityUnreadableBody,
+        ),
+      );
+    }
     if (d == null) {
       return Scaffold(
         appBar: AppBar(),

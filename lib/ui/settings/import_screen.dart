@@ -46,7 +46,13 @@ class _ImportScreenState extends State<ImportScreen> {
     }
   }
 
-  String _defaultName(Activity a) => proposedName(AppText.of(context), a.sport, a.start);
+  /// Nom proposé d'une sortie sans nom. Textes pris tout de suite : l'import ou la synchro
+  /// continue si l'écran se ferme (relecture S4 1.5 : `AppText.of` levait sur un contexte
+  /// détruit et arrêtait le lot sans rien dire).
+  String Function(Activity a) _namer() {
+    final t = AppText.of(context);
+    return (a) => proposedName(t, a.sport, a.start);
+  }
 
   void _onProgress(int done, int total) {
     if (!mounted) return;
@@ -82,7 +88,7 @@ class _ImportScreenState extends State<ImportScreen> {
     try {
       final report = await services.importer.importFiles(
         files,
-        defaultName: _defaultName,
+        defaultName: _namer(),
         onProgress: _onProgress,
       );
       _end(report: report);
@@ -100,18 +106,17 @@ class _ImportScreenState extends State<ImportScreen> {
     final refused = [
       for (final s in widget.shared)
         if (s.file == null)
-          ImportIssue(
-            s.name,
-            s.error == SharedError.unsupported
-                ? ImportIssueKind.unsupported
-                : ImportIssueKind.unreadable,
-          ),
+          ImportIssue(s.name, switch (s.error) {
+            SharedError.unsupported => ImportIssueKind.unsupported,
+            SharedError.tooLarge => ImportIssueKind.tooLarge,
+            _ => ImportIssueKind.unreadable,
+          }),
     ];
     _begin(_Phase.importing, copies.length);
     try {
       final report = await services.importer.importFiles(
         copies,
-        defaultName: _defaultName,
+        defaultName: _namer(),
         onProgress: _onProgress,
       );
       _end(
@@ -149,7 +154,7 @@ class _ImportScreenState extends State<ImportScreen> {
       if (mounted) setState(() => _phase = _Phase.importing);
       final report = await services.importer.importStravaArchive(
         root,
-        defaultName: _defaultName,
+        defaultName: _namer(),
         onProgress: _onProgress,
       );
       _end(report: report);

@@ -86,7 +86,7 @@ class ProfileChart extends StatelessWidget {
           endLabel: km,
           style: style,
           line: colors.track,
-          fill: colors.track.withValues(alpha: 0.12),
+          fill: colors.track.withValues(alpha: SillageOpacity.chartFill),
           band: colors.primarySoft,
           grid: colors.line,
         ),
@@ -130,8 +130,10 @@ class _ChartPainter extends CustomPainter {
     final top = _text(topLabel), bottom = _text(bottomLabel);
     final start = _text('0'), end = _text(endLabel);
     const gap = SillageSizes.gap / 2;
+    // Largeur fixe des graduations (au moins) : altitude et allure, l'une sous l'autre,
+    // partagent le même axe des distances (décision S5).
     final plot = Rect.fromLTRB(
-      math.max(top.width, bottom.width) + gap,
+      math.max(SillageSizes.chartLabelWidth, math.max(top.width, bottom.width)) + gap,
       top.height / 2,
       size.width,
       size.height - end.height - gap,

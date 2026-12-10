@@ -175,6 +175,10 @@ class ActivityImporter {
   }
 }
 
+/// Plafond d'un fichier importé (64 Mo) : une sortie GPX de 24 h pèse quelques Mo ; au-delà, le
+/// fichier est refusé avant d'être lu en mémoire (relecture S4 2.1).
+const maxImportBytes = 64 * 1024 * 1024;
+
 /// Résultat d'une tâche d'import : l'activité préparée, ou la raison de l'échec.
 class _TaskResult {
   const _TaskResult.ok(PreparedActivity this.prepared) : kind = null, detail = null;
@@ -201,6 +205,9 @@ Future<_TaskResult> _importTask(
   Uint8List? bytes,
 }) => worker(() {
   try {
+    if (bytes == null && File(path).lengthSync() > maxImportBytes) {
+      return const _TaskResult.error(ImportIssueKind.tooLarge, null);
+    }
     final data = bytes ?? File(path).readAsBytesSync();
     final parsed = parse(fileName, data, sport: sport).copyWith(name: name);
     return _TaskResult.ok(

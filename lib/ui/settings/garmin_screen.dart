@@ -53,7 +53,13 @@ class _GarminScreenState extends State<GarminScreen> with ReloadOnChanges {
     super.dispose();
   }
 
-  String _defaultName(Activity a) => proposedName(AppText.of(context), a.sport, a.start);
+  /// Nom proposé d'une sortie sans nom. Textes pris tout de suite : l'import ou la synchro
+  /// continue si l'écran se ferme (relecture S4 1.5 : `AppText.of` levait sur un contexte
+  /// détruit et arrêtait le lot sans rien dire).
+  String Function(Activity a) _namer() {
+    final t = AppText.of(context);
+    return (a) => proposedName(t, a.sport, a.start);
+  }
 
   Future<void> _verify() async {
     final services = SillageScope.of(context);
@@ -65,7 +71,7 @@ class _GarminScreenState extends State<GarminScreen> with ReloadOnChanges {
       _field.clear();
       _show(t.garminVerified, failed: false);
       // Clé acceptée : premières sorties en arrière-plan.
-      unawaited(services.garmin.sync(defaultName: _defaultName));
+      unawaited(services.garmin.sync(defaultName: _namer()));
     } on GarminException catch (e) {
       _show(t.garminVerifyFailed(garminErrorText(t, e.error)), failed: true);
     } finally {
@@ -114,7 +120,7 @@ class _GarminScreenState extends State<GarminScreen> with ReloadOnChanges {
 
   Future<void> _syncNow() async {
     final t = AppText.of(context);
-    final result = await SillageScope.of(context).garmin.sync(defaultName: _defaultName);
+    final result = await SillageScope.of(context).garmin.sync(defaultName: _namer());
     if (!mounted) return;
     final text = garminResultText(t, result, asked: true);
     if (text != null) showGarminMessage(context, text);

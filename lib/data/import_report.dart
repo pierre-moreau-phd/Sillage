@@ -28,6 +28,9 @@ enum ImportIssueKind {
   /// Fichier lisible sans aucune position GPS (tapis, salle) ; [ImportIssue.detail] : message
   /// du lecteur. La synchro Garmin compte ces séances à part.
   noTrack,
+
+  /// Fichier plus gros que `maxImportBytes` : pas lu (relecture S4 2.1).
+  tooLarge,
 }
 
 /// Une erreur d'import.

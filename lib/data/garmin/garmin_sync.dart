@@ -73,7 +73,17 @@ class GarminSync {
   List<ImportIssue> lastIssues = const [];
 
   /// Une clé est rangée.
-  Future<bool> hasKey() async => (await vault.read()) != null;
+  ///
+  /// Coffre illisible (clé de chiffrement perdue après une restauration du téléphone…) : faux,
+  /// pour que les écrans s'affichent et qu'une nouvelle clé puisse remplacer l'ancienne
+  /// (relecture S4 5.2).
+  Future<bool> hasKey() async {
+    try {
+      return (await vault.read()) != null;
+    } on Object {
+      return false;
+    }
+  }
 
   /// Synchronise si une clé est rangée, si la dernière synchro réussie a plus de 15 min et si
   /// la clé n'a pas été refusée (il faut alors la changer) ; sinon ne fait rien (null).

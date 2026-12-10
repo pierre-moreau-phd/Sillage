@@ -162,6 +162,10 @@ abstract final class SillageSizes {
   /// Épaisseur de la ligne d'une courbe.
   static const double chartLine = 2;
 
+  /// Largeur minimale des graduations d'une courbe (« 12:34 /km », « 32,5 km/h », « 1 234 m ») :
+  /// les courbes empilées s'alignent.
+  static const double chartLabelWidth = 56;
+
   /// Hauteur d'une barre du tableau des kilomètres.
   static const double splitBar = 8;
 
@@ -227,6 +231,9 @@ abstract final class SillageSizes {
 
 /// Opacités appliquées aux couleurs du thème dans les graphiques (S3b).
 abstract final class SillageOpacity {
+  /// Remplissage sous une courbe de profil.
+  static const double chartFill = 0.12;
+
   /// Barres des semaines non choisies (couleur principale).
   static const double bar = 0.35;
 

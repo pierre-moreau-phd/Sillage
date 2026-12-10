@@ -341,6 +341,14 @@
       }
     }
   },
+  "activityUnreadable": "Tracé illisible",
+  "@activityUnreadable": {
+    "description": "Détail d'une activité dont le fichier de tracé est abîmé ou absent."
+  },
+  "activityUnreadableBody": "Le fichier du tracé est abîmé ou manquant. Tu peux supprimer cette sortie, ou la retrouver en restaurant une sauvegarde.",
+  "@activityUnreadableBody": {
+    "description": "Explication sous « Tracé illisible »."
+  },
   "activityGone": "Cette activité n'existe plus.",
   "@activityGone": {
     "description": "Détail d'une activité supprimée entre-temps."
@@ -467,6 +475,14 @@
   "activityElevationChart": "Altitude (GPS)",
   "@activityElevationChart": {
     "description": "Titre du profil d'altitude."
+  },
+  "activityNoCharts": "Trop peu de points pour tracer une courbe.",
+  "@activityNoCharts": {
+    "description": "Courbes d'une sortie de moins de 2 points (relecture S4 4.6)."
+  },
+  "activityChartSmoothing": "moyenne sur ~30 s",
+  "@activityChartSmoothing": {
+    "description": "Méthode de lissage annoncée au-dessus de la courbe d'allure ou de vitesse (décision S5)."
   },
   "activityNoElevation": "Pas d'altitude dans ce tracé.",
   "@activityNoElevation": {
@@ -1222,6 +1238,10 @@
   "garminIssueUnavailable": "Fichier introuvable chez Garmin",
   "@garminIssueUnavailable": {
     "description": "Erreur d'import : téléchargement refusé ou absent."
+  },
+  "importIssueTooLarge": "Fichier de plus de 64 Mo : non lu",
+  "@importIssueTooLarge": {
+    "description": "Erreur d'import : fichier trop gros pour être une sortie (relecture S4 2.1)."
   },
   "shareIssueUnsupported": "Pas un fichier GPX, TCX ou FIT : non lu",
   "@shareIssueUnsupported": {

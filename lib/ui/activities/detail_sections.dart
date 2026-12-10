@@ -159,10 +159,12 @@ List<Widget> effortLines(AppText t, List<EffortLine> efforts, ValueChanged<Strin
     ),
 ];
 
-/// Profil d'altitude puis courbe d'allure (ou de vitesse au vélo).
+/// Profil d'altitude puis courbe d'allure (ou de vitesse au vélo), sur le même axe des
+/// distances (graduations de même largeur : les deux courbes s'alignent).
 ///
-/// Allure = 1000 / vitesse lissée (`speedProfile`) ; sous le seuil de pause automatique du sport,
-/// la courbe s'interrompt (à l'arrêt, l'allure n'a pas de sens).
+/// Allure = 1000 / vitesse moyenne sur environ 30 s ([smoothByDistance], annoncé au-dessus de
+/// la courbe) ; sous le seuil de pause automatique du sport, la courbe s'interrompt (à l'arrêt,
+/// l'allure n'a pas de sens).
 class ChartsBlock extends StatelessWidget {
   /// Crée le bloc.
   const ChartsBlock({super.key, required this.stats, required this.sport});
@@ -179,6 +181,9 @@ class ChartsBlock extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final caption = text.labelMedium?.copyWith(color: SillageColors.of(context).muted);
     final speed = showsSpeed(sport);
+    // Moins de 2 points : aucune courbe possible (relecture S4 4.6).
+    if (stats.speedProfile.length < 2) return Text(t.activityNoCharts, style: text.bodyMedium);
+    final pause = sport.autoPauseSpeed;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -195,12 +200,16 @@ class ChartsBlock extends StatelessWidget {
             minSpan: 10,
           ),
         const SizedBox(height: SillageSizes.gapLarge),
-        Text(speedOrPaceLabel(t, sport), style: caption),
+        Text('${speedOrPaceLabel(t, sport)} · ${t.activityChartSmoothing}', style: caption),
         const SizedBox(height: SillageSizes.gap),
         ProfileChart(
           points: [
-            for (final (d, v) in stats.speedProfile)
-              (d, v < sport.autoPauseSpeed ? null : (speed ? v : 1000 / v)),
+            for (final (d, v) in smoothByDistance(
+              stats.speedProfile,
+              chartSmoothingSeconds * stats.avgSpeed,
+              pause,
+            ))
+              (d, v == null ? null : (speed ? v : 1000 / v)),
           ],
           formatY: speed ? formatKmh : formatPace,
           unit: speedOrPaceUnit(t, sport),
@@ -212,6 +221,40 @@ class ChartsBlock extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Durée visée de la moyenne glissante de la courbe d'allure ou de vitesse (décision S5).
+const chartSmoothingSeconds = 30;
+
+/// Moyenne glissante de [profile] (distance en m, vitesse en m/s) sur [window] mètres centrés :
+/// une allure lisible plutôt que des pics de bruit GPS. Une vitesse sous [minSpeed] (arrêt)
+/// reste un trou (null) et n'entre dans aucune moyenne. [window] ≤ 0 : pas de lissage.
+List<(double, double?)> smoothByDistance(
+  List<(double, double)> profile,
+  double window,
+  double minSpeed,
+) {
+  final out = <(double, double?)>[];
+  var from = 0, to = 0;
+  for (final (d, v) in profile) {
+    if (v < minSpeed) {
+      out.add((d, null));
+      continue;
+    }
+    while (profile[from].$1 < d - window / 2) {
+      from++;
+    }
+    while (to + 1 < profile.length && profile[to + 1].$1 <= d + window / 2) {
+      to++;
+    }
+    var sum = 0.0, n = 0;
+    for (var j = from; j <= to; j++) {
+      final w = profile[j].$2;
+      if (w >= minSpeed) (sum, n) = (sum + w, n + 1);
+    }
+    out.add((d, sum / n));
+  }
+  return out;
 }
 
 /// Chiffres secondaires : temps total, vitesse ou allure max, D−, cardio, origine.

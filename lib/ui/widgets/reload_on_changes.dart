@@ -22,9 +22,18 @@ mixin ReloadOnChanges<T extends StatefulWidget> on State<T> {
     if (_started) return;
     _started = true;
     for (final stream in changesOf(SillageScope.of(context))) {
-      _subscriptions.add(stream.listen((_) => unawaited(reload())));
+      _subscriptions.add(stream.listen((_) => unawaited(_reload())));
     }
-    unawaited(reload());
+    unawaited(_reload());
+  }
+
+  /// Une erreur de relecture est signalée au lieu de se perdre dans un futur non attendu.
+  Future<void> _reload() async {
+    try {
+      await reload();
+    } on Object catch (e, s) {
+      FlutterError.reportError(FlutterErrorDetails(exception: e, stack: s));
+    }
   }
 
   @override
