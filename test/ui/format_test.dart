@@ -30,4 +30,15 @@ void main() {
     expect(name(Sport.run, 23), 'Course de nuit');
     expect(name(Sport.run, 4), 'Course de nuit');
   });
+
+  test('nombres groupés par milliers dans les textes (essai S4, m12)', () {
+    final t = lookupAppText(const Locale('fr'));
+    final text = t.backupRestored(1000).replaceAll(RegExp(r'[\s\u202f\u00a0]'), ' ');
+    expect(text, 'Sauvegarde restaurée : 1 000 activités.');
+  });
+
+  test('formatKmh : vitesse inconnue en tiret (relecture S4 4.1)', () {
+    expect(formatKmh(null), unknownValue);
+    expect(formatKmh(double.nan), unknownValue);
+  });
 }

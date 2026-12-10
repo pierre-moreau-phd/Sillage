@@ -106,6 +106,7 @@ class WeekTotal {
     required this.moving,
     required this.elevationGain,
     required this.count,
+    this.elevationPartial = false,
   });
 
   /// Lundi 00:00, en heure locale.
@@ -117,8 +118,13 @@ class WeekTotal {
   /// Temps de déplacement total, en secondes.
   final double moving;
 
-  /// Dénivelé positif total en mètres (les activités sans altitude comptent pour 0).
-  final double elevationGain;
+  /// Dénivelé positif total en mètres des activités qui ont une altitude ; null si aucune n'en a
+  /// (inconnu, pas 0 : relecture S4 4.3).
+  final double? elevationGain;
+
+  /// Vrai si certaines activités de la semaine, pas toutes, ont une altitude : la somme est
+  /// partielle.
+  final bool elevationPartial;
 
   /// Nombre d'activités.
   final int count;
@@ -130,6 +136,7 @@ class WeekTotal {
       other.distance == distance &&
       other.moving == moving &&
       other.elevationGain == elevationGain &&
+      other.elevationPartial == elevationPartial &&
       other.count == count;
 
   @override
@@ -152,13 +159,19 @@ List<WeekTotal> weeklyTotals(
   ];
   final index = {for (var i = 0; i < weeks; i++) starts[i]: i};
   final distance = List<double>.filled(weeks, 0), moving = List<double>.filled(weeks, 0);
-  final gain = List<double>.filled(weeks, 0), count = List<int>.filled(weeks, 0);
+  final gain = List<double?>.filled(weeks, null), count = List<int>.filled(weeks, 0);
+  final withoutGain = List<int>.filled(weeks, 0);
   for (final s in all) {
     final i = index[_mondayOf(s.start)];
     if (i == null) continue;
     distance[i] += s.distance;
     moving[i] += s.moving;
-    gain[i] += s.elevationGain ?? 0;
+    final g = s.elevationGain;
+    if (g == null) {
+      withoutGain[i]++;
+    } else {
+      gain[i] = (gain[i] ?? 0) + g;
+    }
     count[i]++;
   }
   return [
@@ -169,6 +182,7 @@ List<WeekTotal> weeklyTotals(
         moving: moving[i],
         elevationGain: gain[i],
         count: count[i],
+        elevationPartial: gain[i] != null && withoutGain[i] > 0,
       ),
   ];
 }

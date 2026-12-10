@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:archive/archive_io.dart';
@@ -105,7 +106,9 @@ void main() {
     await tester.tap(find.text('Archive de compte Strava (.zip)'));
     await pumpUntil(tester, find.text('3 sorties importées'));
     expect(find.text('1 doublon ignoré : déjà dans Sillage'), findsOneWidget);
-    expect(find.textContaining('non importé'), findsNothing);
+    // Essai S4, m7 : la 5e ligne (saisie à la main) est citée avec sa raison.
+    expect(find.textContaining('1 fichier non importé'), findsOneWidget);
+    expect(find.text('Saisie à la main, sans fichier : rien à importer'), findsOneWidget);
     final all = await h.services.activities.list();
     expect(
       {for (final a in all) a.name: a.sport},
@@ -202,9 +205,37 @@ void main() {
       expect(await h.services.activities.count(), 3);
     });
 
+    testWidgets('double appui : un seul sélecteur de fichiers (relecture S4 5.10)', (tester) async {
+      final open = Completer<void>();
+      h.files.pickerOpen = open.future;
+      await show(tester, const BackupScreen());
+      await tester.tap(find.text('Restaurer une sauvegarde'));
+      await tester.pump();
+      await tester.tap(find.text('Restaurer une sauvegarde'), warnIfMissed: false);
+      await tester.pump();
+      expect(h.files.pickerOpens, 1);
+      open.complete();
+      await tester.pumpAndSettle();
+      h.files.pickerOpen = null;
+
+      final again = Completer<void>();
+      h.files.pickerOpen = again.future;
+      await show(tester, const ImportScreen());
+      await tester.tap(find.text('Fichiers GPX, TCX ou FIT'));
+      await tester.pump();
+      await tester.tap(find.text('Fichiers GPX, TCX ou FIT'));
+      await tester.pump();
+      expect(h.files.pickerOpens, 2);
+      again.complete();
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('« Tout remplacer » restaure la sauvegarde', (tester) async {
       await prepare(tester);
       h.files.pick = saved;
+      final settingsChanges = <void>[];
+      final sub = h.services.settings.changes.listen(settingsChanges.add);
+      addTearDown(sub.cancel);
       await show(tester, const BackupScreen());
       await tester.tap(find.text('Restaurer une sauvegarde'));
       await pumpUntil(tester, find.text('Tout remplacer ?'));
@@ -212,6 +243,8 @@ void main() {
       await pumpUntil(tester, find.text('Sauvegarde restaurée : 2 activités.'));
       final names = (await h.services.activities.list()).map((a) => a.name).toSet();
       expect(names, {'A', 'B'});
+      // Essai S4, m9 : l'onglet Enregistrer relit le sport de la sauvegarde.
+      expect(settingsChanges, isNotEmpty);
     });
 
     testWidgets('un fichier qui n’est pas une sauvegarde est refusé', (tester) async {

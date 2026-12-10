@@ -126,7 +126,7 @@ class _HeatScreenState extends State<HeatScreen> {
       mapController: _map,
       options: MapOptions(
         initialCameraFit: focus == null ? null : _fit(focus),
-        minZoom: 2,
+        minZoom: SillageSizes.heatMinZoom,
         maxZoom: heatMaxZoom,
         backgroundColor: colors.line,
         interactionOptions: const InteractionOptions(

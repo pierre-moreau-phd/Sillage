@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sillage/domain/domain.dart';
+import 'package:sillage/ui/activities/activity_text.dart';
 import 'package:sillage/ui/format.dart';
 import 'package:sillage/ui/heat/heat_layer.dart';
 import 'package:sillage/ui/heat/heat_screen.dart';
@@ -92,15 +93,17 @@ void main() {
     expect(find.text('1 mile'), findsOneWidget);
     expect(find.textContaining('Course test'), findsNWidgets(3));
     expect(find.text('Vélo'), findsNothing);
+    expect(find.text('Temps écoulé, arrêts compris.'), findsOneWidget); // essai S4, m1
   });
 
   test('Records : libellés des distances', () {
     final t = lookupAppText(const Locale('fr'));
-    expect(recordDistanceLabel(t, 400), '400 m');
-    expect(recordDistanceLabel(t, 5000), '5 km');
-    expect(recordDistanceLabel(t, 1609), '1 mile');
-    expect(recordDistanceLabel(t, 21097), 'Semi-marathon');
-    expect(recordDistanceLabel(t, 42195), 'Marathon');
+    // Une seule fonction pour le détail et l'écran Records (relecture S4 6.3).
+    expect(recordTargetLabel(t, 400), '400 m');
+    expect(recordTargetLabel(t, 5000), '5 km');
+    expect(recordTargetLabel(t, 1609), '1 mile');
+    expect(recordTargetLabel(t, 21097), 'Semi-marathon');
+    expect(recordTargetLabel(t, 42195), 'Marathon');
   });
 
   testWidgets('Carte de chaleur : vide, puis cases et légende ; filtre par sport', (tester) async {

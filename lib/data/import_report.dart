@@ -31,6 +31,10 @@ enum ImportIssueKind {
 
   /// Fichier plus gros que `maxImportBytes` : pas lu (relecture S4 2.1).
   tooLarge,
+
+  /// Ligne de `activities.csv` sans fichier (activité saisie à la main) : rien à importer,
+  /// [ImportIssue.file] = nom de l'activité (essai S4, m7).
+  noFile,
 }
 
 /// Une erreur d'import.

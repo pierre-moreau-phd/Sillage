@@ -47,7 +47,11 @@ Activity parseGpx(String xml, {Sport? sport}) => guardImport('GPX', () {
     format: 'GPX',
     source: ActivitySource.gpx,
     sport: chosen,
-    name: first?.child('name')?.text ?? '',
+    // Nom du tracé, à défaut celui des métadonnées (relecture S4 3.9).
+    name: [
+      first?.child('name')?.text,
+      root.child('metadata')?.child('name')?.text,
+    ].firstWhere((n) => n != null && n.isNotEmpty, orElse: () => '')!,
     raw: raw,
   );
 });

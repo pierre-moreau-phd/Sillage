@@ -62,6 +62,23 @@ class _ImportScreenState extends State<ImportScreen> {
     });
   }
 
+  bool _picking = false;
+
+  /// Un seul sélecteur de fichiers à la fois (relecture S4 5.10) ; son erreur devient un
+  /// message. Rend null si un sélecteur est déjà ouvert ou en cas d'erreur.
+  Future<T?> _pick<T>(AppText t, Future<T> Function() open) async {
+    if (_picking) return null;
+    _picking = true;
+    try {
+      return await open();
+    } on Object catch (e) {
+      _end(error: t.importFailed('$e'));
+      return null;
+    } finally {
+      _picking = false;
+    }
+  }
+
   void _begin(_Phase phase, int total) => setState(() {
     _phase = phase;
     _done = 0;
@@ -82,8 +99,8 @@ class _ImportScreenState extends State<ImportScreen> {
   Future<void> _importFiles() async {
     final services = SillageScope.of(context);
     final t = AppText.of(context);
-    final files = await services.files.pickFiles();
-    if (files.isEmpty || !mounted) return;
+    final files = await _pick(t, services.files.pickFiles);
+    if (files == null || files.isEmpty || !mounted) return;
     _begin(_Phase.importing, files.length);
     try {
       final report = await services.importer.importFiles(
@@ -144,7 +161,7 @@ class _ImportScreenState extends State<ImportScreen> {
   Future<void> _importArchive() async {
     final services = SillageScope.of(context);
     final t = AppText.of(context);
-    final zip = await services.files.pickFile();
+    final zip = await _pick(t, services.files.pickFile);
     if (zip == null || !mounted) return;
     _begin(_Phase.extracting, 0);
     Directory? work;

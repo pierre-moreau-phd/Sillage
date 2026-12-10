@@ -160,7 +160,10 @@ class _SegmentCreateScreenState extends State<SegmentCreateScreen> {
                 child: _busy
                     ? SizedBox.square(
                         dimension: SillageSizes.chipIcon,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: colors.onPrimary),
+                        child: CircularProgressIndicator(
+                          strokeWidth: SillageSizes.buttonProgress,
+                          color: colors.onPrimary,
+                        ),
                       )
                     : Text(t.segmentCreateButton),
               ),

@@ -7,6 +7,8 @@
 /// Interne au domaine : non exporté par `domain.dart`.
 library;
 
+final _padding = RegExp('[\ufeff\u0000]');
+
 /// Un élément XML.
 class XmlNode {
   /// Crée un élément de nom local [name].
@@ -82,7 +84,8 @@ class _XmlParser {
       if (end > pos) {
         final raw = s.substring(pos, end);
         if (stack.isEmpty) {
-          if (raw.replaceAll('﻿', '').trim().isNotEmpty) _fail('texte hors de la racine');
+          // BOM et octets NUL de fin de fichier tolérés hors de la racine (relecture S4 3.9).
+          if (raw.replaceAll(_padding, '').trim().isNotEmpty) _fail('texte hors de la racine');
         } else {
           stack.last._text.write(_decode(raw));
         }

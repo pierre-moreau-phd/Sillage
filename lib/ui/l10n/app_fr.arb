@@ -81,7 +81,8 @@
     "description": "État du GPS : position reçue, précision horizontale.",
     "placeholders": {
       "meters": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -90,7 +91,8 @@
     "description": "État du GPS : précision trop faible (points ignorés au-delà de 25 m).",
     "placeholders": {
       "meters": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -155,6 +157,10 @@
     "description": "Libellé de la vitesse (vélo)."
   },
   "figureElevation": "D+ (GPS)",
+  "figureElevationPartial": "D+ (GPS, partiel)",
+  "@figureElevationPartial": {
+    "description": "Total de la semaine : certaines sorties n'ont pas d'altitude (relecture S4 4.3)."
+  },
   "@figureElevation": {
     "description": "Libellé du dénivelé positif, mesuré par le GPS."
   },
@@ -316,7 +322,8 @@
     "description": "Totaux de la semaine : nombre de sorties.",
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -411,7 +418,7 @@
       }
     }
   },
-  "activityRecordsTitle": "Records battus",
+  "activityRecordsTitle": "Records battus · temps écoulé",
   "@activityRecordsTitle": {
     "description": "Bloc du détail : distances où la sortie bat les sorties précédentes du même sport."
   },
@@ -449,10 +456,12 @@
     "description": "Rang d'un passage parmi tous les passages du segment (du plus rapide au plus lent).",
     "placeholders": {
       "rank": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       },
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -520,7 +529,7 @@
   "@activityHrUnit": {
     "description": "Unité : battements par minute."
   },
-  "activitySource": "{source, select, record{Enregistrée avec Sillage} gpx{Importée d'un fichier GPX} tcx{Importée d'un fichier TCX} fit{Importée d'un fichier FIT} other{Importée}}",
+  "activitySource": "{source, select, record{Enregistrée avec Sillage} gpx{Importée d'un fichier GPX} tcx{Importée d'un fichier TCX} fit{Importée d'un fichier FIT} garmin{Sortie de la montre Garmin} other{Importée}}",
   "@activitySource": {
     "description": "Origine de l'activité.",
     "placeholders": {
@@ -565,7 +574,8 @@
         "type": "String"
       },
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -608,7 +618,8 @@
         "type": "String"
       },
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -627,6 +638,10 @@
     "description": "Progrès vide : bouton vers l'import."
   },
   "recordsTitle": "Records",
+  "recordsElapsed": "Temps écoulé, arrêts compris.",
+  "@recordsElapsed": {
+    "description": "Records : les temps sont du temps écoulé (essai S4, m1)."
+  },
   "@recordsTitle": {
     "description": "Titre de l'écran des records personnels et de son entrée."
   },
@@ -651,18 +666,6 @@
       }
     }
   },
-  "recordsMile": "1 mile",
-  "@recordsMile": {
-    "description": "Distance de record : 1 609 m."
-  },
-  "recordsHalfMarathon": "Semi-marathon",
-  "@recordsHalfMarathon": {
-    "description": "Distance de record : 21 097 m."
-  },
-  "recordsMarathon": "Marathon",
-  "@recordsMarathon": {
-    "description": "Distance de record : 42 195 m."
-  },
   "segmentsTitle": "Segments",
   "@segmentsTitle": {
     "description": "Titre de la liste des segments et de son entrée."
@@ -683,7 +686,8 @@
         "type": "String"
       },
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -698,7 +702,8 @@
         "type": "String"
       },
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -739,7 +744,8 @@
     "description": "Confirmation de suppression d'un segment.",
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -760,7 +766,8 @@
     "description": "Légende de la carte de chaleur quand aucune case n'a plus d'une sortie.",
     "placeholders": {
       "meters": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -769,7 +776,8 @@
     "description": "Légende : ce que compte une case (côté calculé à la latitude du centre).",
     "placeholders": {
       "meters": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -802,10 +810,12 @@
     "description": "Import : avancement.",
     "placeholders": {
       "done": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       },
       "total": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -814,7 +824,8 @@
     "description": "Rapport d'import : sorties ajoutées.",
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -823,7 +834,8 @@
     "description": "Rapport d'import : doublons (même sport, départ à une minute près).",
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -832,7 +844,8 @@
     "description": "Rapport d'import : titre de la liste des erreurs.",
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -843,6 +856,14 @@
   "importIssueUnreadable": "Fichier illisible",
   "@importIssueUnreadable": {
     "description": "Erreur d'import : lecture impossible."
+  },
+  "importIssueNoFile": "Saisie à la main, sans fichier : rien à importer",
+  "@importIssueNoFile": {
+    "description": "Rapport d'archive Strava : ligne sans fichier (activité saisie à la main)."
+  },
+  "importIssueNoTrack": "Refusé : aucune position GPS (sortie sur tapis ou en salle ?). Sillage ne garde que les sorties avec un tracé.",
+  "@importIssueNoTrack": {
+    "description": "Erreur d'import : fichier lisible sans aucune position GPS."
   },
   "importIssueInvalid": "Refusé : {detail}",
   "@importIssueInvalid": {
@@ -917,7 +938,8 @@
     "description": "Sauvegarde : fichier écrit à l'endroit choisi.",
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -938,7 +960,8 @@
     "description": "Sauvegarde : fichier écrit.",
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -955,7 +978,8 @@
         "format": "yMMMd"
       },
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -968,7 +992,8 @@
     "description": "Restauration réussie.",
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -1066,6 +1091,10 @@
   "@garminVerified": {
     "description": "Écran Garmin : la vérification a réussi."
   },
+  "garminKeyMissing": "Colle d'abord ta clé dans le champ.",
+  "@garminKeyMissing": {
+    "description": "Garmin : Vérifier touché sans clé collée ni rangée."
+  },
   "garminVerifyFailed": "Clé non vérifiée : {reason}",
   "@garminVerifyFailed": {
     "description": "Écran Garmin : la vérification a échoué.",
@@ -1142,7 +1171,8 @@
     "description": "Ligne d'état : sorties ajoutées à la dernière synchro.",
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -1172,7 +1202,8 @@
     "description": "Écran Garmin : séances sans tracé (tapis, salle) ignorées à la dernière synchro.",
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -1181,7 +1212,8 @@
     "description": "Écran Garmin : sorties refusées à la dernière synchro.",
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -1201,6 +1233,10 @@
   "@garminErrorRateLimited": {
     "description": "Raison d'échec : limite de débit."
   },
+  "garminErrorLocal": "erreur d'enregistrement dans Sillage",
+  "@garminErrorLocal": {
+    "description": "Raison d'échec : erreur de Sillage (base, disque, coffre) pendant la synchro."
+  },
   "garminErrorServer": "Garmin ne répond pas comme prévu",
   "@garminErrorServer": {
     "description": "Raison d'échec : erreur du serveur ou réponse inattendue."
@@ -1210,7 +1246,8 @@
     "description": "Message après une synchro qui a ajouté des sorties.",
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },

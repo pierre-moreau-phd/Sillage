@@ -131,7 +131,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         itemCount: state.items.length + 1,
         itemBuilder: (context, i) {
-          if (i == 0) return WeekHeader(total: state.week, hasElevation: state.weekHasElevation);
+          if (i == 0) return WeekHeader(total: state.week);
           final s = state.items[i - 1];
           return ActivityTile(key: ValueKey(s.id), summary: s, onTap: () => _open(s));
         },
@@ -164,19 +164,12 @@ class _Scrollable extends StatelessWidget {
 
 /// Résumés et totaux de la semaine, calculés une fois par lecture (pas à chaque image).
 class _ListState {
-  const _ListState(this.items, this.week, this.weekHasElevation);
+  const _ListState(this.items, this.week);
 
   factory _ListState.of(List<ActivitySummary> items, DateTime now) {
-    final week = weeklyTotals(items, weeks: 1, now: now).single;
-    final end = DateTime(week.weekStart.year, week.weekStart.month, week.weekStart.day + 7);
-    final hasElevation = items.any((s) {
-      final local = s.start.toLocal();
-      return s.elevationGain != null && !local.isBefore(week.weekStart) && local.isBefore(end);
-    });
-    return _ListState(items, week, hasElevation);
+    return _ListState(items, weeklyTotals(items, weeks: 1, now: now).single);
   }
 
   final List<ActivitySummary> items;
   final WeekTotal week;
-  final bool weekHasElevation;
 }

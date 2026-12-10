@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Sauvegarde et transfert Android (Android 12+) : même règle que backup_rules.xml, le coffre
-     chiffré (préférences partagées) n'est ni sauvegardé ni transféré. -->
+     chiffré (préférences partagées) et le journal d'une sortie en cours ne sont ni sauvegardés
+     ni transférés. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="." />
+        <exclude domain="root" path="app_flutter/recording.journal" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="." />
+        <exclude domain="root" path="app_flutter/recording.journal" />
     </device-transfer>
 </data-extraction-rules>

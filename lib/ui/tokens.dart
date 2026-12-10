@@ -227,6 +227,18 @@ abstract final class SillageSizes {
 
   /// Marge autour des tracés quand la carte les cadre.
   static const double mapFitPadding = 32;
+
+  /// Trait des repères d'un graphique (relecture S4 6.2).
+  static const double chartGrid = 1;
+
+  /// Trait d'un petit rond de chargement dans un bouton.
+  static const double buttonProgress = 2;
+
+  /// Zoom maximal de la carte d'un segment.
+  static const double segmentMapMaxZoom = 17;
+
+  /// Zoom minimal de la carte de chaleur.
+  static const double heatMinZoom = 2;
 }
 
 /// Opacités appliquées aux couleurs du thème dans les graphiques (S3b).

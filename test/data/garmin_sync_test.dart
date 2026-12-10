@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -70,6 +71,7 @@ void main() {
     expect(saved.name, 'Tour du lac');
     expect(saved.sport, Sport.run);
     final full = (await activities.load(saved.id))!;
+    expect(full.source, ActivitySource.garmin); // essai S4, m11 : pas « importée d'un FIT »
     expect(full.points.length, greaterThan(900));
     expect(full.points.where((p) => p.hr != null), isNotEmpty);
     final s = await status.read();
@@ -255,6 +257,39 @@ void main() {
     expect(await sync.syncIfDue(defaultName: _name), isNotNull);
   });
 
+  test(
+    'clé retirée pendant la synchro : arrêt avant la sortie suivante (relecture S4 5.7)',
+    () async {
+      addRun(1, now.subtract(const Duration(hours: 5)));
+      addRun(2, now.subtract(const Duration(hours: 3)));
+      server.script.add((
+        '/download-service/files/activity/1',
+        () {
+          unawaited(sync.removeKey()); // pendant le premier téléchargement
+          return http.Response.bytes(server.files[1]!, 200);
+        },
+      ));
+      final result = await run();
+      expect(result.outcome, GarminSyncOutcome.noKey);
+      expect(server.on('/download-service/files/activity/2'), isEmpty);
+      expect((await status.read()).lastSync, isNull); // pas de « synchro réussie »
+    },
+  );
+
+  test('erreur de Sillage (coffre illisible) : échec rangé, pas d\'exception (5.6)', () async {
+    final broken = GarminSync(
+      api: GarminApi(client: server.client, now: () => now),
+      vault: _BrokenVault(),
+      status: status,
+      importer: ActivityImporter(activities, worker: runInline),
+      now: () => now,
+    );
+    final result = await broken.sync(defaultName: _name);
+    expect(result.outcome, GarminSyncOutcome.failed);
+    expect(result.error, GarminError.local);
+    expect((await status.read()).error, GarminError.local);
+  });
+
   test('deux demandes simultanées : une seule synchro', () async {
     addRun(1, now.subtract(const Duration(hours: 5)));
     final both = await Future.wait([run(), run()]);
@@ -268,4 +303,16 @@ class _Offline extends http.BaseClient {
   @override
   Future<http.StreamedResponse> send(http.BaseRequest request) =>
       Future.error(const SocketException('Failed host lookup'));
+}
+
+/// Coffre en erreur (Keystore abîmé).
+class _BrokenVault implements KeyVault {
+  @override
+  Future<String?> read() => Future.error(StateError('coffre illisible'));
+
+  @override
+  Future<void> write(String key) => Future.error(StateError('coffre illisible'));
+
+  @override
+  Future<void> delete() async {}
 }

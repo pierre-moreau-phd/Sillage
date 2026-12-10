@@ -20,6 +20,7 @@ import 'package:sqflite/sqflite.dart' show DatabaseFactory;
 import 'migrations.dart';
 import 'restore_swap.dart';
 import 'store.dart';
+import 'zip_entry.dart';
 
 /// Version du format `.sillage` écrite par [BackupService.export].
 const int backupFormatVersion = 1;
@@ -173,6 +174,10 @@ Future<BackupInfo> _restoreFiles(
 
 final _trackEntry = RegExp(r'^tracks/[0-9a-f]{16}\.trk$');
 
+/// Plafond d'une entrée de sauvegarde (base ou tracé) : bien au-delà d'une vraie base, il
+/// arrête un zip piégé avant qu'il ne remplisse le disque (relecture S4 2.3).
+const maxBackupEntryBytes = 1024 * 1024 * 1024;
+
 /// Écrit le zip dans un autre isolat (fermeture de premier niveau, données transmissibles).
 Future<void> _zipTask(
   String target,
@@ -238,7 +243,9 @@ Future<BackupInfo> _extractTask(String path, String dir) => Isolate.run(() {
     for (final entry in archive) {
       if (!entry.isFile) continue;
       if (entry.name == 'sillage.db' || _trackEntry.hasMatch(entry.name)) {
-        File('$dir/${entry.name}').writeAsBytesSync(entry.readBytes()!, flush: true);
+        if (!writeZipEntry(entry, '$dir/${entry.name}', maxBackupEntryBytes)) {
+          throw const FormatException('Une entrée de la sauvegarde est anormalement grosse.');
+        }
       }
     }
     return info;

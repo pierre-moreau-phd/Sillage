@@ -81,6 +81,16 @@ void main() {
       expect(unknown.points, hasLength(121));
     });
 
+    test('nom des métadonnées en secours, octets NUL de fin tolérés (relecture S4 3.9)', () {
+      final ride = _fastRideWithoutType();
+      final noTrkName = ride
+          .replaceFirst('<trk><name>Vélo</name>', '<trk>')
+          .replaceFirst(_gpxHead, '$_gpxHead<metadata><name>Matinale</name></metadata>');
+      expect(parseGpx(noTrkName).name, 'Matinale');
+      expect(parseGpx(ride).name, 'Vélo');
+      expect(parseGpx('$ride\u0000\u0000\u0000').points, isNotEmpty);
+    });
+
     test('erreurs claires', () {
       expect(() => parseGpx('<html></html>'), throwsA(_formatContaining('pas un GPX')));
       expect(() => parseGpx('$_gpxHead<trk></trk></gpx>'), throwsA(_formatContaining('horodaté')));

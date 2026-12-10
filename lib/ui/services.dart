@@ -47,6 +47,8 @@ class AppServices {
          onRestored: () {
            activities.notifyChanged();
            segments.notifyChanged();
+           // Sport proposé, pause automatique : ceux de la sauvegarde (essai S4, m9).
+           settings.notifyChanged();
          },
        ) {
     garmin = GarminSync(

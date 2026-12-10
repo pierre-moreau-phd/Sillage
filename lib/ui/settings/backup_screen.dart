@@ -78,13 +78,15 @@ class _BackupScreenState extends State<BackupScreen> {
   Future<void> _restore() async {
     final services = SillageScope.of(context);
     final t = AppText.of(context);
-    final file = await services.files.pickFile();
-    if (file == null || !mounted) return;
+    // Occupé avant d'ouvrir le sélecteur, dans le try : pas de second sélecteur sur un double
+    // appui (relecture S4 5.10).
     setState(() {
       _busy = true;
       _message = null;
     });
     try {
+      final file = await services.files.pickFile();
+      if (file == null || !mounted) return;
       final BackupInfo info;
       try {
         info = await services.backup.inspect(file);

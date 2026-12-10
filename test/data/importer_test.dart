@@ -117,8 +117,11 @@ void main() {
     final report = await importer.importStravaArchive(work, defaultName: _name);
     expect(report.imported, ['activities/111.gpx']);
     expect(report.skipped, ['activities/222.gpx']);
-    expect(report.issues.single.file, 'activities/333.gpx');
-    expect(report.issues.single.kind, ImportIssueKind.missingFile);
+    // Essai S4, m7 : la ligne saisie à la main est citée, pas passée sous silence.
+    expect(report.issues.map((i) => (i.file, i.kind)), [
+      ('Saisie à la main', ImportIssueKind.noFile),
+      ('activities/333.gpx', ImportIssueKind.missingFile),
+    ]);
     final imported = (await activities.list()).firstWhere((s) => s.name == 'Footing du samedi');
     // Le sport du CSV l'emporte sur celui du fichier (« running »), dès la lecture.
     expect(imported.sport, Sport.ride);

@@ -44,6 +44,13 @@ void main() {
     expect(grid.counts.keys.toSet(), {for (var x = x0; x <= x1; x++) HeatGrid.keyOf(x, y, 16)});
   });
 
+  test('antiméridien : pas de trait autour du globe (relecture S4 3.7)', () {
+    final grid = buildHeat([
+      [(0.0, 179.99), (0.0, -179.99)],
+    ]);
+    expect(grid.counts.length, lessThanOrEqualTo(2));
+  });
+
   test('diagonale : chemin continu de tuiles voisines', () {
     final a = (lat0, lon0), b = (lat0 + northDegrees(3000), lon0 + eastDegrees(4000));
     final grid = buildHeat([

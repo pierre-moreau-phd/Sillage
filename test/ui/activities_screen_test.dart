@@ -120,7 +120,7 @@ void main() {
     expect(figure('${formatPace(1000 / stats.avgSpeed)} /km'), findsOneWidget);
     expect(figure('${formatMeters(stats.elevationGain)} m'), findsOneWidget);
     // Première sortie : chaque distance atteinte est un record, sans ancien temps.
-    expect(find.text('Records battus'), findsOneWidget);
+    expect(find.text('Records battus · temps écoulé'), findsOneWidget);
     expect(find.text('5 km'), findsOneWidget);
     expect(find.text(formatSeconds(stats.bestEfforts[5000]!)), findsOneWidget);
     expect(find.text('premier temps'), findsNWidgets(stats.bestEfforts.length));
@@ -146,13 +146,13 @@ void main() {
 
     // B est plus lente que la boucle et que A : aucun record.
     await openDetail(tester, 'B lente');
-    expect(find.text('Records battus'), findsNothing);
+    expect(find.text('Records battus · temps écoulé'), findsNothing);
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
     await tester.pumpAndSettle();
 
     // A bat la boucle sur 400 m, 1 km et 1 mile ; l'ancien temps est celui de la boucle.
     await openDetail(tester, 'A rapide');
-    expect(find.text('Records battus'), findsOneWidget);
+    expect(find.text('Records battus · temps écoulé'), findsOneWidget);
     for (final (label, target) in [('400 m', 400), ('1 km', 1000), ('1 mile', 1609)]) {
       expect(find.text(label), findsOneWidget);
       expect(find.text('avant : ${formatSeconds(before[target]!)}'), findsOneWidget);

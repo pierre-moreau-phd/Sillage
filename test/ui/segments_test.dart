@@ -80,7 +80,7 @@ void main() {
     // Allure = longueur / temps : 4 m/s donne 4:10 /km.
     expect(find.text('4:10 /km'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.tap(find.byTooltip('Actions')); // essai S4, m5
     await tester.pumpAndSettle();
     await tester.tap(find.text('Renommer').last);
     await tester.pumpAndSettle();

@@ -4,6 +4,7 @@ library;
 
 import 'dart:async';
 
+import '../../domain/domain.dart' show ActivitySource;
 import '../import_report.dart';
 import '../importer.dart';
 import 'garmin_activity.dart';
@@ -102,7 +103,7 @@ class GarminSync {
     final current = _running;
     if (current != null) return current;
     final run = importer.activities.store.lock
-        .tryRun(() => _run(defaultName))
+        .tryRun(() => _guarded(defaultName))
         .then((r) => r ?? const GarminSyncResult(GarminSyncOutcome.busy))
         .then((r) {
           if (r.outcome == GarminSyncOutcome.done || r.outcome == GarminSyncOutcome.failed) {
@@ -138,8 +139,10 @@ class GarminSync {
     return token;
   }
 
-  /// Retire la clé du coffre et oublie jeton, erreur et expiration (le curseur reste).
+  /// Retire la clé du coffre et oublie jeton, erreur et expiration (le curseur reste). Une
+  /// synchro en cours s'arrête avant la sortie suivante (relecture S4 5.7).
   Future<void> removeKey() async {
+    _keyGeneration++;
     await vault.delete();
     _session.forget();
     await status.clearError();
@@ -167,7 +170,11 @@ class GarminSync {
     return expiry;
   }
 
+  /// Change à chaque clé retirée : la synchro en cours s'arrête.
+  int _keyGeneration = 0;
+
   Future<GarminSyncResult> _run(DefaultName defaultName) async {
+    final generation = _keyGeneration;
     final key = await vault.read();
     if (key == null) return const GarminSyncResult(GarminSyncOutcome.noKey);
     final now = _now();
@@ -177,30 +184,32 @@ class GarminSync {
     }
     var added = 0, skipped = 0, noTrack = 0;
     final issues = <ImportIssue>[];
-    GarminSyncResult result(GarminSyncOutcome outcome, [GarminError? error]) => GarminSyncResult(
+    GarminSyncResult result(GarminSyncOutcome outcome, [GarminError? e]) => GarminSyncResult(
       outcome,
       added: added,
       skipped: skipped,
       noTrack: noTrack,
       issues: issues,
-      error: error,
+      error: e,
     );
     try {
       final cursor = await status.cursor();
-      // Depuis le curseur moins 7 jours : une sortie envoyée en retard sur Garmin (montre
-      // synchronisée après un compteur de vélo) part avant le curseur ; les doublons (même
-      // sport, départ à 60 s près) écartent celles déjà rangées. Un jour de marge en plus :
-      // le jour de départ de l'API est local.
+      // Depuis le curseur − 7 jours (sortie arrivée en retard sur Garmin) ; les doublons écartent
+      // celles déjà rangées. Un jour de marge en plus : le jour de départ de l'API est local.
       final from = cursor == null
           ? now.toUtc().subtract(firstWindow)
           : DateTime.fromMillisecondsSinceEpoch(cursor, isUtc: true).subtract(lateWindow);
-      final listed = await _list(key, from.subtract(const Duration(days: 1)).toLocal());
+      final listed = await _session.listSince(
+        key,
+        from.subtract(const Duration(days: 1)).toLocal(),
+        pageSize: pageSize,
+        maxPages: maxPages,
+      );
       final todo = [
         for (final a in listed)
           if (!a.start.isBefore(from)) a,
       ];
-      // Revues dans le recouvrement : seulement celles pas encore traitées (identifiant
-      // retenu), et pas déjà rangées (même départ à 60 s près : avant S5, rien n'était retenu).
+      // Dans le recouvrement : ni déjà traitées (identifiant retenu), ni déjà rangées (doublon).
       final seen = await status.seen();
       final again = [
         for (final a in todo)
@@ -217,6 +226,7 @@ class GarminSync {
         }
       }
       for (final a in todo.take(maxDownloads)) {
+        if (_keyGeneration != generation) return result(GarminSyncOutcome.noKey);
         if (a.hasTrack == false) {
           noTrack++; // `hasPolyline` faux : rien à télécharger
         } else {
@@ -240,6 +250,7 @@ class GarminSync {
         await status.setSeen(seen, from.millisecondsSinceEpoch);
       }
       await status.setSeen(seen, from.millisecondsSinceEpoch);
+      if (_keyGeneration != generation) return result(GarminSyncOutcome.noKey);
       await status.succeeded(_now(), added: added, noTrack: noTrack, failed: issues.length);
       return result(GarminSyncOutcome.done);
     } on GarminException catch (e) {
@@ -250,21 +261,15 @@ class GarminSync {
     }
   }
 
-  /// Toutes les activités parties depuis le jour local [from], de la plus ancienne à la plus
-  /// récente, sans doublon d'identifiant.
-  Future<List<GarminActivity>> _list(String key, DateTime from) async {
-    final byId = <int, GarminActivity>{};
-    for (var page = 0; page < maxPages; page++) {
-      final items = await _session.call(
-        key,
-        (t) => _session.api.search(t, from: from, start: page * pageSize, limit: pageSize),
-      );
-      for (final a in items) {
-        byId[a.id] = a;
-      }
-      if (items.length < pageSize) break;
+  /// [_run] dont tout autre échec (base, disque, coffre) est rangé comme une erreur Garmin, pas
+  /// lancé à l'écran (relecture S4 5.6).
+  Future<GarminSyncResult> _guarded(DefaultName defaultName) async {
+    try {
+      return await _run(defaultName);
+    } on Object {
+      await status.failed(GarminError.local, _now()).catchError((Object _) {});
+      return const GarminSyncResult(GarminSyncOutcome.failed, error: GarminError.local);
     }
-    return byId.values.toList()..sort((a, b) => a.start.compareTo(b.start));
   }
 
   /// Télécharge et importe une activité ; un fichier absent ou illisible devient une erreur du
@@ -282,6 +287,7 @@ class GarminSync {
         label: label,
         name: a.name,
         sport: a.sport,
+        source: ActivitySource.garmin,
         defaultName: defaultName,
       );
     } on FormatException catch (e) {

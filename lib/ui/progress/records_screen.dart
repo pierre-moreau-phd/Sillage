@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/effort_history.dart';
 import '../../domain/domain.dart';
+import '../activities/activity_text.dart';
 import '../format.dart';
 import '../l10n/app_text.dart';
 import '../services.dart';
@@ -55,6 +56,21 @@ class _RecordsScreenState extends State<RecordsScreen> with ReloadOnChanges {
         _ => ListView(
           padding: const EdgeInsets.only(bottom: SillageSizes.gapLarge),
           children: [
+            // Les temps sont du temps écoulé, pas du temps en mouvement (essai S4, m1).
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                SillageSizes.page,
+                SillageSizes.gap,
+                SillageSizes.page,
+                0,
+              ),
+              child: Text(
+                t.recordsElapsed,
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: SillageColors.of(context).muted),
+              ),
+            ),
             for (final sport in Sport.values)
               if (records.any((r) => r.sport == sport)) ...[
                 _SportHeader(sport: sport),
@@ -112,7 +128,7 @@ class _RecordTile extends StatelessWidget {
     final colors = SillageColors.of(context);
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: SillageSizes.page),
-      title: Text(recordDistanceLabel(t, record.target)),
+      title: Text(recordTargetLabel(t, record.target)),
       subtitle: Text(
         t.recordsOrigin(record.date.toLocal(), activityName ?? unknownValue),
         style: TextStyle(color: colors.muted),
@@ -129,13 +145,3 @@ class _RecordTile extends StatelessWidget {
     );
   }
 }
-
-/// Libellé d'une distance de record : « 400 m », « 5 km », « 1 mile », « Semi-marathon »…
-String recordDistanceLabel(AppText t, int meters) => switch (meters) {
-  1609 => t.recordsMile,
-  21097 => t.recordsHalfMarathon,
-  42195 => t.recordsMarathon,
-  < 1000 => '$meters ${t.unitMeters}',
-  _ when meters % 1000 == 0 => '${meters ~/ 1000} ${t.unitKm}',
-  _ => '${formatKm(meters.toDouble())} ${t.unitKm}',
-};

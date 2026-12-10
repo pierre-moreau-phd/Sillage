@@ -178,6 +178,10 @@ void main() {
     await tester.tap(find.text('Terminer'));
     await tester.pump();
     expect(find.text(t.finishHint), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 500));
+    // Essai S4, m3 : l'aide flotte au-dessus des boutons, sans les couvrir.
+    final hint = tester.getRect(find.text(t.finishHint));
+    expect(hint.bottom, lessThanOrEqualTo(tester.getRect(find.text('Terminer')).top));
     expect(recorder.state, RecorderState.recording);
     await tester.longPress(find.text('Terminer'));
     await settle(tester);
@@ -193,6 +197,28 @@ void main() {
     expect(savedNames, [name]);
     expect(recorder.journalFile.existsSync(), isFalse);
     expect(find.text('Départ'), findsOneWidget);
+  });
+
+  testWidgets('vélo sans déplacement : vitesse « – », jamais « 0,0 km/h » (relecture S4 4.1)', (
+    tester,
+  ) async {
+    await settings.setLastSport(Sport.ride);
+    await show(tester);
+    await tester.tap(find.text('Départ'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Vitesse'), findsOneWidget);
+    final zero = find.text('0,0 km/h', findRichText: true);
+    final dash = find.text('– km/h', findRichText: true);
+    expect(zero, findsNothing);
+    expect(dash, findsOneWidget);
+    await send(tester, testPoint(0, 0));
+    expect(zero, findsNothing);
+    await tester.longPress(find.text('Terminer'));
+    await settle(tester);
+    expect(find.text('Sortie terminée'), findsOneWidget);
+    expect(zero, findsNothing);
+    expect(dash, findsWidgets);
   });
 
   testWidgets('GPS muet 20 s après Départ : message, Réessayer rouvre le flux', (tester) async {

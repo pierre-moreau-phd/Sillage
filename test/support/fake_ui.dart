@@ -54,8 +54,16 @@ class FakeFileActions implements FileActions {
   /// Vrai : le partage ne finit jamais (partage vers Sillage lui-même).
   bool shareHangs = false;
 
+  /// Sélecteurs ouverts.
+  int pickerOpens = 0;
+
+  /// Non null : le sélecteur reste ouvert jusqu'à ce que ce futur finisse.
+  Future<void>? pickerOpen;
+
   @override
   Future<List<File>> pickFiles() async {
+    pickerOpens++;
+    await pickerOpen;
     final files = picks;
     picks = [];
     return files;
@@ -63,6 +71,8 @@ class FakeFileActions implements FileActions {
 
   @override
   Future<File?> pickFile() async {
+    pickerOpens++;
+    await pickerOpen;
     final file = pick;
     pick = null;
     return file;

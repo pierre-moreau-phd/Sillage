@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 
 import '../../domain/domain.dart';
+import '../importer.dart' show maxImportBytes;
 
 /// Une activité de la liste Garmin (`SummarizedActivityDTO`, champs utiles seulement).
 class GarminActivity {
@@ -116,6 +117,9 @@ Sport? garminSport(String? typeKey) {
     final lower = entry.name.toLowerCase();
     final ext = const ['.fit', '.gpx', '.tcx'].where(lower.endsWith).firstOrNull;
     if (entry.isFile && ext != null) {
+      if (entry.size > maxImportBytes) {
+        throw const FormatException('Fichier Garmin de plus de 64 Mo : non lu.');
+      }
       return (name: 'garmin-$id$ext', bytes: entry.readBytes() ?? Uint8List(0));
     }
   }

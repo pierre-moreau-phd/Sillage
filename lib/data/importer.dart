@@ -83,6 +83,7 @@ class ActivityImporter {
     required String label,
     String? name,
     Sport? sport,
+    String? source,
     required DefaultName defaultName,
   }) => _locked(() async {
     final report = _ReportBuilder();
@@ -97,6 +98,7 @@ class ActivityImporter {
       _efforts,
       sport: sport,
       name: name,
+      source: source,
       bytes: bytes,
     );
     await _finish(report, label, result, defaultName);
@@ -119,7 +121,11 @@ class ActivityImporter {
     final report = _ReportBuilder();
     final List<StravaArchiveEntry> entries;
     try {
-      entries = _parseCsv(await File('${root.path}/activities.csv').readAsString());
+      final csv = await File('${root.path}/activities.csv').readAsString();
+      entries = _parseCsv(csv);
+      for (final name in stravaRowsWithoutFile(csv)) {
+        report.issues.add(ImportIssue(name, ImportIssueKind.noFile));
+      }
     } on FileSystemException catch (e) {
       report.issues.add(ImportIssue('activities.csv', ImportIssueKind.noCsv, e.message));
       return report.build(activities);
@@ -202,6 +208,7 @@ Future<_TaskResult> _importTask(
   EffortsFunction efforts, {
   Sport? sport,
   String? name,
+  String? source,
   Uint8List? bytes,
 }) => worker(() {
   try {
@@ -209,7 +216,7 @@ Future<_TaskResult> _importTask(
       return const _TaskResult.error(ImportIssueKind.tooLarge, null);
     }
     final data = bytes ?? File(path).readAsBytesSync();
-    final parsed = parse(fileName, data, sport: sport).copyWith(name: name);
+    final parsed = parse(fileName, data, sport: sport).copyWith(name: name, source: source);
     return _TaskResult.ok(
       prepareActivity(
         parsed,

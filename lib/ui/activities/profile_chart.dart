@@ -151,7 +151,7 @@ class _ChartPainter extends CustomPainter {
     }
     final gridPaint = Paint()
       ..color = grid
-      ..strokeWidth = 1;
+      ..strokeWidth = SillageSizes.chartGrid;
     canvas
       ..drawLine(plot.topLeft, plot.topRight, gridPaint)
       ..drawLine(plot.bottomLeft, plot.bottomRight, gridPaint);

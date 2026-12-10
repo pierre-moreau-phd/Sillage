@@ -89,17 +89,14 @@ class ActivityTile extends StatelessWidget {
 
 /// Totaux de la semaine en cours (lundi à dimanche, heure locale), d'après `weeklyTotals`.
 ///
-/// Dénivelé : affiché seulement si au moins une sortie de la semaine en a un (sinon la somme
-/// vaudrait 0 sans rien mesurer).
+/// Dénivelé : affiché seulement si au moins une sortie de la semaine en a un (sinon inconnu),
+/// marqué « partiel » si certaines n'en ont pas.
 class WeekHeader extends StatelessWidget {
   /// Crée l'en-tête.
-  const WeekHeader({super.key, required this.total, required this.hasElevation});
+  const WeekHeader({super.key, required this.total});
 
   /// Totaux de la semaine.
   final WeekTotal total;
-
-  /// Vrai si une sortie de la semaine a un dénivelé mesuré.
-  final bool hasElevation;
 
   @override
   Widget build(BuildContext context) {
@@ -151,10 +148,10 @@ class WeekHeader extends StatelessWidget {
                   children: [
                     cell(t.figureDistance, '${formatKm(total.distance)} ${t.unitKm}'),
                     cell(t.figureDuration, formatSeconds(total.moving)),
-                    if (hasElevation)
+                    if (total.elevationGain case final gain?)
                       cell(
-                        t.figureElevation,
-                        '${formatMeters(total.elevationGain)} ${t.unitMeters}',
+                        total.elevationPartial ? t.figureElevationPartial : t.figureElevation,
+                        '${formatMeters(gain)} ${t.unitMeters}',
                       ),
                   ],
                 ),

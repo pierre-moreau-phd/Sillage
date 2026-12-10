@@ -67,6 +67,11 @@ void main() {
     final field = find.byKey(const ValueKey('garmin-key'));
     expect(tester.widget<TextField>(field).obscureText, isTrue);
 
+    // Essai S4, m6 : champ vide, aucune clé rangée → pas d'appel, une consigne.
+    await tester.tap(find.text('Vérifier'));
+    await settle(tester);
+    expect(find.text("Colle d'abord ta clé dans le champ."), findsOneWidget);
+
     await tester.enterText(field, 'mauvaise-cle');
     await tester.tap(find.text('Vérifier'));
     await pumpUntil(tester, find.textContaining('Clé non vérifiée'));

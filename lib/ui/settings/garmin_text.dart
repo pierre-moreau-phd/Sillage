@@ -24,6 +24,7 @@ String garminErrorText(AppText t, GarminError error) => switch (error) {
   GarminError.network => t.garminErrorNetwork,
   GarminError.rateLimited => t.garminErrorRateLimited,
   GarminError.notFound || GarminError.server => t.garminErrorServer,
+  GarminError.local => t.garminErrorLocal,
 };
 
 /// Ligne d'état : en cours, attente imposée par Garmin, dernier échec, dernière synchro.
