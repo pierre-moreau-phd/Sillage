@@ -73,8 +73,11 @@ class SplitsTable extends StatelessWidget {
             ),
             Align(
               alignment: Alignment.centerLeft,
+              // Sans vitesse connue (kilomètre de temps nul), pas de barre (relecture S4 4.5).
               child: FractionallySizedBox(
-                widthFactor: fastest > 0 ? (_speed(s) / fastest).clamp(0.02, 1.0) : 0.02,
+                widthFactor: fastest > 0 && _speed(s) > 0
+                    ? (_speed(s) / fastest).clamp(0.02, 1.0)
+                    : 0,
                 child: Container(
                   height: SillageSizes.splitBar,
                   decoration: BoxDecoration(

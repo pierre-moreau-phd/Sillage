@@ -50,6 +50,9 @@ class StravaArchiveEntry {
 /// `Filename`), quelle que soit leur position. Les lignes sans fichier (activités saisies à la
 /// main) sont omises. Lève `FormatException` si une de ces colonnes manque.
 ///
+/// Les en-têtes français (`Nom de l'activité`, `Type d'activité`, `Date de l'activité`,
+/// `Nom du fichier`) sont acceptés aussi.
+///
 /// Précisions (S1) : une colonne en double (l'export réel répète `Elapsed Time`, `Distance`…)
 /// compte à sa première occurrence ; dates aussi au format `9 déc. 2026, 07:30:00` (archive
 /// en français) ou ISO 8601, espaces insécables acceptés ; une date illisible lève
@@ -57,15 +60,21 @@ class StravaArchiveEntry {
 List<StravaArchiveEntry> parseStravaActivitiesCsv(String csv) {
   final rows = parseCsv(csv);
   if (rows.isEmpty) throw const FormatException('activities.csv est vide.');
-  final header = [for (final h in rows.first) h.trim()];
-  int column(String name) {
-    final i = header.indexOf(name);
-    if (i < 0) throw FormatException('activities.csv : colonne « $name » absente.');
-    return i;
+  final header = [for (final h in rows.first) h.trim().replaceAll('’', "'")];
+  // En-têtes anglais, ou français d'une archive en français (relecture S4 3.5, à confirmer
+  // sur une vraie archive) : la première variante trouvée compte.
+  int column(List<String> names) {
+    for (final name in names) {
+      final i = header.indexOf(name);
+      if (i >= 0) return i;
+    }
+    throw FormatException('activities.csv : colonne « ${names.first} » absente.');
   }
 
-  final name = column('Activity Name'), type = column('Activity Type');
-  final date = column('Activity Date'), file = column('Filename');
+  final name = column(['Activity Name', "Nom de l'activité"]);
+  final type = column(['Activity Type', "Type d'activité"]);
+  final date = column(['Activity Date', "Date de l'activité"]);
+  final file = column(['Filename', 'Nom du fichier', 'Nom de fichier']);
   final out = <StravaArchiveEntry>[];
   for (var r = 1; r < rows.length; r++) {
     final row = rows[r];

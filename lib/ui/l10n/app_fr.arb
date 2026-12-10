@@ -464,7 +464,7 @@
   "@activitySplitsKm": {
     "description": "Tableau des kilomètres : colonne du numéro."
   },
-  "activitySplitsElevation": "Dénivelé",
+  "activitySplitsElevation": "Dénivelé (GPS)",
   "@activitySplitsElevation": {
     "description": "Tableau des kilomètres : colonne de l'écart d'altitude (GPS)."
   },
@@ -877,6 +877,23 @@
   "importFailed": "Import interrompu : {error}",
   "@importFailed": {
     "description": "Import : erreur imprévue.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "rescueTitle": "Données illisibles",
+  "@rescueTitle": {
+    "description": "Écran de secours : la base de Sillage ne s'ouvre pas (relecture S4 5.3)."
+  },
+  "rescueBody": "Sillage n'arrive pas à ouvrir ses données. Rien n'a été effacé. Tu peux restaurer une sauvegarde : les données illisibles seront gardées à part.",
+  "@rescueBody": {
+    "description": "Explication de l'écran de secours."
+  },
+  "rescueDetail": "Détail : {error}",
+  "@rescueDetail": {
+    "description": "Erreur d'ouverture des données, pour un éventuel signalement.",
     "placeholders": {
       "error": {
         "type": "String"

@@ -126,10 +126,10 @@ void main() {
     expect(find.text('premier temps'), findsNWidgets(stats.bestEfforts.length));
 
     // Kilomètres repliés : visibles après un toucher.
-    expect(find.text('Dénivelé'), findsNothing);
+    expect(find.text('Dénivelé (GPS)'), findsNothing);
     await tester.tap(find.text('Kilomètres'));
     await tester.pumpAndSettle();
-    expect(find.text('Dénivelé'), findsOneWidget);
+    expect(find.text('Dénivelé (GPS)'), findsOneWidget);
     final split = stats.splits.first;
     expect(find.text('${formatPace(split.seconds / split.meters * 1000)} /km'), findsWidgets);
   });

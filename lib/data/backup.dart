@@ -15,6 +15,7 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:archive/archive_io.dart';
+import 'package:sqflite/sqflite.dart' show DatabaseFactory;
 
 import 'migrations.dart';
 import 'restore_swap.dart';
@@ -121,25 +122,53 @@ class BackupService {
   /// (contrôle), puis échange des fichiers base fermée. En cas d'erreur avant l'échange, rien
   /// n'est touché. Lève `FormatException` si la sauvegarde est refusée.
   Future<BackupInfo> restore(File file) => store.lock.run(() async {
-    final swap = RestoreSwap(store.root);
-    final temp = swap.staging;
-    if (await temp.exists()) await temp.delete(recursive: true);
-    try {
-      final info = await _extractTask(file.path, temp.path);
-      try {
-        final check = await openSillageDatabase(store.factory, '${temp.path}/sillage.db');
-        await check.rawQuery('SELECT COUNT(*) FROM activities');
-        await check.close();
-      } on Object {
-        throw const FormatException('La base de la sauvegarde est illisible.');
-      }
-      await store.replaceFiles(swap.swap);
-      onRestored?.call();
-      return info;
-    } finally {
-      if (await temp.exists()) await temp.delete(recursive: true);
-    }
+    final info = await _restoreFiles(
+      store.root,
+      file,
+      store.factory,
+      (swap) => store.replaceFiles(swap.swap),
+    );
+    onRestored?.call();
+    return info;
   });
+
+  /// Restauration de secours, base fermée (elle ne s'ouvre plus, relecture S4 5.3) : la base
+  /// illisible est gardée à part (`sillage.db.illisible-<date>`), jamais effacée.
+  static Future<BackupInfo> restoreClosed(Directory root, File file, DatabaseFactory factory) =>
+      _restoreFiles(root, file, factory, (swap) async {
+        final broken = File('${root.path}/${SillageStore.databaseName}');
+        if (broken.existsSync()) {
+          broken.copySync('${broken.path}.illisible-${DateTime.now().millisecondsSinceEpoch}');
+        }
+        swap.swap();
+      });
+}
+
+/// Extrait [file] dans le dossier d'attente, vérifie que sa base s'ouvre, puis [replace] échange
+/// les fichiers. En cas d'erreur avant l'échange, rien n'est touché.
+Future<BackupInfo> _restoreFiles(
+  Directory root,
+  File file,
+  DatabaseFactory factory,
+  Future<void> Function(RestoreSwap swap) replace,
+) async {
+  final swap = RestoreSwap(root);
+  final temp = swap.staging;
+  if (await temp.exists()) await temp.delete(recursive: true);
+  try {
+    final info = await _extractTask(file.path, temp.path);
+    try {
+      final check = await openSillageDatabase(factory, '${temp.path}/sillage.db');
+      await check.rawQuery('SELECT COUNT(*) FROM activities');
+      await check.close();
+    } on Object {
+      throw const FormatException('La base de la sauvegarde est illisible.');
+    }
+    await replace(swap);
+    return info;
+  } finally {
+    if (await temp.exists()) await temp.delete(recursive: true);
+  }
 }
 
 final _trackEntry = RegExp(r'^tracks/[0-9a-f]{16}\.trk$');

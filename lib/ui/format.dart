@@ -34,8 +34,11 @@ String formatPace(double? secondsPerKm) {
   return formatDuration(Duration(seconds: secondsPerKm.round()));
 }
 
-/// Vitesse en km/h, une décimale (`24,3`), à partir de m/s.
-String formatKmh(double metersPerSecond) => _kmh.format(metersPerSecond * 3.6);
+/// Vitesse en km/h, une décimale (`24,3`), à partir de m/s ; [unknownValue] si inconnue (null
+/// ou non finie).
+String formatKmh(double? metersPerSecond) => metersPerSecond == null || !metersPerSecond.isFinite
+    ? unknownValue
+    : _kmh.format(metersPerSecond * 3.6);
 
 /// Dénivelé en mètres entiers ; [unknownValue] si null.
 String formatMeters(double? meters) => meters == null ? unknownValue : _meters.format(meters);

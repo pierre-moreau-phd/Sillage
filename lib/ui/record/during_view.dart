@@ -65,7 +65,8 @@ class DuringView extends StatelessWidget {
                         child: speed
                             ? Figure(
                                 label: t.figureSpeed,
-                                value: formatKmh(s.speed),
+                                // Moins de 2 points : vitesse inconnue, pas « 0,0 ».
+                                value: formatKmh(s.pointCount < 2 ? null : s.speed),
                                 unit: t.unitKmh,
                               )
                             : Figure(

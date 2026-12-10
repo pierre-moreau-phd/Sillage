@@ -31,6 +31,17 @@ void main() {
       expect(entries.every((e) => e.date.isUtc), isTrue);
     });
 
+    test('en-têtes français (relecture S4 3.5) : mêmes lignes', () {
+      const csv =
+          "ID de l'activité,Date de l’activité,Nom de l'activité,Type d'activité,Nom du fichier\n"
+          '1,"9 déc. 2026, 07:30:00",Footing,Course à pied,activities/1.gpx\n'
+          '2,"9 déc. 2026, 18:00:00",Saisie,Marche,\n';
+      final rows = parseStravaActivitiesCsv(csv);
+      expect(rows.single.name, 'Footing');
+      expect(rows.single.sport, Sport.run);
+      expect(rows.single.path, 'activities/1.gpx');
+    });
+
     test('chaque fichier de l\'extrait se lit, avec le sport de la ligne', () {
       for (final e in entries) {
         final bytes = File('test/fixtures/$_dir/${e.path}').readAsBytesSync();
