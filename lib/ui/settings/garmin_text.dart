@@ -48,6 +48,7 @@ String? garminResultText(AppText t, GarminSyncResult? r, {required bool asked}) 
   if (r.added > 0) return t.garminAdded(r.added);
   return switch (r.outcome) {
     GarminSyncOutcome.noKey => asked ? t.garminNoKey : null,
+    GarminSyncOutcome.busy => asked ? t.garminBusy : null,
     GarminSyncOutcome.done => asked ? t.garminNothingNew : null,
     GarminSyncOutcome.waiting || GarminSyncOutcome.failed =>
       error != null && (asked || error == GarminError.keyRefused)

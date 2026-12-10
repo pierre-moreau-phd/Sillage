@@ -49,11 +49,20 @@ class ActivityImporter {
   final Worker _worker;
 
   /// Importe des fichiers isolés. Nom : celui du fichier s'il en a un, sinon [defaultName].
+  /// Sous le verrou des données (`SillageStore.lock`), comme les deux autres imports.
   Future<ImportReport> importFiles(
     List<File> files, {
     required DefaultName defaultName,
     ImportProgress? onProgress,
-  }) async {
+  }) => _locked(() => _importFiles(files, defaultName, onProgress));
+
+  Future<T> _locked<T>(Future<T> Function() task) => activities.store.lock.run(task);
+
+  Future<ImportReport> _importFiles(
+    List<File> files,
+    DefaultName defaultName,
+    ImportProgress? onProgress,
+  ) async {
     final report = _ReportBuilder();
     final context = await activities.preparationContext();
     for (final file in files) {
@@ -75,7 +84,7 @@ class ActivityImporter {
     String? name,
     Sport? sport,
     required DefaultName defaultName,
-  }) async {
+  }) => _locked(() async {
     final report = _ReportBuilder();
     final context = await activities.preparationContext();
     final result = await _importTask(
@@ -92,7 +101,7 @@ class ActivityImporter {
     );
     await _finish(report, label, result, defaultName);
     return report.build(activities);
-  }
+  });
 
   /// Importe le dossier d'archive Strava [root] : `activities.csv` et les fichiers qu'il cite.
   /// Nom et sport viennent du CSV ; [defaultName] sert si le nom est vide.
@@ -100,7 +109,13 @@ class ActivityImporter {
     Directory root, {
     required DefaultName defaultName,
     ImportProgress? onProgress,
-  }) async {
+  }) => _locked(() => _importStravaArchive(root, defaultName, onProgress));
+
+  Future<ImportReport> _importStravaArchive(
+    Directory root,
+    DefaultName defaultName,
+    ImportProgress? onProgress,
+  ) async {
     final report = _ReportBuilder();
     final List<StravaArchiveEntry> entries;
     try {

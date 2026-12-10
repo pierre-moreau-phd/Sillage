@@ -7,7 +7,9 @@ import 'dart:typed_data';
 import 'package:sqflite/sqflite.dart';
 
 import '../domain/domain.dart';
+import 'data_lock.dart';
 import 'migrations.dart';
+import 'restore_swap.dart';
 import 'track_codec.dart';
 
 /// Vrai si [id] a la forme d'un identifiant Sillage (16 caractères hexadécimaux minuscules).
@@ -26,9 +28,11 @@ class SillageStore {
   static const databaseName = 'sillage.db';
 
   /// Ouvre la base de [root] (créée et migrée au besoin) ; [factory] : celle de sqflite par
-  /// défaut, une autre dans les tests (`sqflite_common_ffi`).
+  /// défaut, une autre dans les tests (`sqflite_common_ffi`). Termine ou annule d'abord une
+  /// restauration interrompue (`RestoreSwap.recover`).
   static Future<SillageStore> open(Directory root, {DatabaseFactory? factory}) async {
     final f = factory ?? databaseFactory;
+    RestoreSwap(root).recover();
     await Directory('${root.path}/tracks').create(recursive: true);
     final db = await openSillageDatabase(f, '${root.path}/$databaseName');
     return SillageStore._(root, f, db);
@@ -58,15 +62,19 @@ class SillageStore {
   /// Tracés des activités.
   late final TrackStore tracks = TrackStore(tracksDir);
 
+  /// Verrou commun : restauration, sauvegarde, import, synchro Garmin et écritures
+  /// d'activités ne se croisent pas (voir `DataLock`).
+  final DataLock lock = DataLock();
+
   /// Ferme la base.
   Future<void> close() => _db.close();
 
   /// Ferme la base, exécute [swap] (remplacement des fichiers), puis la rouvre, même en cas
   /// d'erreur dans [swap].
-  Future<void> replaceFiles(Future<void> Function() swap) async {
+  Future<void> replaceFiles(void Function() swap) async {
     await _db.close();
     try {
-      await swap();
+      swap();
     } finally {
       await tracksDir.create(recursive: true);
       _db = await openSillageDatabase(_factory, databaseFile.path);

@@ -1151,6 +1151,10 @@
   "@garminNothingNew": {
     "description": "Message après une synchro demandée sans nouveauté."
   },
+  "garminBusy": "Import ou restauration en cours : la synchro Garmin attendra la prochaine fois.",
+  "@garminBusy": {
+    "description": "Synchro Garmin demandée pendant un import ou une restauration (pas démarrée)."
+  },
   "garminNoKey": "Aucune clé Garmin : ajoute-la dans Réglages > Garmin.",
   "@garminNoKey": {
     "description": "Message : synchro demandée sans clé."

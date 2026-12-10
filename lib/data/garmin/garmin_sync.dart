@@ -47,6 +47,10 @@ class GarminSync {
   /// Première synchro : les sorties des 30 derniers jours (l'historique passe par l'archive).
   static const firstWindow = Duration(days: 30);
 
+  /// Recouvrement de la liste avant le curseur : une sortie arrivée en retard sur Garmin
+  /// (jusqu'à 7 jours) est encore vue.
+  static const lateWindow = Duration(days: 7);
+
   /// À l'ouverture, pas de nouvelle synchro moins de 15 min après la précédente.
   static const minInterval = Duration(minutes: 15);
 
@@ -82,11 +86,14 @@ class GarminSync {
     return sync(defaultName: defaultName);
   }
 
-  /// Synchronise maintenant ; un appel pendant une synchro rend celle en cours.
+  /// Synchronise maintenant ; un appel pendant une synchro rend celle en cours. Ne démarre pas
+  /// pendant une restauration ou un import (verrou des données occupé) : rend `busy`.
   Future<GarminSyncResult> sync({required DefaultName defaultName}) {
     final current = _running;
     if (current != null) return current;
-    final run = _run(defaultName)
+    final run = importer.activities.store.lock
+        .tryRun(() => _run(defaultName))
+        .then((r) => r ?? const GarminSyncResult(GarminSyncOutcome.busy))
         .then((r) {
           if (r.outcome == GarminSyncOutcome.done || r.outcome == GarminSyncOutcome.failed) {
             lastIssues = r.issues;
@@ -170,15 +177,35 @@ class GarminSync {
     );
     try {
       final cursor = await status.cursor();
+      // Depuis le curseur moins 7 jours : une sortie envoyée en retard sur Garmin (montre
+      // synchronisée après un compteur de vélo) part avant le curseur ; les doublons (même
+      // sport, départ à 60 s près) écartent celles déjà rangées. Un jour de marge en plus :
+      // le jour de départ de l'API est local.
       final from = cursor == null
           ? now.toUtc().subtract(firstWindow)
-          : DateTime.fromMillisecondsSinceEpoch(cursor, isUtc: true);
-      // Le jour de départ de l'API est local ; un jour de marge couvre les fuseaux.
+          : DateTime.fromMillisecondsSinceEpoch(cursor, isUtc: true).subtract(lateWindow);
       final listed = await _list(key, from.subtract(const Duration(days: 1)).toLocal());
       final todo = [
         for (final a in listed)
-          if (cursor == null ? !a.start.isBefore(from) : a.start.millisecondsSinceEpoch > cursor) a,
+          if (!a.start.isBefore(from)) a,
       ];
+      // Revues dans le recouvrement : seulement celles pas encore traitées (identifiant
+      // retenu), et pas déjà rangées (même départ à 60 s près : avant S5, rien n'était retenu).
+      final seen = await status.seen();
+      final again = [
+        for (final a in todo)
+          if (seen.containsKey(a.id) ||
+              (cursor != null && a.start.millisecondsSinceEpoch <= cursor && a.hasTrack == false))
+            a,
+      ];
+      todo.removeWhere(again.contains);
+      for (final a in [...todo]) {
+        final old = cursor != null && a.start.millisecondsSinceEpoch <= cursor;
+        if (old && await importer.activities.hasDuplicate(a.sport, a.start)) {
+          todo.remove(a);
+          seen[a.id] = a.start.millisecondsSinceEpoch;
+        }
+      }
       for (final a in todo.take(maxDownloads)) {
         if (a.hasTrack == false) {
           noTrack++; // `hasPolyline` faux : rien à télécharger
@@ -195,8 +222,14 @@ class GarminSync {
             }
           }
         }
-        await status.setCursor(a.start.millisecondsSinceEpoch);
+        seen[a.id] = a.start.millisecondsSinceEpoch;
+        final latest = await status.cursor();
+        if (latest == null || a.start.millisecondsSinceEpoch > latest) {
+          await status.setCursor(a.start.millisecondsSinceEpoch);
+        }
+        await status.setSeen(seen, from.millisecondsSinceEpoch);
       }
+      await status.setSeen(seen, from.millisecondsSinceEpoch);
       await status.succeeded(_now(), added: added, noTrack: noTrack, failed: issues.length);
       return result(GarminSyncOutcome.done);
     } on GarminException catch (e) {

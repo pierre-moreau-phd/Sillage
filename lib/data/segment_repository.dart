@@ -43,6 +43,12 @@ class SegmentRepository {
   /// passages dans toutes les activités du même sport (hors du fil de l'interface).
   Future<Segment> create(Activity a, int startIndex, int endIndex, String name) async {
     final segment = _fromActivity(a, startIndex, endIndex, name);
+    await store.lock.run(() => _store(segment));
+    _changes.add(null);
+    return segment;
+  }
+
+  Future<void> _store(Segment segment) async {
     final rows = await store.db.query(
       'activities',
       columns: ['id', 'sport', 'name', 'start', 'source', 'pauses'],
@@ -60,8 +66,6 @@ class SegmentRepository {
         await txn.insert('segment_efforts', effortRow(e));
       }
     });
-    _changes.add(null);
-    return segment;
   }
 
   /// Tous les segments, par nom.
@@ -90,16 +94,20 @@ class SegmentRepository {
 
   /// Renomme le segment [id].
   Future<void> rename(String id, String name) async {
-    await store.db.update('segments', {'name': name}, where: 'id = ?', whereArgs: [id]);
+    await store.lock.run(
+      () => store.db.update('segments', {'name': name}, where: 'id = ?', whereArgs: [id]),
+    );
     _changes.add(null);
   }
 
   /// Supprime le segment [id] et ses passages.
   Future<void> delete(String id) async {
-    await store.db.transaction((txn) async {
-      await txn.delete('segment_efforts', where: 'segment_id = ?', whereArgs: [id]);
-      await txn.delete('segments', where: 'id = ?', whereArgs: [id]);
-    });
+    await store.lock.run(
+      () => store.db.transaction((txn) async {
+        await txn.delete('segment_efforts', where: 'segment_id = ?', whereArgs: [id]);
+        await txn.delete('segments', where: 'id = ?', whereArgs: [id]);
+      }),
+    );
     _changes.add(null);
   }
 }
