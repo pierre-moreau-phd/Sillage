@@ -10,6 +10,7 @@
 | S3c | Synchronisation Garmin (API personnelle, décision 003) + import par partage Android | S1, S2 | fait (054f2b6) |
 | S4 | Relecture indépendante + essai complet sur l'émulateur | S3 | en cours |
 | S5 | Corrections, captures, bilan | S4 | livré, à relire (branche du lot) |
+| S5b | Derniers restes de la relecture (décision 004, vitesse max, codes d'erreur, tests) | S5 | livré, à relire (branche du lot) |
 
 S1 et S2 en parallèle, puis S3a et S3b en parallèle, puis S3c (a besoin de la clé Garmin de Pierre pour l'essai réel).
 
@@ -67,3 +68,11 @@ S1 et S2 en parallèle, puis S3a et S3b en parallèle, puis S3c (a besoin de la 
   extrémité ne compte plus (photo de 70 s : 270 → 200 s). Émulateur : enregistrer GPX et sauvegarde vérifiés
   (fichiers écrits dans Téléchargements, restauration depuis ce fichier), partage vers Sillage lui-même sans
   blocage, carte de chaleur cadrée, sport retrouvé après restauration ; captures dans le dossier du lot.
+- 10-12 : S5b (derniers restes de la relecture). Sauvegarde Android selon la décision 004 (rien dans le
+  nuage, transfert d'appareil seulement pour base et tracés, coffre exclu) ; vitesse et allure max sur 30 s
+  (le saut de bruit du départ ne pèse plus qu'un trentième) ; erreurs en codes traduits par l'ARB ; tracés
+  manquants annoncés avant de restaurer ; totaux de la semaine relus au premier plan et à minuit ; actions
+  lancées sans attendre protégées ; tests qui vérifient vraiment (direct contre `computeStats`, vraie écriture
+  GPX) et tolérances resserrées (D+ au dixième, FIT vélo au centimètre). Émulateur : application fermée
+  depuis les récentes en plein enregistrement → processus tué, reprise proposée par le journal à la
+  réouverture, reprise vérifiée. Tests : 317 verts (hors perf), analyse propre.
