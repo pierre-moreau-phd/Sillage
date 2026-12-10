@@ -8,9 +8,9 @@
 | S3a | Activités : liste, détail, carte, graphiques, export, création de segment | S1, S2 | fait (eb0d6c9) |
 | S3b | Progrès, records, segments, carte de chaleur, import (archive Strava), réglages | S1, S2 | fait (144f469) |
 | S3c | Synchronisation Garmin (API personnelle, décision 003) + import par partage Android | S1, S2 | fait (054f2b6) |
-| S4 | Relecture indépendante + essai complet sur l'émulateur | S3 | en cours |
-| S5 | Corrections, captures, bilan | S4 | livré, à relire (branche du lot) |
-| S5b | Derniers restes de la relecture (décision 004, vitesse max, codes d'erreur, tests) | S5 | livré, à relire (branche du lot) |
+| S4 | Relecture indépendante + essai complet sur l'émulateur | S3 | fait (`docs/relecture-s4.md`, `docs/essai-s4.md`) |
+| S5 | Corrections, captures, bilan | S4 | fait (cbf20ff) |
+| S5b | Derniers restes de la relecture (décision 004, vitesse max, codes d'erreur, tests) | S5 | fait (3929847) |
 
 S1 et S2 en parallèle, puis S3a et S3b en parallèle, puis S3c (a besoin de la clé Garmin de Pierre pour l'essai réel).
 
@@ -76,3 +76,5 @@ S1 et S2 en parallèle, puis S3a et S3b en parallèle, puis S3c (a besoin de la 
   GPX) et tolérances resserrées (D+ au dixième, FIT vélo au centimètre). Émulateur : application fermée
   depuis les récentes en plein enregistrement → processus tué, reprise proposée par le journal à la
   réouverture, reprise vérifiée. Tests : 317 verts (hors perf), analyse propre.
+- 10-12 : S5 et S5b fusionnés (a652a0b, 323 tests). Bilan écrit (`docs/bilan.md`), 20 captures dans
+  `docs/captures/` (données d'essai seulement). Reste : essai sur le Pixel, avec l'accord de Pierre.

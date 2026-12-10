@@ -5,21 +5,18 @@ développeurs sous-agents dans des worktrees, relecteur indépendant.
 
 ## État (10-12)
 
-- Fusionnés dans `main` : S0, S1 (domaine), S2 (enregistrement), S3a (Activités), S3b (Progrès, records,
-  segments, chaleur, import, sauvegarde, réglages, icônes). 207 tests verts. Critères 1, 2, 3, 5, 6 mesurés.
-- S3c fusionné aussi (Garmin + partage Android), 238 tests. Clé Garmin de Pierre au trousseau du Mac, service
-  `sillage-garmin` (jamais affichée ; saisie dans l'émulateur par `adb shell input text "$(security …-w)"`).
-- S4 fait (relecture : `docs/essai-s4.md` et rapport de relecture). S5 fusionné dans `main`
-  (55caf64) : corrections des deux rapports, 302 tests ; détail dans `docs/plan.md` (journal du 10-12) et
-  `docs/architecture.md` (« Corrections de S5 »).
-- S5b livré sur sa branche, à relire puis fusionner : décision 004 appliquée (sauvegarde Android), vitesse
-  max sur 30 s, codes d'erreur traduits, derniers tests ; détail dans `docs/architecture.md` (« Restes de S5 »).
-- D+ à vérifier sur un téléphone (l'émulateur fige l'altitude).
+- **V1 finie** : lots S0 à S5b fusionnés dans `main`, 323 tests verts. Bilan : `docs/bilan.md` (critères 1 à 8
+  tenus ; 9 : émulateur fait, Pixel en attente de l'accord de Pierre). Captures : `docs/captures/`.
+- Rapports : `docs/relecture-s4.md`, `docs/essai-s4.md`. Décisions : 001 à 004.
+- Clé Garmin de Pierre au trousseau du Mac, service `sillage-garmin` (jamais affichée ; saisie dans
+  l'émulateur par `adb shell input text "$(security find-generic-password -s sillage-garmin -w)"`).
 
 ## Suite
 
-1. Relire S5b, fusionner dans `main`.
-2. Bilan, puis installation sur le Pixel : seulement avec l'accord de Pierre.
+1. Avec l'accord de Pierre : installer sur le Pixel, sortie réelle avec Sillage et la montre en même temps
+   (distance, durée, D+ ; l'émulateur fige l'altitude).
+2. Importer la vraie archive Strava de Pierre (format des dates et en-têtes à confirmer).
+3. Limites et mineurs laissés : `docs/bilan.md`, `docs/plan.md`.
 
 Émulateur : `adb -s emulator-5554` ; APK de publication arm64 ; place juste (moins de 400 Mo libres) :
 `adb -s emulator-5554 shell pm uninstall -k com.peetstudio.sillage` (garde les données) puis `adb install` ;
