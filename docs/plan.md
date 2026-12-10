@@ -80,3 +80,4 @@ S1 et S2 en parallèle, puis S3a et S3b en parallèle, puis S3c (a besoin de la 
   `docs/captures/` (données d'essai seulement). Reste : essai sur le Pixel, avec l'accord de Pierre.
 - 10-12 : installé sur le Pixel 8a de Pierre avec son accord (0.1.0, versionCode 1, construit depuis c48279f).
   Reste : vraie sortie avec Sillage et la montre en même temps.
+- 10-12 : pause demandée par Pierre ; l'application sera retravaillée plus tard. README ajouté, doc à jour.

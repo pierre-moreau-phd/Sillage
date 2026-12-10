@@ -387,7 +387,7 @@ Tout vit dans le dossier documents de l'application (`SillageStore`) : `sillage.
   notifications (Android 13+). Refus définitif → message et bouton vers les réglages ; notifications refusées →
   l'enregistrement démarre quand même, avec un message.
 - `geolocator` en service de premier plan Android (notification « Sillage enregistre »), intervalle 1 s,
-  précision maximale, `forceLocationManager: true` (GPS brut ; voir « Versions et points d'attention »). Le
+  précision maximale, `forceLocationManager: true` (fournisseur `fused` dès Android 12, pas le GPS brut ; voir « Versions et points d'attention »). Le
   service démarre alors que l'application est au premier plan : pas d'autorisation de localisation en
   arrière-plan. Lancer le flux sur l'action « Départ », pas au démarrage de l'application.
 - Journal : chaque point est ajouté à `recording.journal` dès sa réception (texte, une ligne par événement :
