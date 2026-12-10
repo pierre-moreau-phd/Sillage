@@ -17,6 +17,10 @@ const double segmentTrackTolerance = 30;
 /// Part minimale de la longueur du segment suivie à moins de [segmentTrackTolerance].
 const double segmentMinCoverage = 0.9;
 
+/// Longueur minimale d'un segment, en mètres (S5) : en dessous, deux points pris à l'arrêt
+/// feraient un segment « franchi » à chaque passage.
+const double segmentMinLength = 10;
+
 /// Une portion de parcours, créée à partir d'une activité.
 class Segment {
   /// Crée un segment.
@@ -141,7 +145,8 @@ class SegmentEffort {
 /// Crée un segment à partir des points [startIndex] à [endIndex] (inclus) de [a].
 ///
 /// Nouvel identifiant (`newId`), sport de [a], [length] mesurée le long du tracé.
-/// Lève `RangeError` si les indices sont hors de `a.points` ou si `startIndex >= endIndex`.
+/// Lève `RangeError` si les indices sont hors de `a.points`, si `startIndex >= endIndex` ou si
+/// la portion mesure moins de [segmentMinLength] (10 m).
 Segment segmentFromActivity(Activity a, int startIndex, int endIndex, String name) {
   final count = a.points.length;
   RangeError.checkValueInInterval(startIndex, 0, count - 1, 'startIndex');
@@ -153,6 +158,9 @@ Segment segmentFromActivity(Activity a, int startIndex, int endIndex, String nam
   var length = 0.0;
   for (var i = 1; i < points.length; i++) {
     length += pointDistance(points[i - 1], points[i]);
+  }
+  if (length < segmentMinLength) {
+    throw RangeError.value(endIndex, 'endIndex', 'portion de moins de $segmentMinLength m');
   }
   return Segment(
     id: newId(),
@@ -169,9 +177,14 @@ Segment segmentFromActivity(Activity a, int startIndex, int endIndex, String nam
 /// le bon sens, tracé à moins de [segmentTrackTolerance] (30 m) du segment sur au moins
 /// [segmentMinCoverage] (90 %) de sa longueur. Plusieurs passages possibles dans une activité.
 ///
-/// Méthode (S1) : on repère les visites des zones de départ et d'arrivée (suites de segments
-/// du tracé à moins de 25 m), avec l'instant du passage au plus près, interpolé sur le segment
-/// du tracé ; une arrivée est appariée au départ en attente le plus récent dont le tracé
+/// Méthode : on repère les visites des zones de départ et d'arrivée (suites de segments du
+/// tracé à moins de 25 m). Instant de passage (S5) : franchissement de la ligne perpendiculaire
+/// au segment à son extrémité, dans le sens du segment, par un pas franc (15° au plus), temps
+/// interpolé entre les deux points qui l'encadrent ; le dernier de la visite au départ, le
+/// premier à l'arrivée : un arrêt près d'un repère ne compte pas. Sans franchissement franc
+/// (tracé qui rejoint ou quitte le segment de côté), passage au plus près, interpolé, dans la
+/// partie en mouvement de la visite (après son dernier arrêt au départ, avant son premier
+/// arrêt à l'arrivée ; arrêt = pas plus lent que `Sport.autoPauseSpeed`). Une arrivée est appariée au départ en attente le plus récent dont le tracé
 /// intermédiaire couvre le segment : échantillons tous les 5 m au plus, couverts dans l'ordre
 /// (sens du segment) par un tracé à moins de 30 m, pour au moins 90 % d'entre eux.
 /// `seconds` = instant d'arrivée − instant de départ, interpolés (pas arrondis à la seconde).

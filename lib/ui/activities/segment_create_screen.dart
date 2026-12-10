@@ -70,6 +70,7 @@ class _SegmentCreateScreenState extends State<SegmentCreateScreen> {
     try {
       final segment = await segments.create(widget.activity, _startIndex, _endIndex, name);
       final found = await segments.efforts(segment.id);
+      if (!mounted) return;
       navigator.pop(SegmentCreated(name, found.length));
     } on Object catch (e) {
       if (!mounted) return;
@@ -85,7 +86,7 @@ class _SegmentCreateScreenState extends State<SegmentCreateScreen> {
     final text = Theme.of(context).textTheme;
     final i0 = _startIndex, i1 = _endIndex;
     final from = _track.cumulative[i0], to = _track.cumulative[i1];
-    final valid = i1 > i0;
+    final valid = i1 > i0 && to - from >= segmentMinLength;
     Widget figure(String label, String value) => Expanded(
       child: Column(
         children: [
@@ -97,71 +98,75 @@ class _SegmentCreateScreenState extends State<SegmentCreateScreen> {
         ],
       ),
     );
-    return Scaffold(
-      appBar: AppBar(title: Text(t.segmentCreateTitle)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          SillageSizes.page,
-          0,
-          SillageSizes.page,
-          SillageSizes.gapLarge,
-        ),
-        children: [
-          SizedBox(
-            height: SillageSizes.detailMap,
-            child: TrackMap(
-              points: widget.activity.points,
-              highlight: valid ? (i0, i1) : null,
-              tiles: widget.mapTiles,
+    // Pas de retour pendant la création : l'écran se ferme lui-même à la fin.
+    return PopScope(
+      canPop: !_busy,
+      child: Scaffold(
+        appBar: AppBar(title: Text(t.segmentCreateTitle)),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            SillageSizes.page,
+            0,
+            SillageSizes.page,
+            SillageSizes.gapLarge,
+          ),
+          children: [
+            SizedBox(
+              height: SillageSizes.detailMap,
+              child: TrackMap(
+                points: widget.activity.points,
+                highlight: valid ? (i0, i1) : null,
+                tiles: widget.mapTiles,
+              ),
             ),
-          ),
-          const SizedBox(height: SillageSizes.gap * 2),
-          Text(t.segmentCreateHint, style: text.bodyMedium?.copyWith(color: colors.muted)),
-          RangeSlider(
-            values: _range,
-            max: _track.total,
-            labels: RangeLabels('${formatKm(from)} ${t.unitKm}', '${formatKm(to)} ${t.unitKm}'),
-            onChanged: _busy ? null : (v) => setState(() => _range = v),
-          ),
-          Row(
-            children: [
-              figure(t.segmentCreateStart, '${formatKm(from)} ${t.unitKm}'),
-              figure(t.segmentCreateEnd, '${formatKm(to)} ${t.unitKm}'),
-              figure(t.segmentCreateLength, '${formatMeters(to - from)} ${t.unitMeters}'),
+            const SizedBox(height: SillageSizes.gap * 2),
+            Text(t.segmentCreateHint, style: text.bodyMedium?.copyWith(color: colors.muted)),
+            RangeSlider(
+              values: _range,
+              max: _track.total,
+              labels: RangeLabels('${formatKm(from)} ${t.unitKm}', '${formatKm(to)} ${t.unitKm}'),
+              onChanged: _busy ? null : (v) => setState(() => _range = v),
+            ),
+            Row(
+              children: [
+                figure(t.segmentCreateStart, '${formatKm(from)} ${t.unitKm}'),
+                figure(t.segmentCreateEnd, '${formatKm(to)} ${t.unitKm}'),
+                figure(t.segmentCreateLength, '${formatMeters(to - from)} ${t.unitMeters}'),
+              ],
+            ),
+            if (_hasElevation) ...[
+              const SizedBox(height: SillageSizes.gapLarge),
+              ProfileChart(
+                points: _profile,
+                formatY: formatMeters,
+                unit: t.unitMeters,
+                xUnit: t.unitKm,
+                minSpan: 10,
+                highlight: (from, to),
+              ),
             ],
-          ),
-          if (_hasElevation) ...[
             const SizedBox(height: SillageSizes.gapLarge),
-            ProfileChart(
-              points: _profile,
-              formatY: formatMeters,
-              unit: t.unitMeters,
-              xUnit: t.unitKm,
-              minSpan: 10,
-              highlight: (from, to),
+            TextField(
+              controller: _name,
+              enabled: !_busy,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(labelText: t.segmentCreateName),
+            ),
+            const SizedBox(height: SillageSizes.gapLarge),
+            ValueListenableBuilder(
+              valueListenable: _name,
+              builder: (context, value, _) => FilledButton(
+                onPressed: _busy || !valid || value.text.trim().isEmpty ? null : _create,
+                child: _busy
+                    ? SizedBox.square(
+                        dimension: SillageSizes.chipIcon,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: colors.onPrimary),
+                      )
+                    : Text(t.segmentCreateButton),
+              ),
             ),
           ],
-          const SizedBox(height: SillageSizes.gapLarge),
-          TextField(
-            controller: _name,
-            enabled: !_busy,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(labelText: t.segmentCreateName),
-          ),
-          const SizedBox(height: SillageSizes.gapLarge),
-          ValueListenableBuilder(
-            valueListenable: _name,
-            builder: (context, value, _) => FilledButton(
-              onPressed: _busy || !valid || value.text.trim().isEmpty ? null : _create,
-              child: _busy
-                  ? SizedBox.square(
-                      dimension: SillageSizes.chipIcon,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: colors.onPrimary),
-                    )
-                  : Text(t.segmentCreateButton),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
