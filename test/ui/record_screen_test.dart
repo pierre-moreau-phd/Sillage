@@ -255,6 +255,21 @@ void main() {
     expect(find.textContaining('1,00', findRichText: true), findsOneWidget);
   });
 
+  testWidgets('réglages illisibles au lancement : écran Avant, pas de chargement sans fin', (
+    tester,
+  ) async {
+    // Relecture S4 1.4 : une erreur dans _init laissait l'onglet tourner pour toujours.
+    settings = SettingsRepository(_BrokenStore());
+    final errors = <FlutterErrorDetails>[];
+    final previous = FlutterError.onError;
+    FlutterError.onError = errors.add;
+    addTearDown(() => FlutterError.onError = previous);
+    await show(tester);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text(t.recordStart), findsOneWidget);
+    expect(errors, hasLength(1));
+  });
+
   testWidgets('sortie interrompue : Reprendre rouvre le GPS', (tester) async {
     final crashed = newRecorder(location, dir);
     await crashed.start(Sport.run);
@@ -285,3 +300,9 @@ RecorderService newRecorder(FakeLocation location, Directory dir) => RecorderSer
   autoPause: () async => true,
   tracker: fakeTracker,
 );
+
+/// Stockage des réglages qui échoue à la lecture.
+class _BrokenStore extends MemoryKeyValueStore {
+  @override
+  Future<String?> read(String key) async => throw const FileSystemException('illisible');
+}
