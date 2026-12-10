@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sillage/domain/domain.dart';
 import 'package:sillage/ui/format.dart';
@@ -121,5 +122,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(cells().max, 1);
     expect(cells().length, lessThan(both));
+    // Relecture S4 4.4, essai S4 m10 : pas de dégradé « 1 → 1 ».
+    expect(find.textContaining("1 sortie par case d'environ 10"), findsOneWidget);
+    // Légende sous la carte, pas posée dessus (essai S4, M2).
+    expect(
+      tester.getTopLeft(find.textContaining('1 sortie par case')).dy,
+      greaterThanOrEqualTo(tester.getBottomLeft(find.byType(FlutterMap)).dy),
+    );
   });
 }

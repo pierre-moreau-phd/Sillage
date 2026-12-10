@@ -26,7 +26,8 @@ const double heatFitMaxZoom = 14;
 /// Carte de chaleur de tous les tracés (domaine `buildHeat`), filtrable par sport.
 ///
 /// Chaque case (environ 100 m de côté) prend la couleur du tracé, d'autant plus opaque que
-/// plus de sorties l'ont traversée ; la légende donne le maximum.
+/// plus de sorties l'ont traversée ; la légende, sous la carte, donne le maximum. La vue de
+/// départ se cadre sur la zone la plus fréquentée (`HeatCells.focus`), pas sur tout.
 class HeatScreen extends StatefulWidget {
   /// Crée l'écran ; [mapTiles] faux dans les tests.
   const HeatScreen({super.key, this.mapTiles = true});
@@ -75,8 +76,8 @@ class _HeatScreenState extends State<HeatScreen> {
 
   void _select(Sport? sport) {
     setState(() => _sport = sport);
-    final bounds = _current.bounds;
-    if (_mapReady && bounds != null) _map.fitCamera(_fit(bounds));
+    final focus = _current.focus;
+    if (_mapReady && focus != null) _map.fitCamera(_fit(focus));
   }
 
   CameraFit _fit(LatLngBounds bounds) => CameraFit.bounds(
@@ -110,6 +111,8 @@ class _HeatScreenState extends State<HeatScreen> {
             SportFilter(sports: presentSports(grids.keys), selected: _sport, onChanged: _select),
             const SizedBox(height: SillageSizes.gap),
             Expanded(child: _mapOf(_current)),
+            // Sous la carte, au-dessus de la barre système : ne couvre jamais une trace.
+            SafeArea(top: false, child: _Legend(cells: _current)),
           ],
         ),
       },
@@ -118,11 +121,11 @@ class _HeatScreenState extends State<HeatScreen> {
 
   Widget _mapOf(HeatCells cells) {
     final colors = SillageColors.of(context);
-    final bounds = cells.bounds;
+    final focus = cells.focus;
     return FlutterMap(
       mapController: _map,
       options: MapOptions(
-        initialCameraFit: bounds == null ? null : _fit(bounds),
+        initialCameraFit: focus == null ? null : _fit(focus),
         minZoom: 2,
         maxZoom: heatMaxZoom,
         backgroundColor: colors.line,
@@ -140,17 +143,14 @@ class _HeatScreenState extends State<HeatScreen> {
             maxZoom: heatMaxZoom,
           ),
         HeatLayer(cells: cells),
-        Align(
-          alignment: Alignment.bottomLeft,
-          child: _Legend(cells: cells),
-        ),
         SimpleAttributionLayer.singleLink(text: AppText.of(context).mapAttribution),
       ],
     );
   }
 }
 
-/// Légende : dégradé de 1 à la case la plus dense, et la taille des cases.
+/// Légende : dégradé de 1 à la case la plus dense, et la taille des cases ; sans dégradé si
+/// chaque case n'a qu'une sortie.
 class _Legend extends StatelessWidget {
   const _Legend({required this.cells});
 
@@ -161,40 +161,33 @@ class _Legend extends StatelessWidget {
     final t = AppText.of(context);
     final colors = SillageColors.of(context);
     final small = Theme.of(context).textTheme.labelSmall?.copyWith(color: colors.ink);
-    final meters = cells.cellMeters;
-    return Container(
-      margin: const EdgeInsets.all(SillageSizes.gap),
+    final meters = cells.cellMeters?.round();
+    if (meters == null) return const SizedBox.shrink();
+    return Padding(
       padding: const EdgeInsets.all(SillageSizes.gap),
-      decoration: BoxDecoration(
-        color: colors.surface.withValues(alpha: SillageOpacity.overlay),
-        borderRadius: BorderRadius.circular(SillageSizes.radius),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text('1', style: small),
-              const SizedBox(width: SillageSizes.gap),
-              Container(
-                width: SillageSizes.heatLegendWidth,
-                height: SillageSizes.heatLegendBar,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      colors.track.withValues(alpha: heatOpacity(0)),
-                      colors.track.withValues(alpha: heatOpacity(HeatCells.levelCount - 1)),
-                    ],
-                  ),
+          if (cells.max > 1) ...[
+            Text('1', style: small),
+            const SizedBox(width: SillageSizes.gap),
+            Container(
+              width: SillageSizes.heatLegendWidth,
+              height: SillageSizes.heatLegendBar,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    colors.track.withValues(alpha: heatOpacity(0)),
+                    colors.track.withValues(alpha: heatOpacity(HeatCells.levelCount - 1)),
+                  ],
                 ),
               ),
-              const SizedBox(width: SillageSizes.gap),
-              Text('${cells.max}', style: small),
-            ],
-          ),
-          if (meters != null) Text(t.heatLegend(meters.round()), style: small),
+            ),
+            const SizedBox(width: SillageSizes.gap),
+            Text('${cells.max}', style: small),
+            const SizedBox(width: SillageSizes.gap),
+            Expanded(child: Text(t.heatLegend(meters), style: small)),
+          ] else
+            Expanded(child: Text(t.heatLegendOne(meters), style: small)),
         ],
       ),
     );

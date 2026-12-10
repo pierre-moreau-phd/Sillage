@@ -739,6 +739,15 @@
   "@heatEmptyBody": {
     "description": "Carte de chaleur sans activité, explication."
   },
+  "heatLegendOne": "1 sortie par case d'environ {meters} m",
+  "@heatLegendOne": {
+    "description": "Légende de la carte de chaleur quand aucune case n'a plus d'une sortie.",
+    "placeholders": {
+      "meters": {
+        "type": "int"
+      }
+    }
+  },
   "heatLegend": "sorties par case d'environ {meters} m",
   "@heatLegend": {
     "description": "Légende : ce que compte une case (côté calculé à la latitude du centre).",

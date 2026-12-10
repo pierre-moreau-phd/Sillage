@@ -232,9 +232,6 @@ abstract final class SillageOpacity {
 
   /// Case de chaleur la plus pâle (couleur du tracé) ; la plus dense est opaque.
   static const double heatMin = 0.3;
-
-  /// Fond de la légende posée sur la carte.
-  static const double overlay = 0.92;
 }
 
 /// Police de l'application (fichier variable, licence OFL : `assets/fonts/OFL.txt`).
