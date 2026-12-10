@@ -29,12 +29,12 @@ const maxChronoExtrapolation = Duration(seconds: 3);
 const gpsSilenceLimit = Duration(seconds: 20);
 
 /// Activité finale tirée de [tracker] ; null s'il n'a gardé aucun point.
-Activity? activityFromTracker(LiveTracker tracker, Sport sport) {
+Activity? activityFromTracker(LiveTracker tracker, Sport sport, {String? id}) {
   final points = List.of(tracker.points);
   if (points.isEmpty) return null;
   final first = points.first.time, last = points.last.time;
   return Activity(
-    id: newId(),
+    id: id ?? newId(),
     sport: sport,
     name: '',
     start: first,
@@ -47,6 +47,14 @@ Activity? activityFromTracker(LiveTracker tracker, Sport sport) {
     source: ActivitySource.record,
   );
 }
+
+/// Identifiant de l'activité d'un enregistrement parti à [startedAt] (instant du Départ, lu
+/// dans le journal) : 16 caractères hexadécimaux, les mêmes à chaque relecture du journal.
+/// Ranger deux fois la même sortie (arrêt brutal entre la mise en base et l'effacement du
+/// journal, puis « L'enregistrer telle quelle ») remplace donc la première au lieu de la
+/// doubler (S5, relecture S4 1.6).
+String recordingId(DateTime startedAt) =>
+    startedAt.millisecondsSinceEpoch.toRadixString(16).padLeft(16, '0');
 
 /// Sortie interrompue trouvée dans le journal au lancement.
 class PendingRecording {

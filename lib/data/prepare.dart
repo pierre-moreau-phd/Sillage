@@ -32,7 +32,13 @@ Future<T> runInline<T>(FutureOr<T> Function() task) async => task();
 /// Activité prête à écrire.
 class PreparedActivity {
   /// Crée une préparation.
-  const PreparedActivity(this.activity, this.stats, this.track, this.efforts);
+  const PreparedActivity(
+    this.activity,
+    this.stats,
+    this.track,
+    this.efforts, {
+    required this.autoPause,
+  });
 
   /// Activité telle qu'elle sera relue (points quantifiés comme dans le fichier `.trk`).
   final Activity activity;
@@ -46,9 +52,12 @@ class PreparedActivity {
   /// Passages de [activity] sur les segments existants.
   final List<SegmentEffort> efforts;
 
+  /// Pause automatique des statistiques, rangée avec l'activité.
+  final bool autoPause;
+
   /// Même préparation sous un autre nom (le nom ne change ni statistiques ni passages).
   PreparedActivity renamed(String name) =>
-      PreparedActivity(activity.copyWith(name: name), stats, track, efforts);
+      PreparedActivity(activity.copyWith(name: name), stats, track, efforts, autoPause: autoPause);
 }
 
 /// Prépare [a] : encode le tracé, le relit (les statistiques portent donc sur les points tels
@@ -75,5 +84,5 @@ PreparedActivity prepareActivity(
   return PreparedActivity(stored, stats(stored, autoPause: autoPause), track, [
     for (final s in segments)
       if (s.sport == a.sport) ...efforts(s, stored),
-  ]);
+  ], autoPause: autoPause);
 }

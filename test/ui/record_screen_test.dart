@@ -47,7 +47,7 @@ void main() {
           settings: settings,
           permissions: permissions,
           location: location,
-          save: (a) async => saved.add(a),
+          save: (a, {autoPause}) async => saved.add(a),
           onSaved: savedNames.add,
           mapTiles: false,
         ),

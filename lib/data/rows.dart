@@ -24,7 +24,7 @@ int toMillis(DateTime time) => time.millisecondsSinceEpoch;
 DateTime fromMillis(Object? ms) => DateTime.fromMillisecondsSinceEpoch(ms! as int, isUtc: true);
 
 /// Ligne `activities` de [a] et de ses statistiques [s].
-Map<String, Object?> activityRow(Activity a, ActivityStats s) => {
+Map<String, Object?> activityRow(Activity a, ActivityStats s, {bool? autoPause}) => {
   'id': a.id,
   'sport': a.sport.name,
   'name': a.name,
@@ -37,6 +37,7 @@ Map<String, Object?> activityRow(Activity a, ActivityStats s) => {
   'avg_speed': s.avgSpeed,
   'point_count': a.points.length,
   'stats': jsonEncode(s.toJson()),
+  'auto_pause': autoPause == null ? null : (autoPause ? 1 : 0),
 };
 
 /// Résumé lu d'une ligne `activities` (colonnes [summaryColumns]).

@@ -48,7 +48,7 @@ class RecordScreen extends StatefulWidget {
   final LocationSource location;
 
   /// Range une activité terminée.
-  final Future<void> Function(Activity a) save;
+  final Future<void> Function(Activity a, {bool? autoPause}) save;
 
   /// Appelé après l'enregistrement, avec le nom de la sortie.
   final ValueChanged<String>? onSaved;
@@ -242,7 +242,7 @@ class _RecordScreenState extends State<RecordScreen> with WidgetsBindingObserver
     return _run(() async {
       final a = _finished!;
       final finalName = name.isEmpty ? proposedName(t, a.sport, a.start) : name;
-      await widget.save(a.copyWith(name: finalName));
+      await widget.save(a.copyWith(name: finalName), autoPause: _recorder.recordingAutoPause);
       await _recorder.discard();
       _finished = null;
       _finishing = false;

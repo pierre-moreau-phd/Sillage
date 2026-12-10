@@ -92,19 +92,21 @@ class ActivityRepository {
   }
 
   /// Enregistre [a] (ajout, ou remplacement si l'identifiant existe) : tracé, statistiques
-  /// (pause automatique selon les réglages) et passages sur les segments existants.
+  /// et passages sur les segments existants. Pause automatique : [autoPause] (celle de
+  /// l'enregistrement, lue dans son journal), sinon le réglage ; rangée avec l'activité.
   ///
   /// Le calcul se fait hors du fil de l'interface. Rend le résumé rangé.
-  Future<ActivitySummary> save(Activity a) async {
-    final prepared = await prepare(a);
+  Future<ActivitySummary> save(Activity a, {bool? autoPause}) async {
+    final prepared = await prepare(a, autoPause: autoPause);
     await commit(prepared);
     return ActivitySummary.of(prepared.activity, prepared.stats);
   }
 
   /// Prépare [a] sans l'écrire (voir `prepareActivity`) ; sert aussi à l'import.
-  Future<PreparedActivity> prepare(Activity a) async {
+  Future<PreparedActivity> prepare(Activity a, {bool? autoPause}) async {
     final context = await preparationContext();
-    return _prepareTask(_worker, a, context, _stats, _efforts);
+    final used = autoPause == null ? context : PreparationContext(autoPause, context.segments);
+    return _prepareTask(_worker, a, used, _stats, _efforts);
   }
 
   /// Ce que la préparation d'une activité doit savoir : pause automatique et segments.
@@ -127,7 +129,7 @@ class ActivityRepository {
     await store.db.transaction((txn) async {
       await txn.delete('segment_efforts', where: 'activity_id = ?', whereArgs: [a.id]);
       await txn.delete('activities', where: 'id = ?', whereArgs: [a.id]);
-      await txn.insert('activities', activityRow(a, p.stats));
+      await txn.insert('activities', activityRow(a, p.stats, autoPause: p.autoPause));
       for (final e in p.efforts) {
         await txn.insert('segment_efforts', effortRow(e));
       }

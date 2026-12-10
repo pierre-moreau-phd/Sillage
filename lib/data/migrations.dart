@@ -54,6 +54,9 @@ const List<List<String>> migrations = [
     // Réglages : clé → valeur texte.
     'CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
   ],
+  // 2 — pause automatique de chaque activité (S5) : celle de l'enregistrement (journal) ou du
+  // réglage au moment de l'import ; null pour les activités rangées avant (inconnue).
+  ['ALTER TABLE activities ADD COLUMN auto_pause INTEGER'],
 ];
 
 /// Version du schéma attendue par cette version de l'application.
