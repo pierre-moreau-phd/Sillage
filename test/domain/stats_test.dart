@@ -5,20 +5,21 @@ import 'package:sillage/domain/domain.dart';
 
 import 'helpers.dart';
 
-/// Références de `test/fixtures/README.md` : fichier, sans bruit, avec bruit, durée,
-/// mouvement théorique (s), D+ avec bruit (3 m).
+/// Références de `test/fixtures/README.md` : fichier, distance sans bruit, avec bruit, durée,
+/// mouvement théorique (s), D+ sans bruit et avec bruit (hystérésis de 3 m sur les altitudes
+/// brutes), puis le D+ de Sillage (moyenne sur 5 points, puis hystérésis de 3 m), au dixième.
 const _references = [
-  ('course_boucle_5km.gpx', 5000.0, 5025.0, 1537, 1517, 15.3),
-  ('velo_aller_retour_20km.gpx', 19994.2, 20030.2, 2922, 2862, 52.1),
-  ('course_portion_a.gpx', 2621.8, 2635.5, 709, 709, 6.1),
-  ('course_portion_b.gpx', 2940.2, 2958.2, 925, 925, 18.2),
-  ('course_portion_c.gpx', 2585.7, 2603.5, 932, 932, 9.0),
-  ('emulateur_1km.gpx', 1000.0, 1009.7, 330, 330, 3.4),
+  ('course_boucle_5km.gpx', 5000.0, 5025.0, 1537, 1517, 15.1, 15.3, 15.1),
+  ('velo_aller_retour_20km.gpx', 19994.2, 20030.2, 2922, 2862, 45.7, 52.1, 49.1),
+  ('course_portion_a.gpx', 2621.8, 2635.5, 709, 709, 6.1, 6.1, 6.2),
+  ('course_portion_b.gpx', 2940.2, 2958.2, 925, 925, 15.1, 18.2, 18.2),
+  ('course_portion_c.gpx', 2585.7, 2603.5, 932, 932, 6.0, 9.0, 9.0),
+  ('emulateur_1km.gpx', 1000.0, 1009.7, 330, 330, 3.0, 3.4, 3.1),
 ];
 
 void main() {
   group('fixtures GPX', () {
-    for (final (file, reference, noisy, duration, moving, gain) in _references) {
+    for (final (file, reference, noisy, duration, moving, clean, raw, gain) in _references) {
       test('$file : distance, temps, dénivelé', () {
         final s = computeStats(gpxFixture(file));
         // Haversine sur les points du fichier = la valeur « avec bruit » du README.
@@ -26,8 +27,12 @@ void main() {
         // Et à moins de 1 % de la distance de référence (sans bruit).
         expect((s.distance - reference).abs() / reference, lessThan(0.01));
         expect(s.elapsed, duration);
-        expect(s.moving, closeTo(moving.toDouble(), 2));
-        expect(s.elevationGain!, closeTo(gain, 3.5));
+        expect(s.moving, closeTo(moving.toDouble(), 1));
+        // Relecture S4 7.3 : au dixième près (± 3,5 m avant, sur des valeurs de 6 m). Le lissage
+        // retire surtout des montées du bruit : entre le D+ sans bruit et le D+ brut avec bruit
+        // (au dixième d'arrondi du README près).
+        expect(s.elevationGain!, closeTo(gain, 0.06));
+        expect(s.elevationGain!, inInclusiveRange(clean - 0.1, raw + 0.1));
         expect(s.elevationLoss, isNotNull);
         expect(s.avgSpeed, closeTo(s.distance / s.moving, 1e-9));
         expect(s.elevationProfile.length, lessThanOrEqualTo(maxProfilePoints));

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sillage/domain/domain.dart';
 import 'package:sillage/ui/activities/activities_screen.dart';
+import 'package:sillage/ui/activities/activity_actions.dart';
 import 'package:sillage/ui/activities/activity_tile.dart';
 import 'package:sillage/ui/format.dart';
 import 'package:sillage/ui/services.dart';
@@ -189,15 +190,29 @@ void main() {
   });
 
   testWidgets('exporter en GPX : le fichier écrit relit les mêmes points', (tester) async {
-    await services.activities.save(fixtureActivity('emulateur_1km.gpx', 'Essai du matin'));
+    final saved = await services.activities.save(
+      fixtureActivity('emulateur_1km.gpx', 'Essai du matin'),
+    );
     await show(tester);
     await openDetail(tester, 'Essai du matin');
     await menu(tester, 'Partager en GPX');
 
+    // Relecture S4 7.2 : la vraie écriture (celle du partage), dans un dossier temporaire, puis
+    // le fichier relu comparé à la sortie rangée en base, point par point.
     expect(shared, hasLength(1));
-    final back = parseGpx(toGpx(shared.single));
-    expect(back.name, 'Essai du matin');
-    expect(back.points.length, shared.single.points.length);
+    final file = writeGpxFile(shared.single, Directory('${dir.path}/export'));
+    expect(file.path, endsWith(gpxFileName(shared.single)));
+    final back = parseGpx(file.readAsStringSync());
+    final stored = (await services.activities.load(saved.id))!;
+    expect((back.name, back.sport, back.start), (stored.name, stored.sport, stored.start));
+    expect(back.points, hasLength(stored.points.length));
+    for (var i = 0; i < stored.points.length; i++) {
+      final (p, q) = (back.points[i], stored.points[i]);
+      expect(p.time, q.time);
+      expect(p.lat, closeTo(q.lat, 1e-7));
+      expect(p.lon, closeTo(q.lon, 1e-7));
+      expect(p.ele, closeTo(q.ele!, 0.01));
+    }
 
     // Essai S4, M3 : « Enregistrer en GPX… » écrit un fichier choisi, et le dit.
     await menu(tester, 'Enregistrer en GPX…');

@@ -95,7 +95,17 @@ void main() {
     final s = computeStats(fit);
     expect(s.elapsed, 2922);
     expect(s.moving, closeTo(2862, 2)); // 47:42
-    expect(s.distance, closeTo(19994.2, 0.01 * 19994.2));
+    // Relecture S4 7.3 : au lieu de ± 1 % (200 m), la distance des mêmes points lus dans le GPX
+    // (sans ceux de l'arrêt, avec la même pause), au centimètre près (arrondi des semicercles).
+    final gpx = gpxFixture('velo_aller_retour_20km.gpx');
+    final pause = fit.pauses.single;
+    final same = [
+      for (final p in gpx.points)
+        if (!p.time.isAfter(pause.start) || !p.time.isBefore(pause.end)) p,
+    ];
+    expect(same, hasLength(fit.points.length));
+    final reference = computeStats(activityOf(same, sport: Sport.ride, pauses: fit.pauses));
+    expect(s.distance, closeTo(reference.distance, 0.05));
     expect(s.avgHr, isNotNull);
   });
 

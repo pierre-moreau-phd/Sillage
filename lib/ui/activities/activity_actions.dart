@@ -41,9 +41,8 @@ Future<bool> shareGpxFile(Activity a, {bool save = false}) async {
     return await FilePicker.saveFile(fileName: gpxFileName(a), bytes: bytes, mimeType: mime) !=
         null;
   }
-  final dir = Directory('${(await getTemporaryDirectory()).path}/export')
-    ..createSync(recursive: true);
-  final file = File('${dir.path}/${gpxFileName(a)}')..writeAsStringSync(text, flush: true);
+  final dir = Directory('${(await getTemporaryDirectory()).path}/export');
+  final file = writeGpxFile(a, dir, text: text);
   // Pas attendu : le partage vers Sillage lui-même ne finit jamais (essai S4, M4).
   unawaited(
     SharePlus.instance.share(
@@ -54,6 +53,13 @@ Future<bool> shareGpxFile(Activity a, {bool save = false}) async {
     ),
   );
   return true;
+}
+
+/// Écrit le GPX de [a] dans [dir] (créé au besoin), sous [gpxFileName] ; [text] : `toGpx(a)`
+/// déjà calculé. Synchrone (voir [shareGpxFile]).
+File writeGpxFile(Activity a, Directory dir, {String? text}) {
+  dir.createSync(recursive: true);
+  return File('${dir.path}/${gpxFileName(a)}')..writeAsStringSync(text ?? toGpx(a), flush: true);
 }
 
 /// Demande un nouveau nom ; null si l'utilisateur annule. Un nom vide n'est pas accepté.
