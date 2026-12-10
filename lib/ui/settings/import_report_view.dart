@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../data/backup.dart' show backupExtension;
 import '../../data/import_report.dart';
 import '../format.dart';
 import '../l10n/app_text.dart';
@@ -72,5 +73,10 @@ String importIssueText(AppText t, ImportIssue issue) => switch (issue.kind) {
   ImportIssueKind.noCsv => t.importIssueNoCsv,
   ImportIssueKind.failed => t.importIssueFailed(issue.detail ?? unknownValue),
   ImportIssueKind.unavailable => t.garminIssueUnavailable,
-  ImportIssueKind.unsupported => t.shareIssueUnsupported,
+  // Partagés vers Sillage : une sauvegarde ou une archive s'ouvrent ailleurs (essai S4, M4, m8).
+  ImportIssueKind.unsupported => switch (issue.file.toLowerCase()) {
+    final name when name.endsWith(backupExtension) => t.shareIssueBackup,
+    final name when name.endsWith('.zip') => t.shareIssueZip,
+    _ => t.shareIssueUnsupported,
+  },
 };

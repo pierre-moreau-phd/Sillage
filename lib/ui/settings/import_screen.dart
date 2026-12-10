@@ -176,7 +176,9 @@ class _ImportScreenState extends State<ImportScreen> {
     final idle = _phase == _Phase.idle;
     final report = _report, error = _error;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.shared.isEmpty ? t.importTitle : t.shareTitle)),
+      appBar: AppBar(
+        title: Text(widget.shared.isEmpty ? t.importTitle : t.shareTitle(widget.shared.length)),
+      ),
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: SillageSizes.gap),
         children: [

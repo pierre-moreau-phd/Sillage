@@ -8,8 +8,9 @@ import '../l10n/app_text.dart';
 import '../services.dart';
 import '../tokens.dart';
 
-/// Sauvegarde : créer un fichier `.sillage` (toutes les données) et le partager ; restaurer
-/// depuis un fichier choisi, après une confirmation explicite (tout est remplacé).
+/// Sauvegarde : créer un fichier `.sillage` (toutes les données), l'enregistrer dans un fichier
+/// choisi ou le partager ; restaurer depuis un fichier choisi, après une confirmation explicite
+/// (tout est remplacé).
 class BackupScreen extends StatefulWidget {
   /// Crée l'écran.
   const BackupScreen({super.key});
@@ -32,7 +33,11 @@ class _BackupScreenState extends State<BackupScreen> {
     });
   }
 
-  Future<void> _export() async {
+  /// Crée la sauvegarde puis l'enregistre dans un fichier choisi ([save]) ou la partage.
+  ///
+  /// Le partage n'est pas attendu : partagé vers Sillage lui-même, son futur ne finit jamais
+  /// et l'écran restait bloqué (essai S4, M4). L'état « en cours » est toujours relâché.
+  Future<void> _export({required bool save}) async {
     final services = SillageScope.of(context);
     final t = AppText.of(context);
     setState(() {
@@ -41,7 +46,7 @@ class _BackupScreenState extends State<BackupScreen> {
     });
     try {
       final dir = await services.files.tempDir();
-      // Les sauvegardes déjà partagées ne servent plus : une seule copie dans le cache.
+      // Les sauvegardes déjà faites ne servent plus : une seule copie dans le cache.
       for (final old in dir.listSync().whereType<File>()) {
         if (old.path.endsWith(backupExtension)) old.deleteSync();
       }
@@ -51,10 +56,22 @@ class _BackupScreenState extends State<BackupScreen> {
         '${dir.path}/sillage-${now.year}-${two(now.month)}-${two(now.day)}$backupExtension',
       );
       final info = await services.backup.export(file);
-      await services.files.share(file);
-      _show(t.backupCreated(info.activities));
+      if (!save) {
+        unawaited(
+          services.files.share(file).catchError((Object e) {
+            _show(t.backupFailed('$e'), failed: true);
+          }),
+        );
+        _show(t.backupCreated(info.activities));
+      } else if (await services.files.saveAs(file, mimeType: 'application/octet-stream')) {
+        _show(t.backupSaved(info.activities));
+      } else {
+        _show(t.backupSaveCancelled);
+      }
     } on Object catch (e) {
       _show(t.backupFailed('$e'), failed: true);
+    } finally {
+      if (mounted && _busy) setState(() => _busy = false);
     }
   }
 
@@ -86,6 +103,7 @@ class _BackupScreenState extends State<BackupScreen> {
     } on Object catch (e) {
       _show(t.backupFailed('$e'), failed: true);
     } finally {
+      if (mounted && _busy) setState(() => _busy = false);
       await services.files.cleanUp();
     }
   }
@@ -125,7 +143,13 @@ class _BackupScreenState extends State<BackupScreen> {
           Text(t.backupIntro, style: text.bodyLarge?.copyWith(color: colors.ink)),
           const SizedBox(height: SillageSizes.gapLarge),
           FilledButton.icon(
-            onPressed: _busy ? null : () => unawaited(_export()),
+            onPressed: _busy ? null : () => unawaited(_export(save: true)),
+            icon: const Icon(Icons.save_alt),
+            label: Text(t.backupSave),
+          ),
+          const SizedBox(height: SillageSizes.gap),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : () => unawaited(_export(save: false)),
             icon: const Icon(Icons.ios_share),
             label: Text(t.backupCreate),
           ),

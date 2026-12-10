@@ -131,10 +131,47 @@ void main() {
   testWidgets('Sauvegarde : fichier .sillage créé puis partagé', (tester) async {
     await h.services.activities.save(sampleActivity(start: DateTime.utc(2026, 11, 1)));
     await show(tester, const BackupScreen());
-    await tester.tap(find.text('Créer et partager une sauvegarde'));
+    await tester.tap(find.text('Partager une sauvegarde'));
     await pumpUntil(tester, find.text('Sauvegarde créée : 1 activité.'));
     expect(h.files.shared.single.path, endsWith(backupExtension));
     final info = (await tester.runAsync(() => h.services.backup.inspect(h.files.shared.single)))!;
+    expect(info.activities, 1);
+  });
+
+  testWidgets('Sauvegarde partagée vers Sillage lui-même (partage sans fin) : écran libre', (
+    tester,
+  ) async {
+    // Essai S4, M4 : les boutons restaient grisés et la barre tournait sans fin.
+    h.files.shareHangs = true;
+    await show(tester, const BackupScreen());
+    await tester.tap(find.text('Partager une sauvegarde'));
+    await pumpUntil(tester, find.text('Sauvegarde créée (aucune activité).'));
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    final button = tester.widget<OutlinedButton>(
+      find.ancestor(
+        of: find.text('Partager une sauvegarde'),
+        matching: find.byType(OutlinedButton),
+      ),
+    );
+    expect(button.onPressed, isNotNull);
+  });
+
+  testWidgets('Sauvegarde enregistrée dans un fichier choisi, puis restaurée depuis ce fichier', (
+    tester,
+  ) async {
+    // Essai S4, M3 : « Enregistrer sous » à côté du partage.
+    await h.services.activities.save(sampleActivity(start: DateTime.utc(2026, 11, 1)));
+    await show(tester, const BackupScreen());
+    h.files.saveAccepted = false;
+    await tester.tap(find.text('Enregistrer une sauvegarde…'));
+    await pumpUntil(tester, find.text('Enregistrement annulé : aucun fichier écrit.'));
+    h.files.saveAccepted = true;
+    await tester.tap(find.text('Enregistrer une sauvegarde…'));
+    await pumpUntil(tester, find.text('Sauvegarde enregistrée : 1 activité.'));
+    expect(h.files.saved, hasLength(1));
+    final copy = File('${h.dir.path}/copie$backupExtension')
+      ..writeAsBytesSync(h.files.saved.single);
+    final info = (await tester.runAsync(() => h.services.backup.inspect(copy)))!;
     expect(info.activities, 1);
   });
 

@@ -19,7 +19,7 @@ import 'segment_create_screen.dart';
 import 'splits_table.dart';
 import 'track_map.dart';
 
-enum _Action { rename, export, segment, delete }
+enum _Action { rename, export, save, segment, delete }
 
 /// Détail de l'activité [activityId], relu quand les activités ou les segments changent.
 class ActivityDetailScreen extends StatefulWidget {
@@ -41,7 +41,7 @@ class ActivityDetailScreen extends StatefulWidget {
   /// Ouvre l'écran d'un segment (lot S3b) ; null : passages non touchables.
   final ValueChanged<String>? onOpenSegment;
 
-  /// Partage du fichier GPX.
+  /// Partage ou enregistrement du fichier GPX.
   final GpxShare shareGpx;
 
   @override
@@ -98,9 +98,10 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
       case _Action.rename:
         final name = await askActivityName(context, a.name);
         if (name != null && name != a.name) await services.activities.rename(a.id, name);
-      case _Action.export:
+      case _Action.export || _Action.save:
         try {
-          await widget.shareGpx(a);
+          final saved = await widget.shareGpx(a, save: action == _Action.save);
+          if (action == _Action.save && saved && mounted) _message(t.activityGpxSaved);
         } on Object catch (e) {
           if (mounted) _message(t.activityExportError('$e'));
         }
@@ -156,6 +157,7 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
             itemBuilder: (_) => [
               PopupMenuItem(value: _Action.rename, child: Text(t.activityRename)),
               PopupMenuItem(value: _Action.export, child: Text(t.activityExport)),
+              PopupMenuItem(value: _Action.save, child: Text(t.activitySaveGpx)),
               PopupMenuItem(value: _Action.segment, child: Text(t.activityCreateSegment)),
               PopupMenuItem(
                 value: _Action.delete,

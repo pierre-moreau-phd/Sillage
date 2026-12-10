@@ -15,11 +15,13 @@ void main() {
   late Directory dir;
   late AppServices services;
   late List<Activity> shared;
+  late List<Activity> savedGpx;
 
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('sillage_activities_');
     services = await openActivityServices(dir);
     shared = [];
+    savedGpx = [];
   });
   tearDown(() async {
     await services.store.close();
@@ -33,7 +35,13 @@ void main() {
     await tester.pumpWidget(
       activityApp(
         services,
-        ActivitiesScreen(mapTiles: false, shareGpx: (a) async => shared.add(a)),
+        ActivitiesScreen(
+          mapTiles: false,
+          shareGpx: (a, {save = false}) async {
+            (save ? savedGpx : shared).add(a);
+            return true;
+          },
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -184,11 +192,16 @@ void main() {
     await services.activities.save(fixtureActivity('emulateur_1km.gpx', 'Essai du matin'));
     await show(tester);
     await openDetail(tester, 'Essai du matin');
-    await menu(tester, 'Exporter en GPX');
+    await menu(tester, 'Partager en GPX');
 
     expect(shared, hasLength(1));
     final back = parseGpx(toGpx(shared.single));
     expect(back.name, 'Essai du matin');
     expect(back.points.length, shared.single.points.length);
+
+    // Essai S4, M3 : « Enregistrer en GPX… » écrit un fichier choisi, et le dit.
+    await menu(tester, 'Enregistrer en GPX…');
+    expect(savedGpx, hasLength(1));
+    expect(find.text('Fichier GPX enregistré.'), findsOneWidget);
   });
 }

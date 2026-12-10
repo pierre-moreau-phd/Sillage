@@ -1,8 +1,12 @@
 /// Actions sur une activité : renommer, supprimer (confirmation), exporter en GPX.
 library;
 
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -11,8 +15,9 @@ import '../../domain/domain.dart';
 import '../l10n/app_text.dart';
 import '../tokens.dart';
 
-/// Partage le tracé de [a] en GPX (remplaçable dans les tests).
-typedef GpxShare = Future<void> Function(Activity a);
+/// Partage le tracé de [a] en GPX, ou l'enregistre dans un fichier choisi si [save] ; faux si
+/// l'utilisateur annule l'enregistrement (remplaçable dans les tests).
+typedef GpxShare = Future<bool> Function(Activity a, {bool save});
 
 /// Nom du fichier exporté : `sillage-2026-11-02-0730.gpx` (départ en heure locale). Le nom de
 /// la sortie reste dans le fichier ; le nom du fichier n'a ni espace ni accent.
@@ -23,20 +28,32 @@ String gpxFileName(Activity a) {
 }
 
 /// [GpxShare] par défaut : écrit `toGpx(a)` dans le dossier temporaire de l'application, puis
-/// ouvre la feuille de partage d'Android (`share_plus`).
+/// ouvre la feuille de partage d'Android (`share_plus`), ou le « Enregistrer sous » d'Android
+/// (`file_picker`) si [save].
 ///
 /// Écriture synchrone : les entrées-sorties asynchrones peuvent attendre derrière des
 /// recherches DNS de tuiles bloquées hors réseau (voir `map_tiles.dart`).
-Future<void> shareGpxFile(Activity a) async {
+Future<bool> shareGpxFile(Activity a, {bool save = false}) async {
+  final text = toGpx(a);
+  if (save) {
+    final bytes = Uint8List.fromList(utf8.encode(text));
+    const mime = 'application/gpx+xml';
+    return await FilePicker.saveFile(fileName: gpxFileName(a), bytes: bytes, mimeType: mime) !=
+        null;
+  }
   final dir = Directory('${(await getTemporaryDirectory()).path}/export')
     ..createSync(recursive: true);
-  final file = File('${dir.path}/${gpxFileName(a)}')..writeAsStringSync(toGpx(a), flush: true);
-  await SharePlus.instance.share(
-    ShareParams(
-      files: [XFile(file.path, mimeType: 'application/gpx+xml')],
-      subject: a.name,
+  final file = File('${dir.path}/${gpxFileName(a)}')..writeAsStringSync(text, flush: true);
+  // Pas attendu : le partage vers Sillage lui-même ne finit jamais (essai S4, M4).
+  unawaited(
+    SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(file.path, mimeType: 'application/gpx+xml')],
+        subject: a.name,
+      ),
     ),
   );
+  return true;
 }
 
 /// Demande un nouveau nom ; null si l'utilisateur annule. Un nom vide n'est pas accepté.

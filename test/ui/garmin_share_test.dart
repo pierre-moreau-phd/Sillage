@@ -154,11 +154,16 @@ void main() {
     h.share.send([
       SharedFile('Course.fit', file: copy),
       const SharedFile('photo.jpg', error: SharedError.unsupported),
+      // Essai S4, M4 et m8 : sauvegarde et archive orientées vers le bon écran.
+      const SharedFile('sillage-2026-12-09.sillage', error: SharedError.unsupported),
+      const SharedFile('export_strava.zip', error: SharedError.unsupported),
     ]);
     await pumpUntil(tester, find.text('1 sortie importée'));
-    expect(find.text('Fichier reçu'), findsOneWidget);
+    expect(find.text('Fichiers reçus'), findsOneWidget);
     expect(find.text('photo.jpg'), findsOneWidget);
     expect(find.text('Pas un fichier GPX, TCX ou FIT : non lu'), findsOneWidget);
+    expect(find.textContaining('Réglages > Sauvegarde > Restaurer'), findsOneWidget);
+    expect(find.textContaining('Réglages > Importer > Archive'), findsOneWidget);
     expect(copy.existsSync(), isFalse);
     expect(dir.existsSync(), isFalse);
     expect(await h.services.activities.count(), 1);
