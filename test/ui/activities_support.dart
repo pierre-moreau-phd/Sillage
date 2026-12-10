@@ -19,16 +19,22 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import '../support/fake_domain.dart';
 import '../support/fake_record.dart';
 
-/// Services sur une base neuve dans [dir] ; calculs dans le fil courant.
-Future<AppServices> openActivityServices(Directory dir) async {
+/// Services sur une base neuve dans [dir] ; calculs dans le fil courant. [settingsStore] et
+/// [activities] remplacent le stockage des réglages et le dépôt (pannes simulées).
+Future<AppServices> openActivityServices(
+  Directory dir, {
+  KeyValueStore? settingsStore,
+  ActivityRepository Function(SillageStore store, SettingsRepository settings)? activities,
+}) async {
   sqfliteFfiInit();
   final store = await SillageStore.open(dir, factory: databaseFactoryFfiNoIsolate);
-  final settings = SettingsRepository(MemoryKeyValueStore());
+  final settings = SettingsRepository(settingsStore ?? MemoryKeyValueStore());
   final location = FakeLocation();
   return AppServices(
     store: store,
     settings: settings,
-    activities: ActivityRepository(store, settings, worker: runInline),
+    activities:
+        activities?.call(store, settings) ?? ActivityRepository(store, settings, worker: runInline),
     segments: SegmentRepository(store, worker: runInline),
     recorder: RecorderService(
       location: location,

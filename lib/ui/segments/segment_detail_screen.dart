@@ -7,6 +7,7 @@ import '../services.dart';
 import '../sport_text.dart';
 import '../tokens.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/guarded.dart';
 import '../widgets/reload_on_changes.dart';
 import 'segment_dialogs.dart';
 import 'segment_map.dart';
@@ -92,7 +93,7 @@ class _SegmentDetailScreenState extends State<SegmentDetailScreen> with ReloadOn
         actions: [
           PopupMenuButton<_Action>(
             tooltip: t.activityMenu, // « Actions », comme le détail d'une sortie (essai S4, m5)
-            onSelected: (a) => _onAction(a, segment),
+            onSelected: (a) => runGuarded(context, () => _onAction(a, segment)),
             itemBuilder: (_) => [
               PopupMenuItem(value: _Action.rename, child: Text(t.segmentsRename)),
               PopupMenuItem(

@@ -12,7 +12,9 @@ import '../l10n/app_text.dart';
 import '../services.dart';
 import '../settings/garmin_text.dart';
 import '../sport_text.dart';
+import '../widgets/day_watch.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/guarded.dart';
 import 'activity_actions.dart';
 import 'activity_detail_screen.dart';
 import 'activity_tile.dart';
@@ -25,6 +27,7 @@ class ActivitiesScreen extends StatefulWidget {
     this.mapTiles = true,
     this.onOpenSegment,
     this.shareGpx = shareGpxFile,
+    this.clock = DateTime.now,
   });
 
   /// Charger les tuiles de carte dans le détail (faux dans les tests).
@@ -36,16 +39,30 @@ class ActivitiesScreen extends StatefulWidget {
   /// Partage d'un fichier GPX (remplaçable dans les tests).
   final GpxShare shareGpx;
 
+  /// Heure courante (semaine en cours ; remplaçable dans les tests).
+  final Clock clock;
+
   @override
   State<ActivitiesScreen> createState() => _ActivitiesScreenState();
 }
 
-class _ActivitiesScreenState extends State<ActivitiesScreen> {
+class _ActivitiesScreenState extends State<ActivitiesScreen> with DayWatch {
   StreamSubscription<void>? _changes;
   late AppServices _services;
   _ListState? _state;
   Object? _error;
   int _generation = 0;
+
+  @override
+  DateTime now() => widget.clock();
+
+  /// Nouveau jour, ou retour au premier plan : totaux de la semaine recalculés (relecture S4
+  /// 5.11), sans relire la base.
+  @override
+  void onDayChanged() {
+    final state = _state;
+    if (state != null) setState(() => _state = _ListState.of(state.items, now()));
+  }
 
   @override
   void didChangeDependencies() {
@@ -69,7 +86,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
       final items = await _services.activities.list();
       if (!mounted || generation != _generation) return;
       setState(() {
-        _state = _ListState.of(items, DateTime.now());
+        _state = _ListState.of(items, now());
         _error = null;
       });
     } on Object catch (e) {
@@ -79,13 +96,15 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
   }
 
   /// Tirer pour actualiser : synchro Garmin, puis un message (ajoutées, rien de neuf, échec).
-  Future<void> _refresh() async {
+  Future<void> _refresh() {
     final t = AppText.of(context);
-    final result = await _services.garmin.sync(
-      defaultName: (a) => proposedName(t, a.sport, a.start),
-    );
-    final text = garminResultText(t, result, asked: true);
-    if (text != null && mounted) showGarminMessage(context, text);
+    return guarded(t, ScaffoldMessenger.maybeOf(context), () async {
+      final result = await _services.garmin.sync(
+        defaultName: (a) => proposedName(t, a.sport, a.start),
+      );
+      final text = garminResultText(t, result, asked: true);
+      if (text != null && mounted) showGarminMessage(context, text);
+    });
   }
 
   void _open(ActivitySummary s) {

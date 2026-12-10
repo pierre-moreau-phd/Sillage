@@ -9,6 +9,7 @@ import '../l10n/app_text.dart';
 import '../services.dart';
 import '../sport_text.dart';
 import '../tokens.dart';
+import '../widgets/guarded.dart';
 import '../widgets/reload_on_changes.dart';
 import 'garmin_text.dart';
 import 'import_report_view.dart';
@@ -195,7 +196,7 @@ class _GarminScreenState extends State<GarminScreen> with ReloadOnChanges {
                 ),
                 if (hasKey)
                   TextButton(
-                    onPressed: _busy ? null : () => unawaited(_remove()),
+                    onPressed: _busy ? null : () => runGuarded(context, _remove),
                     child: Text(t.garminRemove),
                   ),
               ],
@@ -230,7 +231,7 @@ class _GarminScreenState extends State<GarminScreen> with ReloadOnChanges {
                     ? t.garminExpiryFromApi
                     : t.garminExpiryFromUser,
               ),
-              onTap: s.keyExpiryFromApi ? null : () => unawaited(_pickExpiry()),
+              onTap: s.keyExpiryFromApi ? null : () => runGuarded(context, _pickExpiry),
             ),
             ListTile(
               contentPadding: padding,
@@ -247,7 +248,7 @@ class _GarminScreenState extends State<GarminScreen> with ReloadOnChanges {
               trailing: IconButton(
                 tooltip: t.garminSyncNow,
                 icon: const Icon(Icons.refresh),
-                onPressed: garmin.running ? null : () => unawaited(_syncNow()),
+                onPressed: garmin.running ? null : () => runGuarded(context, _syncNow),
               ),
             ),
             for (final issue in garmin.lastIssues)
