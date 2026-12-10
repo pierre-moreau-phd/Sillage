@@ -2,6 +2,7 @@
 /// totaux, carte de chaleur et formats de fichiers. Contrat : `docs/architecture.md`.
 library;
 
+export 'file_error.dart';
 export 'formats/activity_file.dart';
 export 'formats/fit.dart';
 export 'formats/gpx.dart';

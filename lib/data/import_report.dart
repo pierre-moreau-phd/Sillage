@@ -1,6 +1,8 @@
 /// Rapport d'un import : importées, ignorées (doublons), en erreur avec leur raison.
 library;
 
+import '../domain/domain.dart' show FileError;
+
 /// Raison d'une erreur d'import (le texte affiché vient des ARB, selon le type).
 enum ImportIssueKind {
   /// Fichier cité par `activities.csv` mais absent du dossier.
@@ -10,13 +12,14 @@ enum ImportIssueKind {
   unreadable,
 
   /// Contenu refusé par le lecteur (format inconnu, XML ou FIT invalide, aucun point GPS) ;
-  /// [ImportIssue.detail] : message du lecteur.
+  /// [ImportIssue.error] : la raison du lecteur.
   invalid,
 
-  /// `activities.csv` absent ou illisible.
+  /// `activities.csv` absent ou illisible ; [ImportIssue.error] : la raison du lecteur s'il a
+  /// été lu.
   noCsv,
 
-  /// Autre erreur ; [ImportIssue.detail] : message de l'erreur.
+  /// Autre erreur ; [ImportIssue.detail] : message de l'erreur (technique, pas affiché).
   failed,
 
   /// Fichier d'une sortie Garmin introuvable ou interdit au téléchargement (403, 404, 410).
@@ -25,8 +28,8 @@ enum ImportIssueKind {
   /// Fichier partagé qui n'est ni un GPX, ni un TCX, ni un FIT (d'après son nom) : pas lu.
   unsupported,
 
-  /// Fichier lisible sans aucune position GPS (tapis, salle) ; [ImportIssue.detail] : message
-  /// du lecteur. La synchro Garmin compte ces séances à part.
+  /// Fichier lisible sans aucune position GPS (tapis, salle). La synchro Garmin compte ces
+  /// séances à part.
   noTrack,
 
   /// Fichier plus gros que `maxImportBytes` : pas lu (relecture S4 2.1).
@@ -40,19 +43,25 @@ enum ImportIssueKind {
 /// Une erreur d'import.
 class ImportIssue {
   /// Crée une erreur.
-  const ImportIssue(this.file, this.kind, [this.detail]);
+  const ImportIssue(this.file, this.kind, [this.detail, this.error]);
 
-  /// Nom du fichier en cause (chemin relatif dans une archive).
+  /// Nom du fichier en cause (chemin relatif dans une archive) ; vide pour une sortie Garmin
+  /// sans nom (l'écran la nomme).
   final String file;
 
   /// Type d'erreur.
   final ImportIssueKind kind;
 
-  /// Précision (message du lecteur ou du système), en français si elle vient du domaine.
+  /// Détail technique (message du lecteur ou du système) : pour le journal, jamais affiché.
   final String? detail;
 
+  /// Raison donnée par le lecteur (`FileFormatException`), traduite par l'écran.
+  final FileError? error;
+
   @override
-  String toString() => '$file : ${kind.name}${detail == null ? '' : ' ($detail)'}';
+  String toString() =>
+      '$file : ${kind.name}${error == null ? '' : ' ${error!.name}'}'
+      '${detail == null ? '' : ' ($detail)'}';
 }
 
 /// Bilan d'un import.

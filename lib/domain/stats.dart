@@ -14,8 +14,13 @@ const double maxAccuracy = 25;
 /// Durée minimale sous `Sport.autoPauseSpeed` pour déclencher la pause automatique, en secondes.
 const double autoPauseMinSeconds = 5;
 
-/// Fenêtre de lissage de la vitesse (vitesse max, vitesse en direct), en secondes.
+/// Fenêtre de lissage de la vitesse en direct et du profil de vitesse, en secondes.
 const double speedWindowSeconds = 10;
+
+/// Fenêtre de la vitesse (et de l'allure) maximale, en secondes de temps actif : la meilleure
+/// moyenne sur 30 s. Sur 10 s, un saut du bruit GPS au départ faisait le maximum (essai S4 m4) ;
+/// la courbe d'allure est lissée sur la même durée.
+const double maxSpeedWindowSeconds = 30;
 
 /// Hystérésis du dénivelé : une variation d'altitude n'est comptée qu'au-delà de ce seuil, en m.
 const double elevationHysteresis = 3;
@@ -121,7 +126,7 @@ class ActivityStats {
   /// Vitesse moyenne en m/s = [distance] / [moving] (0 si [moving] est nul).
   final double avgSpeed;
 
-  /// Vitesse maximale en m/s, lissée sur `speedWindowSeconds` (10 s).
+  /// Vitesse maximale en m/s : meilleure moyenne sur `maxSpeedWindowSeconds` (30 s).
   final double maxSpeed;
 
   /// Dénivelé positif en mètres, hystérésis de 3 m ; null sans altitude.

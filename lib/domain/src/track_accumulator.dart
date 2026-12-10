@@ -9,7 +9,8 @@ import 'dart:math' as math;
 
 import '../models.dart';
 import '../sport.dart';
-import '../stats.dart' show autoPauseMinSeconds, elevationHysteresis, speedWindowSeconds;
+import '../stats.dart'
+    show autoPauseMinSeconds, elevationHysteresis, maxSpeedWindowSeconds, speedWindowSeconds;
 import 'track_filter.dart';
 
 /// Nombre d'altitudes de la moyenne glissante (lissage léger avant l'hystérésis).
@@ -30,7 +31,9 @@ const double autoPauseMovingFactor = 2;
 ///   [autoPauseMovingFactor] × le seuil) ; une suite ininterrompue de segments lents sort du
 ///   temps de déplacement dès qu'elle dure au moins 5 s (un arrêt de 4 s compte) ;
 /// - vitesse lissée : distance sur la fenêtre des 10 dernières secondes de temps actif (temps
-///   écoulé moins les pauses manuelles) ; la vitesse max ne prend que des fenêtres pleines ;
+///   écoulé moins les pauses manuelles) ;
+/// - vitesse max : meilleure distance sur une fenêtre pleine de 30 s de temps actif (à défaut,
+///   vitesse moyenne active) ;
 /// - dénivelé : moyenne glissante des [elevationSmoothingPoints] dernières altitudes, puis
 ///   hystérésis de 3 m ; tout repart de zéro après une pause manuelle.
 class TrackAccumulator {
@@ -84,7 +87,7 @@ class TrackAccumulator {
 
   double _maxFull = 0;
   bool _anyFull = false;
-  int _boundary = 0, _pauseStart = 0, _speedStart = 0, _marked = 0;
+  int _boundary = 0, _pauseStart = 0, _speedStart = 0, _maxStart = 0, _marked = 0;
   // Suite de segments lents en cours : segments pas encore retirés, durée, retirée ou non.
   final List<int> _run = [];
   double _runSeconds = 0;
@@ -97,8 +100,12 @@ class TrackAccumulator {
   /// Distance totale, en mètres.
   double get distance => cumDist.isEmpty ? 0 : cumDist.last;
 
-  /// Vitesse max lissée : meilleure fenêtre pleine de 10 s ; à défaut, vitesse moyenne active.
-  double get maxSpeed => _anyFull ? _maxFull : (speed.isEmpty ? 0 : speed.last);
+  /// Vitesse max : meilleure fenêtre pleine de 30 s ; à défaut, vitesse moyenne active.
+  double get maxSpeed {
+    if (_anyFull) return _maxFull;
+    final span = active.isEmpty ? 0.0 : active.last;
+    return span > 0 ? distance / span : 0;
+  }
 
   /// Ajoute [p] ; [afterPause] : une pause manuelle sépare [p] du point précédent.
   void add(TrackPoint p, {bool afterPause = false}) {
@@ -189,9 +196,15 @@ class TrackAccumulator {
     }
     final j = _speedStart;
     final span = active[i] - active[j];
-    final v = span > 0 ? (cumDist[i] - cumDist[j]) / span : 0.0;
-    speed.add(v);
-    if (active[j] <= limit && span > 0) {
+    speed.add(span > 0 ? (cumDist[i] - cumDist[j]) / span : 0.0);
+    final maxLimit = active[i] - maxSpeedWindowSeconds;
+    while (_maxStart + 1 < i && active[_maxStart + 1] <= maxLimit) {
+      _maxStart++;
+    }
+    final m = _maxStart;
+    final maxSpan = active[i] - active[m];
+    if (active[m] <= maxLimit && maxSpan > 0) {
+      final v = (cumDist[i] - cumDist[m]) / maxSpan;
       _anyFull = true;
       if (v > _maxFull) _maxFull = v;
     }

@@ -15,8 +15,11 @@
     <!-- Tuiles OpenStreetMap (décision 002). -->
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- Sauvegarde Android : le coffre (préférences chiffrées de flutter_secure_storage, dont
-         la clé Garmin) en est exclu ; sa clé de chiffrement reste dans le Keystore du téléphone. -->
+    <!-- Sauvegarde Android (décision 004) : rien dans le nuage ; au transfert d'appareil à
+         appareil, la base et les tracés seulement. Le coffre (préférences chiffrées de
+         flutter_secure_storage, dont la clé Garmin) n'en fait jamais partie. Règles :
+         xml/data_extraction_rules.xml (Android 12+), xml-v28/backup_rules.xml (9 à 11),
+         xml/backup_rules.xml (7 et 8). -->
     <application
         android:label="Sillage"
         android:name="${applicationName}"

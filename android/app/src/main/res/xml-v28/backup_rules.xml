@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sauvegarde Android 9 à 11 (API 28 à 30), décision 004. Une liste d'inclusions : seuls ces
+     fichiers partent, et seulement lors d'un transfert d'appareil à appareil
+     (requireFlags="deviceToDeviceTransfer") ; la sauvegarde dans le nuage reste vide. Ni le
+     journal d'une sortie en cours, ni le coffre (préférences partagées) n'y sont.
+     Android 12+ lit data_extraction_rules.xml ; Android 7 et 8, xml/backup_rules.xml.
+     Vérifié par test/data/android_backup_rules_test.dart. -->
+<full-backup-content>
+    <include domain="root" path="app_flutter/sillage.db" requireFlags="deviceToDeviceTransfer" />
+    <include domain="root" path="app_flutter/sillage.db-wal" requireFlags="deviceToDeviceTransfer" />
+    <include domain="root" path="app_flutter/sillage.db-journal" requireFlags="deviceToDeviceTransfer" />
+    <include domain="root" path="app_flutter/tracks/" requireFlags="deviceToDeviceTransfer" />
+</full-backup-content>

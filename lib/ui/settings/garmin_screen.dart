@@ -254,7 +254,7 @@ class _GarminScreenState extends State<GarminScreen> with ReloadOnChanges {
               ListTile(
                 contentPadding: padding,
                 dense: true,
-                title: Text(issue.file),
+                title: Text(importIssueLabel(t, issue)),
                 subtitle: Text(importIssueText(t, issue)),
               ),
           ],

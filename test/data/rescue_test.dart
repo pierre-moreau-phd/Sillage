@@ -6,8 +6,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sillage/data/activity_repository.dart';
 import 'package:sillage/data/backup.dart';
+import 'package:sillage/data/migrations.dart';
 import 'package:sillage/data/settings_repository.dart';
 import 'package:sillage/data/store.dart';
+import 'package:sillage/ui/error_text.dart';
+import 'package:sillage/ui/l10n/app_text.dart';
 import 'package:sillage/ui/rescue_app.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -41,6 +44,23 @@ void main() {
     expect(kept.single.readAsStringSync(), 'pas une base SQLite');
   });
 
+  test('base d’une version plus récente : NewerDataException, raison traduite (6.1)', () async {
+    final root = await Directory.systemTemp.createTemp('secours_futur_');
+    addTearDown(() => root.delete(recursive: true));
+    final db = await databaseFactoryFfi.openDatabase('${root.path}/${SillageStore.databaseName}');
+    await db.execute('PRAGMA user_version = ${schemaVersion + 1}');
+    await db.close();
+    await expectLater(
+      SillageStore.open(root, factory: databaseFactoryFfi),
+      throwsA(isA<NewerDataException>().having((e) => e.found, 'found', schemaVersion + 1)),
+    );
+    final t = lookupAppText(const Locale('fr'));
+    expect(
+      errorText(t, NewerDataException(schemaVersion + 1, schemaVersion)),
+      "données d'une version plus récente de Sillage : mets l'application à jour",
+    );
+  });
+
   testWidgets('écran de secours : message, puis Restaurer avec le fichier choisi', (tester) async {
     final files = FakeFileActions(Directory.systemTemp);
     final picked = File('${Directory.systemTemp.path}/choisie.sillage');
@@ -51,18 +71,27 @@ void main() {
         files: files,
         restore: (file) async {
           restored.add(file);
-          throw const FormatException('Pas une sauvegarde Sillage.');
+          throw const BackupException(BackupError.notBackup);
         },
       ),
     );
     await tester.pumpAndSettle();
     expect(find.text('Données illisibles'), findsOneWidget);
     expect(find.textContaining('Rien n\'a été effacé'), findsOneWidget);
+    // Raison traduite, pas le message brut de l'exception (relecture S4 6.1).
+    expect(
+      find.text('Raison : fichier ou stockage inaccessible (téléphone plein ?)'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('base illisible'), findsNothing);
     files.pick = picked;
     await tester.tap(find.text('Restaurer une sauvegarde'));
     await tester.pumpAndSettle();
     expect(restored, [picked]);
-    expect(find.textContaining('Pas une sauvegarde Sillage.'), findsOneWidget);
+    expect(
+      find.text("Sauvegarde refusée : ce fichier n'est pas une sauvegarde Sillage lisible"),
+      findsOneWidget,
+    );
     expect(find.byType(LinearProgressIndicator), findsNothing);
   });
 }

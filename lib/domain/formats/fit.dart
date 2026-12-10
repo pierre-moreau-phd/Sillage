@@ -3,6 +3,7 @@ library;
 
 import 'dart:typed_data';
 
+import '../file_error.dart';
 import '../models.dart';
 import '../sport.dart';
 import '../src/fit_decoder.dart';
@@ -13,8 +14,8 @@ import '../src/import_guard.dart';
 /// `session` (`other` sinon), nom vide.
 ///
 /// Rend une activité de source `fit`, d'identifiant neuf (`newId`), aux points nettoyés
-/// (`cleanTrack`). Lève `FormatException` avec un message clair si l'en-tête ou un message est
-/// invalide, ou s'il n'y a aucun point GPS.
+/// (`cleanTrack`). Lève `FileFormatException` si l'en-tête ou un message est invalide
+/// (`corrupt`), s'il n'y a aucun point (`noPoints`) ou aucune position (`NoTrackException`).
 ///
 /// Précisions (S1) :
 /// - protocole : voir `src/fit_decoder.dart` (en-tête de 12 ou 14 octets, CRC, fichiers
@@ -32,7 +33,7 @@ import '../src/import_guard.dart';
 ///
 /// [sport], s'il est fourni, prime sur le sport du fichier, pour le nettoyage (plafond de
 /// vitesse) comme pour `Activity.sport` (fichier sans type, sport connu par ailleurs).
-Activity parseFit(Uint8List bytes, {Sport? sport}) => guardImport('FIT', () {
+Activity parseFit(Uint8List bytes, {Sport? sport}) => guardImport(() {
   final messages = decodeFit(bytes);
   Sport? sessionSport, profileSport;
   final raw = <TrackPoint>[];
@@ -53,15 +54,8 @@ Activity parseFit(Uint8List bytes, {Sport? sport}) => guardImport('FIT', () {
         if (m.number(0) == 0 && ts != null && type != null) timer.add((ts.toInt(), type.toInt()));
     }
   }
-  if (raw.isEmpty && records > 0) {
-    throw const NoTrackException(
-      'Ce FIT n\'a aucune position GPS (sortie sur tapis ou en salle ?) : '
-      'Sillage ne garde que les sorties avec un tracé.',
-    );
-  }
-  if (raw.isEmpty) {
-    throw const FormatException('Ce FIT ne contient aucun point d\'activité (message record).');
-  }
+  if (raw.isEmpty && records > 0) throw NoTrackException('$records record sans position');
+  if (raw.isEmpty) throw const FileFormatException(FileError.noPoints, 'aucun message record');
   final chosen = sport ?? sessionSport ?? profileSport ?? Sport.other;
   final pauses = _pauses(timer);
   final kept = [
@@ -69,7 +63,6 @@ Activity parseFit(Uint8List bytes, {Sport? sport}) => guardImport('FIT', () {
       if (!pauses.any((r) => p.time.isAfter(r.start) && p.time.isBefore(r.end))) p,
   ];
   return importedActivity(
-    format: 'FIT',
     source: ActivitySource.fit,
     sport: chosen,
     name: '',

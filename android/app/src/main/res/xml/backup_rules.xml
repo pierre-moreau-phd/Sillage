@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Sauvegarde Android (jusqu'à Android 11) : les préférences partagées, où flutter_secure_storage
-     range le coffre chiffré (clé Garmin), n'en font pas partie. Sillage n'y range rien d'autre.
-     Le journal d'une sortie en cours (app_flutter/, domaine root) non plus : restauré sur un
-     autre téléphone, il proposerait de reprendre une vieille sortie (relecture S4 2.2). Base et
-     tracés : sauvegardés, en attendant une décision sur « 100 % locale ». -->
+<!-- Sauvegarde Android 7 et 8 (API 24 à 27), décision 004 : rien n'est sauvegardé. Ces versions
+     ne distinguent pas le nuage du transfert d'appareil à appareil (l'attribut requireFlags
+     arrive avec Android 9, voir xml-v28/backup_rules.xml) : tout est exclu, transfert compris.
+     Vérifié par test/data/android_backup_rules_test.dart. -->
 <full-backup-content>
+    <exclude domain="root" path="." />
+    <exclude domain="file" path="." />
+    <exclude domain="database" path="." />
     <exclude domain="sharedpref" path="." />
-    <exclude domain="root" path="app_flutter/recording.journal" />
+    <exclude domain="external" path="." />
 </full-backup-content>

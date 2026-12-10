@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../domain/domain.dart';
+import '../error_text.dart';
 import '../l10n/app_text.dart';
 import '../services.dart';
 import '../settings/garmin_text.dart';
@@ -112,7 +113,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> {
         EmptyState(
           icon: Icons.error_outline,
           title: t.tabActivities,
-          body: t.activitiesLoadError('$_error'),
+          body: t.activitiesLoadError(errorText(t, _error!)),
         ),
       );
     } else if (state == null) {

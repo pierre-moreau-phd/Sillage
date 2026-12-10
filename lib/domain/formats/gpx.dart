@@ -1,6 +1,7 @@
 /// Lecture et écriture GPX 1.1.
 library;
 
+import '../file_error.dart';
 import '../models.dart';
 import '../sport.dart';
 import '../src/import_guard.dart';
@@ -12,8 +13,8 @@ import '../src/xml_lite.dart';
 ///
 /// Rend une activité de source `gpx`, d'identifiant neuf (`newId`), aux points nettoyés
 /// (`cleanTrack`) ; nom = `trk/name` (vide sinon) ; sport d'après `trk/type` (`other` sinon).
-/// Lève `FormatException` avec un message clair si le XML est invalide ou s'il n'y a aucun point
-/// horodaté.
+/// Lève `FileFormatException` si le XML est invalide (`corrupt`), n'est pas un GPX
+/// (`wrongFormat`) ou s'il n'y a aucun point horodaté (`noPoints`).
 ///
 /// Précisions (S1) : un `trkpt` sans `time` ou sans coordonnées lisibles est ignoré ; la
 /// fréquence cardiaque est lue dans le premier élément `hr` de ses `extensions` (Garmin
@@ -25,11 +26,9 @@ import '../src/xml_lite.dart';
 ///
 /// [sport], s'il est fourni, prime sur le sport du fichier, pour le nettoyage (plafond de
 /// vitesse) comme pour `Activity.sport` (fichier sans type, sport connu par ailleurs).
-Activity parseGpx(String xml, {Sport? sport}) => guardImport('GPX', () {
+Activity parseGpx(String xml, {Sport? sport}) => guardImport(() {
   final root = parseXml(xml);
-  if (root.name != 'gpx') {
-    throw FormatException('Ce fichier n\'est pas un GPX (racine <${root.name}>).');
-  }
+  if (root.name != 'gpx') throw FileFormatException(FileError.wrongFormat, '<${root.name}>');
   final tracks = root.all('trk').toList();
   final first = tracks.isEmpty ? null : tracks.first;
   final raw = <TrackPoint>[];
@@ -41,10 +40,9 @@ Activity parseGpx(String xml, {Sport? sport}) => guardImport('GPX', () {
       }
     }
   }
-  if (raw.isEmpty) throw const FormatException('Ce GPX ne contient aucun point horodaté.');
+  if (raw.isEmpty) throw const FileFormatException(FileError.noPoints, 'aucun trkpt horodaté');
   final chosen = sport ?? sportFromLabel(first?.child('type')?.text ?? '') ?? Sport.other;
   return importedActivity(
-    format: 'GPX',
     source: ActivitySource.gpx,
     sport: chosen,
     // Nom du tracé, à défaut celui des métadonnées (relecture S4 3.9).

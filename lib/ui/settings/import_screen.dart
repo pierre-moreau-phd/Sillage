@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../../data/import_report.dart';
 import '../../data/strava_zip.dart';
 import '../../domain/domain.dart';
+import '../error_text.dart';
 import '../l10n/app_text.dart';
 import '../services.dart';
 import '../share/share_inbox.dart';
@@ -72,7 +73,7 @@ class _ImportScreenState extends State<ImportScreen> {
     try {
       return await open();
     } on Object catch (e) {
-      _end(error: t.importFailed('$e'));
+      _end(error: t.importFailed(errorText(t, e)));
       return null;
     } finally {
       _picking = false;
@@ -110,7 +111,7 @@ class _ImportScreenState extends State<ImportScreen> {
       );
       _end(report: report);
     } on Object catch (e) {
-      _end(error: t.importFailed('$e'));
+      _end(error: t.importFailed(errorText(t, e)));
     } finally {
       await services.files.cleanUp();
     }
@@ -144,7 +145,7 @@ class _ImportScreenState extends State<ImportScreen> {
         ),
       );
     } on Object catch (e) {
-      _end(error: t.importFailed('$e'));
+      _end(error: t.importFailed(errorText(t, e)));
     } finally {
       // Les copies de MainActivity, chacune dans son dossier : le dossier vide part aussi.
       for (final copy in copies) {
@@ -183,7 +184,7 @@ class _ImportScreenState extends State<ImportScreen> {
         },
       );
     } on Object catch (e) {
-      _end(error: t.importFailed('$e'));
+      _end(error: t.importFailed(errorText(t, e)));
     } finally {
       if (work != null && work.existsSync()) work.deleteSync(recursive: true);
       await services.files.cleanUp();

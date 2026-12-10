@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sillage/domain/domain.dart';
 
@@ -98,10 +100,34 @@ void main() {
   });
 
   group('vitesse, pauses, cardio', () {
-    test('vitesse max lissée sur 10 s', () {
-      // 3 s à 8 m/s au milieu d'une course à 4 m/s.
+    test('vitesse max : meilleure moyenne sur 30 s', () {
+      expect(maxSpeedWindowSeconds, 30);
+      // 3 s à 8 m/s au milieu d'une course à 4 m/s : dilués dans 30 s.
       final a = activityOf(eastTrack(120, (t) => t > 60 && t <= 63 ? 8 : 4));
-      expect(computeStats(a).maxSpeed, closeTo((3 * 8 + 7 * 4) / 10, 1e-4));
+      expect(computeStats(a).maxSpeed, closeTo((3 * 8 + 27 * 4) / 30, 1e-4));
+      // Sortie plus courte que la fenêtre : vitesse moyenne active.
+      final short = activityOf(eastTrack(20, (t) => t <= 10 ? 2 : 4));
+      expect(computeStats(short).maxSpeed, closeTo((10 * 2 + 10 * 4) / 20, 1e-4));
+    });
+
+    test('vitesse max : un saut du bruit GPS au départ ne fait plus le maximum (essai S4 m4)', () {
+      // Course régulière à 5:30 /km ; au départ, un point décalé de 8 m sur le côté ajoute
+      // 2 × (√(v² + 8²) − v) ≈ 11 m. Sur 10 s, l'allure max tombait à 4:08 /km (essai) ;
+      // sur 30 s, le surplus est dilué : un peu moins de 5:00, comme la courbe.
+      const v = 1000 / 330;
+      final points = eastTrack(330, (_) => v);
+      final p = points[3];
+      points[3] = TrackPoint(time: p.time, lat: p.lat + northDegrees(8), lon: p.lon);
+      final extra = 2 * (math.sqrt(v * v + 64) - v);
+      final max = computeStats(activityOf(points)).maxSpeed;
+      expect(max, closeTo(v + extra / 30, 1e-3));
+      expect(1000 / max, greaterThan(290)); // plus lente que 4:50 /km
+      // La vitesse en direct reste lissée sur 10 s : le saut y paraît en entier.
+      final live = LiveTracker(Sport.run);
+      for (final q in points.take(12)) {
+        live.add(q);
+      }
+      expect(live.snapshot.speed, closeTo(v + extra / 10, 1e-3));
     });
 
     test('pause automatique : arrêt de 30 s retiré, arrêt de 4 s compté', () {

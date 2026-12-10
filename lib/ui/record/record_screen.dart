@@ -10,6 +10,7 @@ import '../../domain/domain.dart';
 import '../../record/location_source.dart';
 import '../../record/permissions.dart';
 import '../../record/recorder_service.dart';
+import '../error_text.dart';
 import '../l10n/app_text.dart';
 import '../sport_text.dart';
 import 'before_view.dart';
@@ -186,7 +187,7 @@ class _RecordScreenState extends State<RecordScreen> with WidgetsBindingObserver
     try {
       await action();
     } on Object catch (e) {
-      if (mounted) _snack(error('$e'));
+      if (mounted) _snack(error(errorText(AppText.of(context), e)));
     } finally {
       if (mounted) setState(() => _busy = false);
       _syncPreview();

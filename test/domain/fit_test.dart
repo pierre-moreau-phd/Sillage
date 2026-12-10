@@ -8,8 +8,12 @@ import 'package:sillage/domain/src/fit_decoder.dart';
 import '../../tool/parcours/fit_writer.dart' as writer;
 import 'helpers.dart';
 
-Matcher _formatContaining(String text) =>
-    throwsA(isA<FormatException>().having((e) => e.message, 'message', contains(text)));
+/// Refus du lecteur : code [error] (traduit par l'écran), détail technique contenant [text].
+Matcher _refused(FileError error, [String text = '']) => throwsA(
+  isA<FileFormatException>()
+      .having((e) => e.error, 'error', error)
+      .having((e) => e.message, 'message', contains(text)),
+);
 
 /// Petit FIT : séance (sport, sous-sport) facultative et trois points.
 Uint8List _small({int? sport, int? subSport, bool bigEndian = false}) {
@@ -96,7 +100,10 @@ void main() {
   });
 
   test('tapis sans GPS : refusé avec un message clair', () {
-    expect(() => parseFit(fixtureBytes('tapis_sans_gps.fit')), _formatContaining('tapis'));
+    expect(
+      () => parseFit(fixtureBytes('tapis_sans_gps.fit')),
+      throwsA(isA<NoTrackException>().having((e) => e.error, 'error', FileError.noPosition)),
+    );
   });
 
   test('CRC à 0 (non calculés) tolérés', () {
@@ -110,20 +117,23 @@ void main() {
 
   test('CRC faux : fichier ou en-tête corrompu', () {
     final data = Uint8List.fromList(bBytes)..[500] ^= 0x01;
-    expect(() => parseFit(data), _formatContaining('CRC du fichier'));
+    expect(() => parseFit(data), _refused(FileError.corrupt, 'CRC du fichier'));
     final header = Uint8List.fromList(bBytes)..[2] ^= 0x01;
-    expect(() => parseFit(header), _formatContaining('en-tête'));
+    expect(() => parseFit(header), _refused(FileError.corrupt, 'en-tête'));
   });
 
   test('erreurs claires : pas un FIT, tronqué, type local non défini, vide', () {
     expect(
       () => parseFit(Uint8List.fromList(utf8.encode('<gpx>...</gpx>'))),
-      _formatContaining('.FIT'),
+      _refused(FileError.corrupt, '.FIT'),
     );
-    expect(() => parseFit(Uint8List.sublistView(bBytes, 0, 1000)), _formatContaining('tronqué'));
-    expect(() => parseFit(_wrap([0x05, 1, 2, 3])), _formatContaining('sans définition'));
-    expect(() => parseFit(Uint8List(0)), _formatContaining('trop court'));
-    expect(() => parseFit(_wrap([])), _formatContaining('aucun point'));
+    expect(
+      () => parseFit(Uint8List.sublistView(bBytes, 0, 1000)),
+      _refused(FileError.corrupt, 'tronqué'),
+    );
+    expect(() => parseFit(_wrap([0x05, 1, 2, 3])), _refused(FileError.corrupt, 'sans définition'));
+    expect(() => parseFit(Uint8List(0)), _refused(FileError.corrupt, 'trop court'));
+    expect(() => parseFit(_wrap([])), _refused(FileError.noPoints));
   });
 
   test('sport : séance, sous-sport, défaut autre, sport imposé', () {

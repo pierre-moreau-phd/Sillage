@@ -79,17 +79,6 @@ class TimeRange {
   String toString() => 'TimeRange(${start.toIso8601String()} → ${end.toIso8601String()})';
 }
 
-/// Fichier d'activité lisible mais sans aucune position GPS (tapis, salle, musculation) :
-/// Sillage ne garde que les sorties avec un tracé.
-///
-/// Précision (S3c) : sous-classe de `FormatException` (même message, même traitement par les
-/// appelants qui ne la distinguent pas) ; la synchro Garmin compte ces séances à part, sans les
-/// traiter comme des fichiers refusés.
-class NoTrackException extends FormatException {
-  /// Crée l'erreur.
-  const NoTrackException(super.message);
-}
-
 /// Valeurs permises pour [Activity.source].
 abstract final class ActivitySource {
   /// Enregistrée par Sillage.

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/backup.dart' show backupExtension;
 import '../../data/import_report.dart';
-import '../format.dart';
+import '../error_text.dart';
 import '../l10n/app_text.dart';
 import '../tokens.dart';
 
@@ -47,7 +47,10 @@ class ImportReportView extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(issue.file, style: text.bodyMedium?.copyWith(color: colors.ink)),
+                    Text(
+                      importIssueLabel(t, issue),
+                      style: text.bodyMedium?.copyWith(color: colors.ink),
+                    ),
                     Text(
                       importIssueText(t, issue),
                       style: text.bodySmall?.copyWith(color: colors.muted),
@@ -62,18 +65,22 @@ class ImportReportView extends StatelessWidget {
   }
 }
 
-/// Raison d'une erreur d'import, en français. Le détail du lecteur (déjà en français) est
-/// repris pour un fichier refusé ; celui du système, souvent en anglais, n'est montré que pour
-/// une erreur inattendue.
+/// Fichier en cause ; une sortie Garmin sans nom est nommée ici (relecture S4 6.1).
+String importIssueLabel(AppText t, ImportIssue issue) =>
+    issue.file.isEmpty ? t.garminUnnamed : issue.file;
+
+/// Raison d'une erreur d'import, en français, d'après son type et le code du lecteur ; le
+/// détail technique (message du système ou du lecteur) n'est jamais montré (relecture S4 6.1).
 String importIssueText(AppText t, ImportIssue issue) => switch (issue.kind) {
   ImportIssueKind.missingFile => t.importIssueMissing,
   ImportIssueKind.unreadable => t.importIssueUnreadable,
-  ImportIssueKind.invalid => t.importIssueInvalid(issue.detail ?? unknownValue),
+  ImportIssueKind.invalid => t.importIssueInvalid(_reason(t, issue)),
   // Phrase propre plutôt que « Refusé : Ce FIT … : … » (essai S4, m12).
   ImportIssueKind.noTrack => t.importIssueNoTrack,
   ImportIssueKind.noFile => t.importIssueNoFile,
-  ImportIssueKind.noCsv => t.importIssueNoCsv,
-  ImportIssueKind.failed => t.importIssueFailed(issue.detail ?? unknownValue),
+  ImportIssueKind.noCsv =>
+    issue.error == null ? t.importIssueNoCsv : t.importIssueNoCsvReason(_reason(t, issue)),
+  ImportIssueKind.failed => t.importIssueFailed,
   ImportIssueKind.unavailable => t.garminIssueUnavailable,
   ImportIssueKind.tooLarge => t.importIssueTooLarge,
   // Partagés vers Sillage : une sauvegarde ou une archive s'ouvrent ailleurs (essai S4, M4, m8).
@@ -83,3 +90,8 @@ String importIssueText(AppText t, ImportIssue issue) => switch (issue.kind) {
     _ => t.shareIssueUnsupported,
   },
 };
+
+String _reason(AppText t, ImportIssue issue) {
+  final error = issue.error;
+  return error == null ? t.errorUnreadable : fileErrorText(t, error, issue.detail ?? '');
+}

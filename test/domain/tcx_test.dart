@@ -57,14 +57,16 @@ void main() {
   });
 
   test('erreurs claires', () {
-    expect(() => parseTcx('<gpx></gpx>'), throwsFormatException);
+    Matcher refused(FileError error) =>
+        throwsA(isA<FileFormatException>().having((e) => e.error, 'error', error));
+    expect(() => parseTcx('<gpx></gpx>'), refused(FileError.wrongFormat));
     expect(
       () => parseTcx('<TrainingCenterDatabase><Activities/></TrainingCenterDatabase>'),
-      throwsA(isA<FormatException>().having((e) => e.message, 'message', contains('aucune'))),
+      refused(FileError.noPoints),
     );
     expect(
       () => parseTcx(_tcx('Running', '<Trackpoint><Time>2026-01-01T00:00:00Z</Time></Trackpoint>')),
-      throwsA(isA<FormatException>().having((e) => e.message, 'message', contains('GPS'))),
+      refused(FileError.noPoints),
     );
   });
 }

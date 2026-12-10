@@ -5,6 +5,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../../domain/domain.dart';
+import '../error_text.dart';
 import '../format.dart';
 import '../l10n/app_text.dart';
 import '../services.dart';
@@ -75,7 +76,7 @@ class _SegmentCreateScreenState extends State<SegmentCreateScreen> {
     } on Object catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
-      messenger.showSnackBar(SnackBar(content: Text(t.segmentCreateError('$e'))));
+      messenger.showSnackBar(SnackBar(content: Text(t.segmentCreateError(errorText(t, e)))));
     }
   }
 

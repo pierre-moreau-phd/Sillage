@@ -74,8 +74,8 @@ void main() {
   test('un fichier qui n’est pas une sauvegarde est refusé sans rien toucher', () async {
     await activities.save(sampleActivity());
     final junk = File('${out.path}/faux$backupExtension')..writeAsStringSync('pas un zip');
-    await expectLater(backup.restore(junk), throwsFormatException);
-    await expectLater(backup.inspect(junk), throwsFormatException);
+    await expectLater(backup.restore(junk), _refused(BackupError.notBackup));
+    await expectLater(backup.inspect(junk), _refused(BackupError.notBackup));
     expect(await activities.count(), 1);
   });
 
@@ -95,8 +95,36 @@ void main() {
       ..addFile(ArchiveFile.string('sillage.db', ''));
     final file = File('${out.path}/futur$backupExtension')
       ..writeAsBytesSync(ZipEncoder().encode(zip));
-    await expectLater(backup.inspect(file), throwsFormatException);
-    await expectLater(backup.restore(file), throwsFormatException);
+    await expectLater(backup.inspect(file), _refused(BackupError.tooRecent));
+    await expectLater(backup.restore(file), _refused(BackupError.tooRecent));
+  });
+
+  test('tracés manquants : comptés à l’export et à la lecture, restaurés sans eux (1.8)', () async {
+    final a = sampleActivity(start: DateTime.utc(2026, 1, 1), name: 'A');
+    final b = sampleActivity(start: DateTime.utc(2026, 2, 1), name: 'B');
+    final c = sampleActivity(start: DateTime.utc(2026, 3, 1), name: 'C');
+    for (final x in [a, b, c]) {
+      await activities.save(x);
+    }
+    File('${store.tracksDir.path}/${b.id}.trk').deleteSync();
+    File('${store.tracksDir.path}/${c.id}.trk').deleteSync();
+    final file = File('${out.path}/trous$backupExtension');
+    final exported = await backup.export(file);
+    expect((exported.activities, exported.tracks, exported.missingTracks), (3, 1, 2));
+    final info = await backup.inspect(file);
+    expect((info.activities, info.tracks, info.missingTracks), (3, 1, 2));
+    await backup.restore(file);
+    expect(await activities.count(), 3);
+    expect((await activities.load(a.id))!.points, isNotEmpty);
+    await expectLater(activities.load(b.id), throwsA(isA<FileSystemException>()));
+  });
+
+  test('sauvegarde complète : aucun tracé manquant', () async {
+    await activities.save(sampleActivity());
+    final file = File('${out.path}/pleine$backupExtension');
+    await backup.export(file);
+    final info = await backup.inspect(file);
+    expect((info.tracks, info.missingTracks), (1, 0));
   });
 
   test('les chemins suspects d’une archive sont ignorés', () async {
@@ -113,3 +141,6 @@ void main() {
     expect(await activities.count(), 1);
   });
 }
+
+Matcher _refused(BackupError error) =>
+    throwsA(isA<BackupException>().having((e) => e.error, 'error', error));
