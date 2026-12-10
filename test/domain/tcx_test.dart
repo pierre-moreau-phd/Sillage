@@ -34,8 +34,10 @@ void main() {
     final points = [for (var s = 0; s <= 10; s++) _tp(s, s * 10.0)].join();
     expect(parseTcx(_tcx('Biking', points)).sport, Sport.ride);
     expect(parseTcx(_tcx('Running', points)).sport, Sport.run);
-    // 10 m/s : lu comme « Other » (marche), presque tout est retiré.
-    expect(parseTcx(_tcx('Other', points)).points.length, lessThan(3));
+    // 10 m/s, « Other » (S5) : sport autre, plafond large, aucun point retiré.
+    final other = parseTcx(_tcx('Other', points));
+    expect(other.sport, Sport.other);
+    expect(other.points, hasLength(11));
     final forced = parseTcx(_tcx('Other', points), sport: Sport.ride);
     expect(forced.sport, Sport.ride);
     expect(forced.points, hasLength(11));

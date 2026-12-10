@@ -17,6 +17,15 @@ const double coverageStep = 5;
 /// Nombre maximal de départs en attente d'une arrivée (activité qui tourne autour du départ).
 const int maxPendingStarts = 8;
 
+/// Longueur du segment (m) qui donne sa direction à chaque extrémité ; lignes de départ et
+/// d'arrivée perpendiculaires à cette direction.
+const double crossingDirectionLength = 20;
+
+/// Un pas franchit franchement la ligne s'il avance dans le sens du segment d'au moins ce
+/// cosinus de sa longueur (15° au plus ; plus oblique, l'erreur croît en 1 / cos θ). Banc de S5
+/// (1 000 tirages, courses B et C) : 15°, 30° et le plus près seul à égalité (0,75 à 0,88 s).
+const double crossingMinCosine = 0.966;
+
 /// Projection plane locale (équirectangulaire) autour d'une origine : x vers l'est, y vers le
 /// nord, en mètres. Erreur négligeable à l'échelle d'un segment.
 class LocalPlane {
@@ -41,19 +50,19 @@ class LocalPlane {
   double y(double lat) => (lat - lat0) * ky;
 }
 
-/// Une visite d'une zone (départ ou arrivée) : meilleur segment du tracé et instant interpolé.
+/// Un franchissement de la ligne de départ ou d'arrivée, retenu pour une visite de sa zone.
 class _Visit {
   _Visit(this.isStart, this.segment, this.time, this.nearestPoint);
 
   final bool isStart;
 
-  /// Indice k du segment du tracé (points k → k + 1) le plus proche du repère.
+  /// Indice k du segment du tracé (points k → k + 1) qui franchit la ligne.
   final int segment;
 
-  /// Instant du passage au plus près, en secondes depuis le premier point.
+  /// Instant du franchissement, interpolé, en secondes depuis le premier point.
   final double time;
 
-  /// Point du tracé le plus proche du repère.
+  /// Point du tracé le plus proche du franchissement (k ou k + 1).
   final int nearestPoint;
 }
 
@@ -70,9 +79,14 @@ List<SegmentEffort> matchEfforts(Segment s, Activity a) {
     ts[i] = secondsBetween(pts.first.time, pts[i].time);
   }
   final track = _Track(xs, ys, ts);
-  final (ex, ey) = (plane.x(s.path.last.$2), plane.y(s.path.last.$1));
-  final events = [...track.visits(0, 0, isStart: true), ...track.visits(ex, ey, isStart: false)]
-    ..sort((p, q) => p.time != q.time ? p.time.compareTo(q.time) : (p.isStart ? 1 : -1));
+  final path = [for (final (lat, lon) in s.path) (plane.x(lon), plane.y(lat))];
+  final (ex, ey) = path.last;
+  final (sx, sy) = _direction(path, fromStart: true);
+  final (fx, fy) = _direction(path, fromStart: false);
+  final events = [
+    ...track.visits(0, 0, sx, sy, isStart: true, slow: a.sport.autoPauseSpeed),
+    ...track.visits(ex, ey, fx, fy, isStart: false, slow: a.sport.autoPauseSpeed),
+  ]..sort((p, q) => p.time != q.time ? p.time.compareTo(q.time) : (p.isStart ? 1 : -1));
   final samples = _samples(s, plane);
   final efforts = <SegmentEffort>[];
   final pending = <_Visit>[];
@@ -103,6 +117,30 @@ List<SegmentEffort> matchEfforts(Segment s, Activity a) {
   return efforts;
 }
 
+/// Direction unitaire du segment, dans son sens, sur ses [crossingDirectionLength] premiers
+/// ([fromStart]) ou derniers mètres ; (1, 0) s'il n'a pas de longueur.
+(double, double) _direction(List<(double, double)> path, {required bool fromStart}) {
+  final pts = fromStart ? path : path.reversed.toList();
+  final (ox, oy) = pts.first;
+  var walked = 0.0;
+  var (tx, ty) = pts.last;
+  for (var i = 1; i < pts.length; i++) {
+    final (ax, ay) = pts[i - 1];
+    final (bx, by) = pts[i];
+    final len = math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
+    if (walked + len >= crossingDirectionLength && len > 0) {
+      final u = (crossingDirectionLength - walked) / len;
+      (tx, ty) = (ax + u * (bx - ax), ay + u * (by - ay));
+      break;
+    }
+    walked += len;
+  }
+  var (dx, dy) = (tx - ox, ty - oy);
+  if (!fromStart) (dx, dy) = (-dx, -dy);
+  final norm = math.sqrt(dx * dx + dy * dy);
+  return norm > 0 ? (dx / norm, dy / norm) : (1.0, 0.0);
+}
+
 /// Échantillons du segment, régulièrement espacés le long de son tracé (≤ [coverageStep]).
 List<(double, double)> _samples(Segment s, LocalPlane plane) {
   final pts = [for (final (lat, lon) in s.path) (plane.x(lon), plane.y(lat))];
@@ -125,8 +163,7 @@ class _Track {
 
   final Float64List xs, ys, ts;
 
-  /// Carré de la distance de (px, py) au segment k du tracé, et paramètre u ∈ [0, 1] du
-  /// point le plus proche.
+  /// Carré de la distance de (px, py) au segment k du tracé, et paramètre u ∈ [0, 1].
   (double, double) _project(int k, double px, double py) {
     final ax = xs[k], ay = ys[k];
     final dx = xs[k + 1] - ax, dy = ys[k + 1] - ay;
@@ -137,48 +174,107 @@ class _Track {
     return (qx * qx + qy * qy, u);
   }
 
-  /// Visites de la zone de rayon `segmentEndpointTolerance` autour de (px, py) : suites
-  /// maximales de segments du tracé qui y entrent.
-  List<_Visit> visits(double px, double py, {required bool isStart}) {
+  /// Passages à l'extrémité (px, py) du segment, de direction unitaire (dx, dy) : un par
+  /// visite de la zone de rayon `segmentEndpointTolerance` (suite maximale de segments du
+  /// tracé qui y entrent). [slow] : vitesse (m/s) sous laquelle un segment du tracé est un arrêt.
+  ///
+  /// 1. Franchissement de la ligne perpendiculaire au segment, dans le sens du segment, à moins
+  ///    de 25 m de l'extrémité, par un pas du tracé franc (à moins de 15° de la direction, et
+  ///    plus rapide que [slow] : le bruit d'un arrêt sur la ligne ne la franchit pas) ;
+  ///    instant interpolé entre les deux points qui l'encadrent. Au départ, le dernier de la
+  ///    visite (on attend au feu, puis on part) ; à l'arrivée, le premier (une photo au sommet
+  ///    ne compte pas).
+  /// 2. Sinon (tracé qui rejoint le segment de côté, ou le quitte avant la ligne) : passage au
+  ///    plus près de l'extrémité, interpolé, cherché seulement dans la partie en mouvement de
+  ///    la visite (après son dernier arrêt au départ, avant son premier arrêt à l'arrivée).
+  List<_Visit> visits(
+    double px,
+    double py,
+    double dx,
+    double dy, {
+    required bool isStart,
+    required double slow,
+  }) {
     const r2 = segmentEndpointTolerance * segmentEndpointTolerance;
+    final n = xs.length;
+    final along = Float64List(n);
+    for (var i = 0; i < n; i++) {
+      along[i] = (xs[i] - px) * dx + (ys[i] - py) * dy;
+    }
     final out = <_Visit>[];
-    var bestD = double.infinity, bestK = -1, bestU = 0.0;
-    void close() {
-      if (bestK < 0) return;
-      final time = ts[bestK] + bestU * (ts[bestK + 1] - ts[bestK]);
-      final nearest = _dist2(bestK, px, py) <= _dist2(bestK + 1, px, py) ? bestK : bestK + 1;
-      out.add(_Visit(isStart, bestK, time, _nearestAround(nearest, px, py)));
-      bestD = double.infinity;
-      bestK = -1;
+    var first = -1;
+    for (var k = 0; k + 1 <= n; k++) {
+      final inside = k + 1 < n && _project(k, px, py).$1 < r2;
+      if (inside && first < 0) first = k;
+      if (inside || first < 0) continue;
+      final v =
+          _crossing(first, k - 1, along, px, py, isStart, slow) ??
+          _nearest(first, k - 1, px, py, isStart, slow);
+      if (v != null) out.add(v);
+      first = -1;
     }
-
-    for (var k = 0; k + 1 < xs.length; k++) {
-      final (d2, u) = _project(k, px, py);
-      if (d2 >= r2) {
-        close();
-      } else if (d2 < bestD) {
-        bestD = d2;
-        bestK = k;
-        bestU = u;
-      }
-    }
-    close();
     return out;
   }
 
-  double _dist2(int i, double px, double py) =>
-      (xs[i] - px) * (xs[i] - px) + (ys[i] - py) * (ys[i] - py);
+  _Visit? _crossing(
+    int from,
+    int to,
+    Float64List along,
+    double px,
+    double py,
+    bool isStart,
+    double slow,
+  ) {
+    const r2 = segmentEndpointTolerance * segmentEndpointTolerance;
+    _Visit? chosen;
+    for (var k = from; k <= to; k++) {
+      final a = along[k], b = along[k + 1];
+      if (!(a <= 0 && b >= 0 && b > a)) continue;
+      final sx = xs[k + 1] - xs[k], sy = ys[k + 1] - ys[k];
+      final step = math.sqrt(sx * sx + sy * sy);
+      if (b - a < crossingMinCosine * step || step < slow * (ts[k + 1] - ts[k])) continue;
+      final u = -a / (b - a);
+      final cx = xs[k] + u * sx - px, cy = ys[k] + u * sy - py;
+      if (cx * cx + cy * cy > r2) continue;
+      chosen = _Visit(isStart, k, ts[k] + u * (ts[k + 1] - ts[k]), u < 0.5 ? k : k + 1);
+      if (!isStart) break;
+    }
+    return chosen;
+  }
 
-  /// Point le plus proche de (px, py) en partant de [i] et en descendant la pente.
-  int _nearestAround(int i, double px, double py) {
-    var best = i;
-    while (best > 0 && _dist2(best - 1, px, py) < _dist2(best, px, py)) {
-      best--;
+  _Visit? _nearest(int from, int to, double px, double py, bool isStart, double slow) {
+    bool stopped(int k) {
+      final dt = ts[k + 1] - ts[k];
+      final sx = xs[k + 1] - xs[k], sy = ys[k + 1] - ys[k];
+      return dt <= 0 || math.sqrt(sx * sx + sy * sy) < slow * dt;
     }
-    while (best + 1 < xs.length && _dist2(best + 1, px, py) < _dist2(best, px, py)) {
-      best++;
+
+    var lo = from, hi = to;
+    if (isStart) {
+      for (var k = to; k >= from; k--) {
+        if (stopped(k)) {
+          lo = k + 1;
+          break;
+        }
+      }
+    } else {
+      for (var k = from; k <= to; k++) {
+        if (stopped(k)) {
+          hi = k - 1;
+          break;
+        }
+      }
     }
-    return best;
+    var bestD = double.infinity, bestK = -1, bestU = 0.0;
+    for (var k = lo; k <= hi; k++) {
+      final (d2, u) = _project(k, px, py);
+      if (d2 < bestD) {
+        (bestD, bestK, bestU) = (d2, k, u);
+      }
+    }
+    if (bestK < 0) return null;
+    final time = ts[bestK] + bestU * (ts[bestK + 1] - ts[bestK]);
+    return _Visit(isStart, bestK, time, bestU < 0.5 ? bestK : bestK + 1);
   }
 
   /// Vrai si les segments [from] à [to] du tracé passent à moins de `segmentTrackTolerance`

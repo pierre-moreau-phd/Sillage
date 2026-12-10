@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:archive/archive_io.dart';
@@ -105,7 +106,9 @@ void main() {
     await tester.tap(find.text('Archive de compte Strava (.zip)'));
     await pumpUntil(tester, find.text('3 sorties importées'));
     expect(find.text('1 doublon ignoré : déjà dans Sillage'), findsOneWidget);
-    expect(find.textContaining('non importé'), findsNothing);
+    // Essai S4, m7 : la 5e ligne (saisie à la main) est citée avec sa raison.
+    expect(find.textContaining('1 fichier non importé'), findsOneWidget);
+    expect(find.text('Saisie à la main, sans fichier : rien à importer'), findsOneWidget);
     final all = await h.services.activities.list();
     expect(
       {for (final a in all) a.name: a.sport},
@@ -131,10 +134,47 @@ void main() {
   testWidgets('Sauvegarde : fichier .sillage créé puis partagé', (tester) async {
     await h.services.activities.save(sampleActivity(start: DateTime.utc(2026, 11, 1)));
     await show(tester, const BackupScreen());
-    await tester.tap(find.text('Créer et partager une sauvegarde'));
+    await tester.tap(find.text('Partager une sauvegarde'));
     await pumpUntil(tester, find.text('Sauvegarde créée : 1 activité.'));
     expect(h.files.shared.single.path, endsWith(backupExtension));
     final info = (await tester.runAsync(() => h.services.backup.inspect(h.files.shared.single)))!;
+    expect(info.activities, 1);
+  });
+
+  testWidgets('Sauvegarde partagée vers Sillage lui-même (partage sans fin) : écran libre', (
+    tester,
+  ) async {
+    // Essai S4, M4 : les boutons restaient grisés et la barre tournait sans fin.
+    h.files.shareHangs = true;
+    await show(tester, const BackupScreen());
+    await tester.tap(find.text('Partager une sauvegarde'));
+    await pumpUntil(tester, find.text('Sauvegarde créée (aucune activité).'));
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    final button = tester.widget<OutlinedButton>(
+      find.ancestor(
+        of: find.text('Partager une sauvegarde'),
+        matching: find.byType(OutlinedButton),
+      ),
+    );
+    expect(button.onPressed, isNotNull);
+  });
+
+  testWidgets('Sauvegarde enregistrée dans un fichier choisi, puis restaurée depuis ce fichier', (
+    tester,
+  ) async {
+    // Essai S4, M3 : « Enregistrer sous » à côté du partage.
+    await h.services.activities.save(sampleActivity(start: DateTime.utc(2026, 11, 1)));
+    await show(tester, const BackupScreen());
+    h.files.saveAccepted = false;
+    await tester.tap(find.text('Enregistrer une sauvegarde…'));
+    await pumpUntil(tester, find.text('Enregistrement annulé : aucun fichier écrit.'));
+    h.files.saveAccepted = true;
+    await tester.tap(find.text('Enregistrer une sauvegarde…'));
+    await pumpUntil(tester, find.text('Sauvegarde enregistrée : 1 activité.'));
+    expect(h.files.saved, hasLength(1));
+    final copy = File('${h.dir.path}/copie$backupExtension')
+      ..writeAsBytesSync(h.files.saved.single);
+    final info = (await tester.runAsync(() => h.services.backup.inspect(copy)))!;
     expect(info.activities, 1);
   });
 
@@ -165,9 +205,37 @@ void main() {
       expect(await h.services.activities.count(), 3);
     });
 
+    testWidgets('double appui : un seul sélecteur de fichiers (relecture S4 5.10)', (tester) async {
+      final open = Completer<void>();
+      h.files.pickerOpen = open.future;
+      await show(tester, const BackupScreen());
+      await tester.tap(find.text('Restaurer une sauvegarde'));
+      await tester.pump();
+      await tester.tap(find.text('Restaurer une sauvegarde'), warnIfMissed: false);
+      await tester.pump();
+      expect(h.files.pickerOpens, 1);
+      open.complete();
+      await tester.pumpAndSettle();
+      h.files.pickerOpen = null;
+
+      final again = Completer<void>();
+      h.files.pickerOpen = again.future;
+      await show(tester, const ImportScreen());
+      await tester.tap(find.text('Fichiers GPX, TCX ou FIT'));
+      await tester.pump();
+      await tester.tap(find.text('Fichiers GPX, TCX ou FIT'));
+      await tester.pump();
+      expect(h.files.pickerOpens, 2);
+      again.complete();
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('« Tout remplacer » restaure la sauvegarde', (tester) async {
       await prepare(tester);
       h.files.pick = saved;
+      final settingsChanges = <void>[];
+      final sub = h.services.settings.changes.listen(settingsChanges.add);
+      addTearDown(sub.cancel);
       await show(tester, const BackupScreen());
       await tester.tap(find.text('Restaurer une sauvegarde'));
       await pumpUntil(tester, find.text('Tout remplacer ?'));
@@ -175,6 +243,8 @@ void main() {
       await pumpUntil(tester, find.text('Sauvegarde restaurée : 2 activités.'));
       final names = (await h.services.activities.list()).map((a) => a.name).toSet();
       expect(names, {'A', 'B'});
+      // Essai S4, m9 : l'onglet Enregistrer relit le sport de la sauvegarde.
+      expect(settingsChanges, isNotEmpty);
     });
 
     testWidgets('un fichier qui n’est pas une sauvegarde est refusé', (tester) async {

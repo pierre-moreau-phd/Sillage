@@ -13,10 +13,9 @@ import 'recording_types.dart';
 
 export 'recording_types.dart';
 
-/// Enregistre une sortie. Une seule à la fois ; vit aussi longtemps que l'application.
-///
-/// Chaque point reçu est d'abord écrit au journal, puis donné au `LiveTracker`. Le journal
-/// n'est supprimé que par [discard] : après l'enregistrement en base, ou pour jeter la sortie.
+/// Enregistre une sortie, une à la fois. Chaque point reçu est d'abord écrit au journal, puis
+/// donné au `LiveTracker`. Le journal n'est supprimé que par [discard] (après la mise en base,
+/// ou pour jeter la sortie).
 class RecorderService extends ChangeNotifier {
   /// Crée l'enregistreur. [autoPause] lit le réglage au Départ ; [clock] et [tracker] sont
   /// remplaçables dans les tests.
@@ -45,6 +44,7 @@ class RecorderService extends ChangeNotifier {
   RecorderState _state = RecorderState.idle;
   Sport? _sport;
   LiveTracker? _tracker;
+  JournalHeader? _header;
   RecordingJournal? _journal;
   StreamSubscription<TrackPoint>? _subscription;
   Timer? _watchdog;
@@ -62,6 +62,10 @@ class RecorderService extends ChangeNotifier {
   /// Dernier état calculé.
   LiveSnapshot get snapshot => _snapshot;
 
+  /// Pause automatique de la sortie (réglage lu au Départ, gardé dans le journal) : ses
+  /// statistiques rangées la suivent (S5) ; null sans sortie.
+  bool? get recordingAutoPause => _header?.autoPause;
+
   /// États successifs : un par point reçu, pause ou reprise.
   Stream<LiveSnapshot> get snapshots => _snapshots.stream;
 
@@ -75,9 +79,8 @@ class RecorderService extends ChangeNotifier {
   /// l'écran propose alors [retryGps].
   bool get gpsFailed => _error != null || _silent;
 
-  /// Chrono affiché : temps de déplacement d'après les horodatages des points, plus le temps
-  /// écoulé à l'horloge depuis la réception du dernier point (au plus
-  /// [maxChronoExtrapolation], et rien en pause manuelle ou automatique).
+  /// Chrono affiché : temps de déplacement des points, plus le temps écoulé depuis la réception
+  /// du dernier (au plus [maxChronoExtrapolation], rien en pause manuelle ou automatique).
   Duration chrono() {
     var ms = (_snapshot.moving * 1000).round();
     final receipt = _lastReceipt;
@@ -109,12 +112,12 @@ class RecorderService extends ChangeNotifier {
     final auto = await autoPause();
     final header = JournalHeader(sport: sport, autoPause: auto, startedAt: _now());
     _journal = RecordingJournal.create(journalFile, header);
+    _header = header;
     _begin(sport, _newTracker(sport, autoPause: auto), RecorderState.recording);
   }
 
   /// « Reprendre la sortie interrompue » : rejoue le journal et rouvre le GPS. L'interruption
-  /// (du dernier événement du journal à maintenant) compte comme une pause manuelle : ni
-  /// distance ni temps de déplacement inventés pendant que l'application était arrêtée.
+  /// compte comme une pause manuelle : ni distance ni temps inventés pendant l'arrêt.
   void resumePending() {
     if (_state != RecorderState.idle) throw StateError('Un enregistrement est déjà en cours.');
     final content = RecordingJournal.read(journalFile);
@@ -143,7 +146,7 @@ class RecorderService extends ChangeNotifier {
     if (content.endsPaused) tracker.resume(content.lastTime!);
     _sport = content.header.sport;
     _snapshot = tracker.snapshot;
-    return activityFromTracker(tracker, content.header.sport);
+    return _activity(tracker, content.header.sport);
   }
 
   /// Pause manuelle.
@@ -169,20 +172,18 @@ class RecorderService extends ChangeNotifier {
   }
 
   /// Termine : coupe le GPS et rend l'activité (points nettoyés, pauses) ; null sans point
-  /// gardé. Le journal reste jusqu'à [discard] : un arrêt brutal sur l'écran de fin ne perd
-  /// pas la sortie.
+  /// gardé. Le journal reste jusqu'à [discard] (un arrêt brutal ensuite ne perd rien).
   Future<Activity?> finish() async {
     if (_state == RecorderState.idle) throw StateError('Aucun enregistrement en cours.');
     final tracker = _tracker!;
-    if (_state == RecorderState.paused) {
-      final at = _now();
-      tracker.resume(at);
-      _journal!.resume(at);
+    try {
+      resume(); // fini en pause : la pause se termine à l'appui (sans effet sinon)
+    } finally {
+      _stop(); // GPS coupé même si le journal ne peut plus s'écrire (disque plein)
     }
-    _stop();
     _snapshot = tracker.snapshot;
     notifyListeners();
-    return activityFromTracker(tracker, _sport!);
+    return _activity(tracker, _sport!);
   }
 
   /// Abandonne la sortie (en cours ou terminée) : GPS coupé, journal supprimé.
@@ -190,6 +191,7 @@ class RecorderService extends ChangeNotifier {
     _stop();
     if (journalFile.existsSync()) journalFile.deleteSync();
     _tracker = null;
+    _header = null;
     _snapshot = LiveSnapshot.empty;
     _error = null;
     notifyListeners();
@@ -269,7 +271,14 @@ class RecorderService extends ChangeNotifier {
     _lastReceipt = null;
   }
 
+  /// Activité de la sortie : identifiant tiré du Départ (`recordingId`).
+  Activity? _activity(LiveTracker tracker, Sport sport) {
+    final started = _header?.startedAt;
+    return activityFromTracker(tracker, sport, id: started == null ? null : recordingId(started));
+  }
+
   LiveTracker _replay(JournalContent content) {
+    _header = content.header;
     final tracker = _newTracker(content.header.sport, autoPause: content.header.autoPause);
     content.replay(tracker);
     return tracker;

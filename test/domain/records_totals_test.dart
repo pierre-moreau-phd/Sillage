@@ -122,8 +122,19 @@ void main() {
       expect(weeks.last.moving, 2400);
       expect(weeks[2].count, 1);
       expect(weeks[2].distance, 10000);
-      expect(weeks[2].elevationGain, 0); // sans altitude : 0
+      expect(weeks[2].elevationGain, isNull); // sans altitude : inconnu (relecture S4 4.3)
       expect(weeks[0].count + weeks[1].count, 0);
+      expect(weeks.last.elevationPartial, isFalse);
+    });
+
+    test('dénivelé partiel : certaines sorties sans altitude (relecture S4 4.3)', () {
+      final week = weeklyTotals(
+        [_summary(DateTime(2026, 12, 8, 7), 5, gain: 30), _summary(DateTime(2026, 12, 9, 7), 3)],
+        now: now,
+        weeks: 1,
+      ).single;
+      expect(week.elevationGain, 30);
+      expect(week.elevationPartial, isTrue);
     });
 
     test('now en UTC : même résultat qu\'en heure locale', () {

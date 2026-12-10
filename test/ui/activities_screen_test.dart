@@ -15,11 +15,13 @@ void main() {
   late Directory dir;
   late AppServices services;
   late List<Activity> shared;
+  late List<Activity> savedGpx;
 
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('sillage_activities_');
     services = await openActivityServices(dir);
     shared = [];
+    savedGpx = [];
   });
   tearDown(() async {
     await services.store.close();
@@ -33,7 +35,13 @@ void main() {
     await tester.pumpWidget(
       activityApp(
         services,
-        ActivitiesScreen(mapTiles: false, shareGpx: (a) async => shared.add(a)),
+        ActivitiesScreen(
+          mapTiles: false,
+          shareGpx: (a, {save = false}) async {
+            (save ? savedGpx : shared).add(a);
+            return true;
+          },
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -112,16 +120,16 @@ void main() {
     expect(figure('${formatPace(1000 / stats.avgSpeed)} /km'), findsOneWidget);
     expect(figure('${formatMeters(stats.elevationGain)} m'), findsOneWidget);
     // Première sortie : chaque distance atteinte est un record, sans ancien temps.
-    expect(find.text('Records battus'), findsOneWidget);
+    expect(find.text('Records battus · temps écoulé'), findsOneWidget);
     expect(find.text('5 km'), findsOneWidget);
     expect(find.text(formatSeconds(stats.bestEfforts[5000]!)), findsOneWidget);
     expect(find.text('premier temps'), findsNWidgets(stats.bestEfforts.length));
 
     // Kilomètres repliés : visibles après un toucher.
-    expect(find.text('Dénivelé'), findsNothing);
+    expect(find.text('Dénivelé (GPS)'), findsNothing);
     await tester.tap(find.text('Kilomètres'));
     await tester.pumpAndSettle();
-    expect(find.text('Dénivelé'), findsOneWidget);
+    expect(find.text('Dénivelé (GPS)'), findsOneWidget);
     final split = stats.splits.first;
     expect(find.text('${formatPace(split.seconds / split.meters * 1000)} /km'), findsWidgets);
   });
@@ -138,13 +146,13 @@ void main() {
 
     // B est plus lente que la boucle et que A : aucun record.
     await openDetail(tester, 'B lente');
-    expect(find.text('Records battus'), findsNothing);
+    expect(find.text('Records battus · temps écoulé'), findsNothing);
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
     await tester.pumpAndSettle();
 
     // A bat la boucle sur 400 m, 1 km et 1 mile ; l'ancien temps est celui de la boucle.
     await openDetail(tester, 'A rapide');
-    expect(find.text('Records battus'), findsOneWidget);
+    expect(find.text('Records battus · temps écoulé'), findsOneWidget);
     for (final (label, target) in [('400 m', 400), ('1 km', 1000), ('1 mile', 1609)]) {
       expect(find.text(label), findsOneWidget);
       expect(find.text('avant : ${formatSeconds(before[target]!)}'), findsOneWidget);
@@ -184,11 +192,16 @@ void main() {
     await services.activities.save(fixtureActivity('emulateur_1km.gpx', 'Essai du matin'));
     await show(tester);
     await openDetail(tester, 'Essai du matin');
-    await menu(tester, 'Exporter en GPX');
+    await menu(tester, 'Partager en GPX');
 
     expect(shared, hasLength(1));
     final back = parseGpx(toGpx(shared.single));
     expect(back.name, 'Essai du matin');
     expect(back.points.length, shared.single.points.length);
+
+    // Essai S4, M3 : « Enregistrer en GPX… » écrit un fichier choisi, et le dit.
+    await menu(tester, 'Enregistrer en GPX…');
+    expect(savedGpx, hasLength(1));
+    expect(find.text('Fichier GPX enregistré.'), findsOneWidget);
   });
 }

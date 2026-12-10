@@ -162,6 +162,10 @@ abstract final class SillageSizes {
   /// Épaisseur de la ligne d'une courbe.
   static const double chartLine = 2;
 
+  /// Largeur minimale des graduations d'une courbe (« 12:34 /km », « 32,5 km/h », « 1 234 m ») :
+  /// les courbes empilées s'alignent.
+  static const double chartLabelWidth = 56;
+
   /// Hauteur d'une barre du tableau des kilomètres.
   static const double splitBar = 8;
 
@@ -223,18 +227,27 @@ abstract final class SillageSizes {
 
   /// Marge autour des tracés quand la carte les cadre.
   static const double mapFitPadding = 32;
+
+  /// Trait des repères d'un graphique (relecture S4 6.2).
+  static const double chartGrid = 1;
+
+  /// Trait d'un petit rond de chargement dans un bouton.
+  static const double buttonProgress = 2;
+
+  /// Zoom maximal de la carte d'un segment ; zoom minimal de la carte de chaleur.
+  static const double segmentMapMaxZoom = 17, heatMinZoom = 2;
 }
 
 /// Opacités appliquées aux couleurs du thème dans les graphiques (S3b).
 abstract final class SillageOpacity {
+  /// Remplissage sous une courbe de profil.
+  static const double chartFill = 0.12;
+
   /// Barres des semaines non choisies (couleur principale).
   static const double bar = 0.35;
 
   /// Case de chaleur la plus pâle (couleur du tracé) ; la plus dense est opaque.
   static const double heatMin = 0.3;
-
-  /// Fond de la légende posée sur la carte.
-  static const double overlay = 0.92;
 }
 
 /// Police de l'application (fichier variable, licence OFL : `assets/fonts/OFL.txt`).

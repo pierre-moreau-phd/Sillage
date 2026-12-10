@@ -46,7 +46,7 @@ class _SegmentMapState extends State<SegmentMap> {
           initialCameraFit: CameraFit.coordinates(
             coordinates: line,
             padding: const EdgeInsets.all(SillageSizes.mapFitPadding),
-            maxZoom: 17,
+            maxZoom: SillageSizes.segmentMapMaxZoom,
           ),
           backgroundColor: colors.line,
           interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),

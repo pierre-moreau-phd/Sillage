@@ -70,6 +70,7 @@ void main() {
     expect(saved.name, 'Tour du lac');
     expect(saved.sport, Sport.run);
     final full = (await activities.load(saved.id))!;
+    expect(full.source, ActivitySource.garmin); // essai S4, m11 : pas « importée d'un FIT »
     expect(full.points.length, greaterThan(900));
     expect(full.points.where((p) => p.hr != null), isNotEmpty);
     final s = await status.read();
@@ -94,7 +95,7 @@ void main() {
     expect(result.added, 1);
     expect(server.on('/download-service/').map((r) => r.url.pathSegments.last), ['2']);
     expect(server.on('/token'), isEmpty, reason: 'jeton gardé en mémoire');
-    expect(server.on('/search/activities').single.url.queryParameters['startDate'], '2026-12-07');
+    expect(server.on('/search/activities').single.url.queryParameters['startDate'], '2026-11-30');
     expect((await activities.list()).map((a) => a.sport), unorderedEquals([Sport.ride, Sport.run]));
   });
 

@@ -72,7 +72,9 @@ class _HeatBuilder {
       final x = (lon.clamp(-180.0, 180.0) + 180) / 360 * size;
       final phi = lat.clamp(-_maxLat, _maxLat) * math.pi / 180;
       final y = (1 - math.log(math.tan(phi) + 1 / math.cos(phi)) / math.pi) / 2 * size;
-      if (started) {
+      // Passage de l'antiméridien (plus d'un demi-globe en x) : pas de trait qui ferait le tour
+      // du monde, on repart du nouveau point (relecture S4 3.7).
+      if (started && (x - px).abs() <= size / 2) {
         _walk(px, py, x, y);
       } else {
         _seen.add(_cell(x) * size + _cell(y));

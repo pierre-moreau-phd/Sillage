@@ -146,11 +146,20 @@ class TrackAccumulator {
     final span = clock[i] - clock[j];
     final threshold = sport.autoPauseSpeed;
     if (pointDistance(points[j], points[i]) >= threshold * span) return;
+    // Un segment rapide en fin de fenêtre lente peut être un vrai départ : jugé au point
+    // suivant. Plus tôt dans une fenêtre lente, un segment rapide qui suit un segment lent est
+    // un saut du bruit GPS : il prolonge la suite au lieu de la casser (relecture S4 3.4). Le
+    // segment rapide d'arrivée, avant le premier segment lent, reste compté.
+    var marked = i;
     for (var k = math.max(j + 1, _marked + 1); k <= i; k++) {
-      if (segDist[k] >= autoPauseMovingFactor * threshold * segDt[k] && segDist[k] > 0) continue;
-      _slow(k);
+      final fast = segDist[k] >= autoPauseMovingFactor * threshold * segDt[k] && segDist[k] > 0;
+      if (fast && k == i) {
+        marked = i - 1;
+      } else if (!fast || _lastSlowSegment == k - 1) {
+        _slow(k);
+      }
     }
-    _marked = i;
+    _marked = marked;
   }
 
   /// Segment [k] lent : il prolonge la suite en cours (ou en commence une) ; la suite sort du

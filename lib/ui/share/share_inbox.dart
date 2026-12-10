@@ -30,6 +30,9 @@ enum SharedError {
 
   /// Lecture du flux impossible.
   unreadable,
+
+  /// Plus gros que `maxImportBytes` : copie arrêtée (relecture S4 2.1).
+  tooLarge,
 }
 
 /// Arrivée des fichiers partagés vers Sillage.
@@ -81,7 +84,11 @@ class DeviceShareInbox implements ShareInbox {
     if (path is String) return SharedFile(name, file: File(path));
     return SharedFile(
       name,
-      error: error == 'unsupported' ? SharedError.unsupported : SharedError.unreadable,
+      error: switch (error) {
+        'unsupported' => SharedError.unsupported,
+        'tooLarge' => SharedError.tooLarge,
+        _ => SharedError.unreadable,
+      },
     );
   }
 }

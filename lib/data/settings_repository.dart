@@ -87,6 +87,9 @@ class SettingsRepository {
   /// Active ou coupe la pause automatique (prise en compte à la prochaine sortie).
   Future<void> setAutoPause(bool on) => _write(autoPauseKey, on ? '1' : '0');
 
+  /// Signale des réglages changés d'un coup (restauration d'une sauvegarde).
+  void notifyChanged() => _changes.add(null);
+
   Future<void> _write(String key, String value) async {
     await kv.write(key, value);
     _changes.add(null);

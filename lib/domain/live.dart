@@ -105,7 +105,7 @@ class LiveTracker {
   /// Vrai si la pause automatique est active.
   final bool autoPause;
 
-  final TrackAccumulator _acc;
+  TrackAccumulator _acc;
   final PointFilter _filter;
   final List<TimeRange> _pauses = [];
   DateTime? _pausedAt;
@@ -114,17 +114,27 @@ class LiveTracker {
   DateTime? _lastEvent;
 
   /// Ajoute un point brut. Le suivi filtre lui-même, avec les règles de `cleanTrack`
-  /// (précision > 25 m, saut impossible, doublon de temps). Un point reçu pendant une pause
-  /// manuelle est ignoré, de même qu'un point daté d'avant la dernière reprise. Le premier
-  /// point après une reprise n'est pas comparé au dernier d'avant la pause (saut permis).
+  /// (précision > 25 m, saut impossible, doublon de temps, recalage après un trou). Un point
+  /// reçu pendant une pause manuelle est ignoré, de même qu'un point daté d'avant la dernière
+  /// reprise. Le premier point après une reprise n'est pas comparé au dernier d'avant la pause
+  /// (saut permis). Un trou du filtre devient une pause de [pauses] (du dernier point gardé au
+  /// premier d'après) ; un premier morceau contredit par la suite est oublié.
   void add(TrackPoint p) {
     if (_pausedAt != null) return;
     final resumed = _resumedAt;
     if (resumed != null && p.time.isBefore(resumed)) return;
-    if (!_filter.accept(p)) return;
-    _acc.add(p, afterPause: _afterPause && _acc.points.isNotEmpty);
+    final step = _filter.accept(p);
+    if (step.added.isEmpty) return;
+    if (step.dropFirstRun) _acc = TrackAccumulator(sport, autoPause: autoPause);
+    final gap = step.breakBefore && _acc.points.isNotEmpty;
+    if (gap) _pauses.add(TimeRange(_acc.points.last.time, step.added.first.time));
+    var afterPause = gap || (_afterPause && _acc.points.isNotEmpty);
+    for (final q in step.added) {
+      _acc.add(q, afterPause: afterPause);
+      afterPause = false;
+    }
     _afterPause = false;
-    _touch(p.time);
+    _touch(step.added.last.time);
   }
 
   /// Commence une pause manuelle à l'instant [at] (UTC). Sans effet si une pause est en cours.
@@ -180,7 +190,8 @@ class LiveTracker {
   /// Vue non modifiable, sans copie.
   List<TrackPoint> get points => UnmodifiableListView(_acc.points);
 
-  /// Pauses manuelles terminées, dans l'ordre. Une pause en cours n'y figure pas : pour finir
-  /// une sortie en pause, l'enregistreur appelle d'abord [resume].
+  /// Pauses terminées, dans l'ordre : pauses manuelles et trous du filtre (voir [add]). Une
+  /// pause en cours n'y figure pas : pour finir une sortie en pause, l'enregistreur appelle
+  /// d'abord [resume].
   List<TimeRange> get pauses => UnmodifiableListView(_pauses);
 }

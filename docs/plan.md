@@ -9,7 +9,7 @@
 | S3b | Progrès, records, segments, carte de chaleur, import (archive Strava), réglages | S1, S2 | fait (144f469) |
 | S3c | Synchronisation Garmin (API personnelle, décision 003) + import par partage Android | S1, S2 | fait (054f2b6) |
 | S4 | Relecture indépendante + essai complet sur l'émulateur | S3 | en cours |
-| S5 | Corrections, captures, bilan | S4 | à faire |
+| S5 | Corrections, captures, bilan | S4 | livré, à relire (branche du lot) |
 
 S1 et S2 en parallèle, puis S3a et S3b en parallèle, puis S3c (a besoin de la clé Garmin de Pierre pour l'essai réel).
 
@@ -56,3 +56,14 @@ S1 et S2 en parallèle, puis S3a et S3b en parallèle, puis S3c (a besoin de la 
   l'API ne donne pas l'expiration de la clé (saisie facultative). Restes : type Garmin inconnu → marche par
   défaut (à trancher), sortie envoyée en retard manquée (recouvrement d'un jour seulement).
 - 09-12 : S4 lancé : relecture indépendante (lecture seule) et essai complet sur l'émulateur, en parallèle.
+- 10-12 : S5 (corrections de la relecture et de l'essai de S4). Graves et moyens des deux rapports corrigés,
+  chacun avec un test ; mineurs peu coûteux corrigés, les autres listés avec leur raison dans le compte rendu.
+  Tests : 302 verts (hors perf), analyse propre. Segments (M1) : la méthode du franchissement de la
+  perpendiculaire donne les mêmes temps que l'ancienne sur l'essai (B 251,92 s, C 288,19 s) ; l'écart à la
+  « théorie » vient du bruit des extrémités du tracé de A, d'où le segment est tiré (le segment dessiné mesure
+  3,6 m de plus que le chemin vrai de A). Contre le temps vrai entre les extrémités dessinées : B −0,05 s,
+  C +0,22 s ; 12 cas de bornes : moyenne ≈ 0, max 1,08 s (plancher du bruit √2·σ/v). « Sous 1 s partout » contre
+  la théorie naïve est hors d'atteinte pour toute méthode (écart type 2σ/v ≈ 1 s). Un arrêt près d'une
+  extrémité ne compte plus (photo de 70 s : 270 → 200 s). Émulateur : enregistrer GPX et sauvegarde vérifiés
+  (fichiers écrits dans Téléchargements, restauration depuis ce fichier), partage vers Sillage lui-même sans
+  blocage, carte de chaleur cadrée, sport retrouvé après restauration ; captures dans le dossier du lot.

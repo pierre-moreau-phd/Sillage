@@ -15,9 +15,12 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:archive/archive_io.dart';
+import 'package:sqflite/sqflite.dart' show DatabaseFactory;
 
 import 'migrations.dart';
+import 'restore_swap.dart';
 import 'store.dart';
+import 'zip_entry.dart';
 
 /// Version du format `.sillage` écrite par [BackupService.export].
 const int backupFormatVersion = 1;
@@ -77,8 +80,11 @@ class BackupService {
   /// Appelé après une restauration réussie.
   final void Function()? onRestored;
 
-  /// Écrit une sauvegarde complète dans [target] (fichier temporaire puis renommage).
-  Future<BackupInfo> export(File target) async {
+  /// Écrit une sauvegarde complète dans [target] (fichier temporaire puis renommage), sous le
+  /// verrou des données : aucune synchro ni import n'écrit pendant la copie.
+  Future<BackupInfo> export(File target) => store.lock.run(() => _export(target));
+
+  Future<BackupInfo> _export(File target) async {
     final db = store.db;
     // Fait passer le journal WAL éventuel dans le fichier de la base (sans effet sinon).
     await db.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
@@ -116,39 +122,61 @@ class BackupService {
   /// Étapes : extraction dans un dossier temporaire, ouverture et migration de la base extraite
   /// (contrôle), puis échange des fichiers base fermée. En cas d'erreur avant l'échange, rien
   /// n'est touché. Lève `FormatException` si la sauvegarde est refusée.
-  Future<BackupInfo> restore(File file) async {
-    final temp = Directory('${store.root.path}/restore.tmp');
-    if (await temp.exists()) await temp.delete(recursive: true);
-    try {
-      final info = await _extractTask(file.path, temp.path);
-      try {
-        final check = await openSillageDatabase(store.factory, '${temp.path}/sillage.db');
-        await check.rawQuery('SELECT COUNT(*) FROM activities');
-        await check.close();
-      } on Object {
-        throw const FormatException('La base de la sauvegarde est illisible.');
-      }
-      final old = Directory('${store.root.path}/tracks.old');
-      if (await old.exists()) await old.delete(recursive: true);
-      await store.replaceFiles(() async {
-        for (final suffix in ['-wal', '-shm', '-journal']) {
-          final f = File('${store.databaseFile.path}$suffix');
-          if (await f.exists()) await f.delete();
+  Future<BackupInfo> restore(File file) => store.lock.run(() async {
+    final info = await _restoreFiles(
+      store.root,
+      file,
+      store.factory,
+      (swap) => store.replaceFiles(swap.swap),
+    );
+    onRestored?.call();
+    return info;
+  });
+
+  /// Restauration de secours, base fermée (elle ne s'ouvre plus, relecture S4 5.3) : la base
+  /// illisible est gardée à part (`sillage.db.illisible-<date>`), jamais effacée.
+  static Future<BackupInfo> restoreClosed(Directory root, File file, DatabaseFactory factory) =>
+      _restoreFiles(root, file, factory, (swap) async {
+        final broken = File('${root.path}/${SillageStore.databaseName}');
+        if (broken.existsSync()) {
+          broken.copySync('${broken.path}.illisible-${DateTime.now().millisecondsSinceEpoch}');
         }
-        if (await store.tracksDir.exists()) await store.tracksDir.rename(old.path);
-        await Directory('${temp.path}/tracks').rename(store.tracksDir.path);
-        await File('${temp.path}/sillage.db').rename(store.databaseFile.path);
+        swap.swap();
       });
-      if (await old.exists()) await old.delete(recursive: true);
-      onRestored?.call();
-      return info;
-    } finally {
-      if (await temp.exists()) await temp.delete(recursive: true);
+}
+
+/// Extrait [file] dans le dossier d'attente, vérifie que sa base s'ouvre, puis [replace] échange
+/// les fichiers. En cas d'erreur avant l'échange, rien n'est touché.
+Future<BackupInfo> _restoreFiles(
+  Directory root,
+  File file,
+  DatabaseFactory factory,
+  Future<void> Function(RestoreSwap swap) replace,
+) async {
+  final swap = RestoreSwap(root);
+  final temp = swap.staging;
+  if (await temp.exists()) await temp.delete(recursive: true);
+  try {
+    final info = await _extractTask(file.path, temp.path);
+    try {
+      final check = await openSillageDatabase(factory, '${temp.path}/sillage.db');
+      await check.rawQuery('SELECT COUNT(*) FROM activities');
+      await check.close();
+    } on Object {
+      throw const FormatException('La base de la sauvegarde est illisible.');
     }
+    await replace(swap);
+    return info;
+  } finally {
+    if (await temp.exists()) await temp.delete(recursive: true);
   }
 }
 
 final _trackEntry = RegExp(r'^tracks/[0-9a-f]{16}\.trk$');
+
+/// Plafond d'une entrée de sauvegarde (base ou tracé) : bien au-delà d'une vraie base, il
+/// arrête un zip piégé avant qu'il ne remplisse le disque (relecture S4 2.3).
+const maxBackupEntryBytes = 1024 * 1024 * 1024;
 
 /// Écrit le zip dans un autre isolat (fermeture de premier niveau, données transmissibles).
 Future<void> _zipTask(
@@ -215,7 +243,9 @@ Future<BackupInfo> _extractTask(String path, String dir) => Isolate.run(() {
     for (final entry in archive) {
       if (!entry.isFile) continue;
       if (entry.name == 'sillage.db' || _trackEntry.hasMatch(entry.name)) {
-        File('$dir/${entry.name}').writeAsBytesSync(entry.readBytes()!, flush: true);
+        if (!writeZipEntry(entry, '$dir/${entry.name}', maxBackupEntryBytes)) {
+          throw const FormatException('Une entrée de la sauvegarde est anormalement grosse.');
+        }
       }
     }
     return info;

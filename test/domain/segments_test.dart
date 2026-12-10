@@ -41,6 +41,14 @@ void main() {
       expect(() => segmentFromActivity(a, 10, 10, 'x'), throwsRangeError);
       expect(() => segmentFromActivity(a, 20, 10, 'x'), throwsRangeError);
     });
+
+    test('RangeError sous 10 m (deux points pris à l\'arrêt)', () {
+      final still = activityOf([
+        TrackPoint(time: t0, lat: lat0, lon: lon0),
+        TrackPoint(time: t0.add(const Duration(seconds: 5)), lat: lat0, lon: lon0 + eastDegrees(2)),
+      ]);
+      expect(() => segmentFromActivity(still, 0, 1, 'x'), throwsRangeError);
+    });
   });
 
   group('findEfforts sur la portion commune', () {

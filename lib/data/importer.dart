@@ -49,11 +49,20 @@ class ActivityImporter {
   final Worker _worker;
 
   /// Importe des fichiers isolés. Nom : celui du fichier s'il en a un, sinon [defaultName].
+  /// Sous le verrou des données (`SillageStore.lock`), comme les deux autres imports.
   Future<ImportReport> importFiles(
     List<File> files, {
     required DefaultName defaultName,
     ImportProgress? onProgress,
-  }) async {
+  }) => _locked(() => _importFiles(files, defaultName, onProgress));
+
+  Future<T> _locked<T>(Future<T> Function() task) => activities.store.lock.run(task);
+
+  Future<ImportReport> _importFiles(
+    List<File> files,
+    DefaultName defaultName,
+    ImportProgress? onProgress,
+  ) async {
     final report = _ReportBuilder();
     final context = await activities.preparationContext();
     for (final file in files) {
@@ -74,8 +83,9 @@ class ActivityImporter {
     required String label,
     String? name,
     Sport? sport,
+    String? source,
     required DefaultName defaultName,
-  }) async {
+  }) => _locked(() async {
     final report = _ReportBuilder();
     final context = await activities.preparationContext();
     final result = await _importTask(
@@ -88,11 +98,12 @@ class ActivityImporter {
       _efforts,
       sport: sport,
       name: name,
+      source: source,
       bytes: bytes,
     );
     await _finish(report, label, result, defaultName);
     return report.build(activities);
-  }
+  });
 
   /// Importe le dossier d'archive Strava [root] : `activities.csv` et les fichiers qu'il cite.
   /// Nom et sport viennent du CSV ; [defaultName] sert si le nom est vide.
@@ -100,11 +111,21 @@ class ActivityImporter {
     Directory root, {
     required DefaultName defaultName,
     ImportProgress? onProgress,
-  }) async {
+  }) => _locked(() => _importStravaArchive(root, defaultName, onProgress));
+
+  Future<ImportReport> _importStravaArchive(
+    Directory root,
+    DefaultName defaultName,
+    ImportProgress? onProgress,
+  ) async {
     final report = _ReportBuilder();
     final List<StravaArchiveEntry> entries;
     try {
-      entries = _parseCsv(await File('${root.path}/activities.csv').readAsString());
+      final csv = await File('${root.path}/activities.csv').readAsString();
+      entries = _parseCsv(csv);
+      for (final name in stravaRowsWithoutFile(csv)) {
+        report.issues.add(ImportIssue(name, ImportIssueKind.noFile));
+      }
     } on FileSystemException catch (e) {
       report.issues.add(ImportIssue('activities.csv', ImportIssueKind.noCsv, e.message));
       return report.build(activities);
@@ -160,6 +181,10 @@ class ActivityImporter {
   }
 }
 
+/// Plafond d'un fichier importé (64 Mo) : une sortie GPX de 24 h pèse quelques Mo ; au-delà, le
+/// fichier est refusé avant d'être lu en mémoire (relecture S4 2.1).
+const maxImportBytes = 64 * 1024 * 1024;
+
 /// Résultat d'une tâche d'import : l'activité préparée, ou la raison de l'échec.
 class _TaskResult {
   const _TaskResult.ok(PreparedActivity this.prepared) : kind = null, detail = null;
@@ -183,11 +208,15 @@ Future<_TaskResult> _importTask(
   EffortsFunction efforts, {
   Sport? sport,
   String? name,
+  String? source,
   Uint8List? bytes,
 }) => worker(() {
   try {
+    if (bytes == null && File(path).lengthSync() > maxImportBytes) {
+      return const _TaskResult.error(ImportIssueKind.tooLarge, null);
+    }
     final data = bytes ?? File(path).readAsBytesSync();
-    final parsed = parse(fileName, data, sport: sport).copyWith(name: name);
+    final parsed = parse(fileName, data, sport: sport).copyWith(name: name, source: source);
     return _TaskResult.ok(
       prepareActivity(
         parsed,

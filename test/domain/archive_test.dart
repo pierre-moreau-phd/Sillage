@@ -31,6 +31,17 @@ void main() {
       expect(entries.every((e) => e.date.isUtc), isTrue);
     });
 
+    test('en-têtes français (relecture S4 3.5) : mêmes lignes', () {
+      const csv =
+          "ID de l'activité,Date de l’activité,Nom de l'activité,Type d'activité,Nom du fichier\n"
+          '1,"9 déc. 2026, 07:30:00",Footing,Course à pied,activities/1.gpx\n'
+          '2,"9 déc. 2026, 18:00:00",Saisie,Marche,\n';
+      final rows = parseStravaActivitiesCsv(csv);
+      expect(rows.single.name, 'Footing');
+      expect(rows.single.sport, Sport.run);
+      expect(rows.single.path, 'activities/1.gpx');
+    });
+
     test('chaque fichier de l\'extrait se lit, avec le sport de la ligne', () {
       for (final e in entries) {
         final bytes = File('test/fixtures/$_dir/${e.path}').readAsBytesSync();
@@ -44,8 +55,10 @@ void main() {
       final e = entries.last;
       final bytes = File('test/fixtures/$_dir/${e.path}').readAsBytesSync();
       expect(parseActivityFile(e.path, bytes, sport: e.sport).points, hasLength(300));
-      // Sans le sport : marche, plafond de 5 m/s, le tracé est presque vidé.
-      expect(parseActivityFile(e.path, bytes).points.length, lessThan(30));
+      // Sans le sport (S5) : « autre », plafond large, aucun point perdu non plus.
+      final unknown = parseActivityFile(e.path, bytes);
+      expect(unknown.sport, Sport.other);
+      expect(unknown.points, hasLength(300));
     });
 
     test('colonnes repérées par leur nom ; colonne manquante → FormatException', () {
@@ -98,8 +111,13 @@ void main() {
       'VTT': Sport.ride,
       'Marche': Sport.walk,
       'Randonnée': Sport.hike,
-      'Swim': Sport.walk,
-      '': Sport.walk,
+      'Swim': Sport.other,
+      'Alpine Ski': Sport.other,
+      'Nordic Ski': Sport.other,
+      'Inline Skate': Sport.other,
+      'Kayaking': Sport.other,
+      'Workout': Sport.other,
+      '': Sport.other,
     };
     for (final MapEntry(key: type, value: sport) in cases.entries) {
       expect(sportFromStravaType(type), sport, reason: type);

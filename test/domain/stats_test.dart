@@ -57,6 +57,16 @@ void main() {
       expect(s.splits.map((x) => x.index), [1, 2, 3]);
     });
 
+    test('kilomètre sans aucune altitude mesurée : dénivelé inconnu, pas 0 (relecture S4 4.2)', () {
+      // 4 m/s pendant 750 s ; altitude seulement sur le premier kilomètre.
+      final a = activityOf(eastTrack(750, (_) => 4, ele: (m) => m <= 1000 ? 50 + m / 40 : null));
+      final s = computeStats(a);
+      expect(s.splits, hasLength(3));
+      expect(s.splits[0].eleDelta, isNotNull);
+      expect(s.splits[1].eleDelta, isNull);
+      expect(s.splits[2].eleDelta, isNull);
+    });
+
     test('temps de déplacement : un arrêt de 60 s ne compte pas dans le kilomètre', () {
       // 4 m/s, arrêt de 60 s à 1 500 m (t = 375 à 435), puis 4 m/s.
       final a = activityOf(eastTrack(560, (t) => t > 375 && t <= 435 ? 0 : 4));

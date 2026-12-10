@@ -1,12 +1,15 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:archive/archive_io.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sillage/data/activity_repository.dart';
+import 'package:sillage/data/import_report.dart';
 import 'package:sillage/data/importer.dart';
 import 'package:sillage/data/settings_repository.dart';
 import 'package:sillage/data/store.dart';
 import 'package:sillage/data/strava_zip.dart';
+import 'package:sillage/data/zip_entry.dart';
 import 'package:sillage/domain/domain.dart';
 
 import '../support/fake_files.dart';
@@ -76,7 +79,10 @@ void main() {
       'activities/12000000003.fit.gz',
     ]);
     expect(report.skipped, ['activities/12000000005.gpx']);
-    expect(report.issues, isEmpty);
+    // Essai S4, m7 : la ligne saisie à la main est citée dans le rapport.
+    expect(report.issues.map((i) => (i.file, i.kind)), [
+      ('Marche (saisie à la main)', ImportIssueKind.noFile),
+    ]);
 
     final byName = {for (final s in await activities.list()) s.name: s};
     expect(byName.keys, {'Footing émulateur', 'Boucle du bois', 'Sortie "longue", aller-retour'});
@@ -107,5 +113,39 @@ void main() {
       extractStravaZip(noCsv, Directory('${work.path}/b')),
       throwsA(isA<StravaZipException>().having((e) => e.error, 'error', StravaZipError.noCsv)),
     );
+  });
+
+  test(
+    'entrée de plus de 64 Mo : pas décompressée, signalée « trop gros » (relecture S4 2.3)',
+    () async {
+      final csv = File('$fixtures/archive_strava/activities.csv').readAsStringSync();
+      final archive = Archive()
+        ..addFile(ArchiveFile.string('activities.csv', csv))
+        ..addFile(ArchiveFile.bytes('activities/12000000001.gpx', Uint8List(maxImportBytes + 1)));
+      final zip = File('${work.path}/gros.zip')
+        ..writeAsBytesSync(ZipEncoder().encodeBytes(archive));
+      expect(zip.lengthSync(), lessThan(1024 * 1024)); // quelques centaines de Ko compressés
+      final root = await extractStravaZip(zip, Directory('${work.path}/g'));
+      final report = await ActivityImporter(
+        activities,
+      ).importStravaArchive(root, defaultName: _name);
+      final big = report.issues.where((i) => i.file == 'activities/12000000001.gpx').single;
+      expect(big.kind, ImportIssueKind.tooLarge);
+    },
+  );
+
+  test('writeZipEntry : flux vers le disque, refus au-delà du plafond annoncé', () {
+    final bytes = Uint8List.fromList(List.generate(5000, (i) => i % 251));
+    final zip = File('${work.path}/e.zip')
+      ..writeAsBytesSync(
+        ZipEncoder().encodeBytes(Archive()..addFile(ArchiveFile.bytes('e', bytes))),
+      );
+    final input = InputFileStream(zip.path);
+    addTearDown(input.closeSync);
+    final entry = ZipDecoder().decodeStream(input).single;
+    expect(writeZipEntry(entry, '${work.path}/refus', 4999), isFalse);
+    expect(File('${work.path}/refus').existsSync(), isFalse);
+    expect(writeZipEntry(entry, '${work.path}/ok', 5000), isTrue);
+    expect(File('${work.path}/ok').readAsBytesSync(), bytes);
   });
 }

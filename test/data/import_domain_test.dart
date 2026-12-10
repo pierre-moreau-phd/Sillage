@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sillage/data/activity_repository.dart';
+import 'package:sillage/data/import_report.dart';
 import 'package:sillage/data/importer.dart';
 import 'package:sillage/data/settings_repository.dart';
 import 'package:sillage/data/store.dart';
@@ -49,7 +50,10 @@ void main() {
     // 12000000005 part à la même minute que 12000000003, même sport : doublon.
     expect(report.imported, hasLength(3));
     expect(report.skipped, ['activities/12000000005.gpx']);
-    expect(report.issues, isEmpty);
+    // La ligne sans fichier n'est pas importée, mais citée (essai S4, m7).
+    expect(report.issues.map((i) => (i.file, i.kind)), [
+      ('Marche (saisie à la main)', ImportIssueKind.noFile),
+    ]);
     final byName = {for (final s in await activities.list()) s.name: s};
     expect(byName.keys, {'Footing émulateur', 'Boucle du bois', 'Sortie "longue", aller-retour'});
     expect(byName['Footing émulateur']!.distance, closeTo(1000, 20));

@@ -129,7 +129,10 @@ class _FinishViewState extends State<FinishView> {
                           )
                         : Figure(
                             label: t.figurePace,
-                            value: formatPace(_average(s) > 0 ? 1000 / _average(s) : null),
+                            value: formatPace(switch (_average(s)) {
+                              final v? when v > 0 => 1000 / v,
+                              _ => null,
+                            }),
                             unit: t.unitPace,
                           ),
                   ),
@@ -168,5 +171,6 @@ class _FinishViewState extends State<FinishView> {
   }
 
   /// Vitesse moyenne = distance / temps de déplacement (formule de `ActivityStats.avgSpeed`).
-  static double _average(LiveSnapshot s) => s.moving > 0 ? s.distance / s.moving : 0;
+  /// Vitesse moyenne ; null (tiret) sans temps de déplacement (relecture S4 4.1).
+  static double? _average(LiveSnapshot s) => s.moving > 0 ? s.distance / s.moving : null;
 }

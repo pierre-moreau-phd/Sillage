@@ -47,7 +47,7 @@ ActivityStats computeActivityStats(Activity a, {required bool autoPause}) {
     elevationLoss: acc.loss,
     avgHr: hrCount > 0 ? (hrSum / hrCount).round() : null,
     maxHr: hrCount > 0 ? hrMax : null,
-    splits: kilometerSplits(acc.cumDist, cumMoving, eles),
+    splits: kilometerSplits(acc.cumDist, cumMoving, eles, known: acc.smoothEle),
     bestEfforts: bestEfforts(acc.cumDist, acc.clock, bestEffortTargets(a.sport)),
     elevationProfile: eles == null ? const [] : _elevationProfile(acc),
     speedProfile: resample(acc.cumDist, acc.speed),
@@ -76,12 +76,28 @@ List<double>? filledElevations(List<double?> smooth) {
 
 /// Découpage par kilomètre : passage de chaque kilomètre interpolé dans le segment qui le
 /// franchit ; temps de déplacement d'après [cumMoving] ; dernier partiel s'il fait au moins 1 m.
-List<Split> kilometerSplits(List<double> cumDist, List<double> cumMoving, List<double>? eles) {
+///
+/// [known] : altitudes mesurées (null = absente). Un kilomètre sans altitude mesurée après son
+/// début a un dénivelé inconnu (null), pas 0 tiré des altitudes recopiées (relecture S4 4.2).
+List<Split> kilometerSplits(
+  List<double> cumDist,
+  List<double> cumMoving,
+  List<double>? eles, {
+  List<double?>? known,
+}) {
   final total = cumDist.last;
   final splits = <Split>[];
   var prevTime = 0.0;
   double? prevEle = eles?.first;
-  var idx = 1;
+  var idx = 1, from = 0;
+  bool measured(int to) {
+    if (known == null) return true;
+    for (var k = from + 1; k <= to && k < known.length; k++) {
+      if (known[k] != null) return true;
+    }
+    return false;
+  }
+
   for (var km = 1; km * 1000.0 <= total; km++) {
     final target = km * 1000.0;
     while (cumDist[idx] < target) {
@@ -96,11 +112,12 @@ List<Split> kilometerSplits(List<double> cumDist, List<double> cumMoving, List<d
         index: km,
         meters: 1000,
         seconds: time - prevTime,
-        eleDelta: ele == null || prevEle == null ? null : ele - prevEle,
+        eleDelta: ele == null || prevEle == null || !measured(idx) ? null : ele - prevEle,
       ),
     );
     prevTime = time;
     prevEle = ele;
+    from = idx;
   }
   final rest = total - splits.length * 1000.0;
   if (rest >= 1) {
@@ -110,7 +127,9 @@ List<Split> kilometerSplits(List<double> cumDist, List<double> cumMoving, List<d
         index: splits.length + 1,
         meters: rest,
         seconds: cumMoving.last - prevTime,
-        eleDelta: lastEle == null || prevEle == null ? null : lastEle - prevEle,
+        eleDelta: lastEle == null || prevEle == null || !measured(cumDist.length - 1)
+            ? null
+            : lastEle - prevEle,
       ),
     );
   }

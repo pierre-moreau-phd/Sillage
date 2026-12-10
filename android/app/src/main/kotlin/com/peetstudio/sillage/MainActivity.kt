@@ -96,8 +96,23 @@ class MainActivity : FlutterActivity() {
             val dir = File(File(cacheDir, "shared"), System.nanoTime().toString())
             dir.mkdirs()
             val target = File(dir, name)
+            var total = 0L
             contentResolver.openInputStream(uri)!!.use { input ->
-                target.outputStream().use { input.copyTo(it) }
+                target.outputStream().use { output ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        total += n
+                        // Flux trop gros ou sans fin (relecture S4 2.1) : copie arrêtée.
+                        if (total > MAX_BYTES) break
+                        output.write(buffer, 0, n)
+                    }
+                }
+            }
+            if (total > MAX_BYTES) {
+                dir.deleteRecursively()
+                return mapOf("name" to name, "path" to null, "error" to "tooLarge")
             }
             mapOf("name" to name, "path" to target.absolutePath, "error" to null)
         } catch (e: Exception) {
@@ -120,5 +135,8 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val CHANNEL = "sillage/share"
         private val EXTENSIONS = listOf(".fit", ".gpx", ".tcx")
+
+        /** Plafond d'un fichier partagé : même valeur que `maxImportBytes` côté Dart. */
+        private const val MAX_BYTES = 64L * 1024 * 1024
     }
 }

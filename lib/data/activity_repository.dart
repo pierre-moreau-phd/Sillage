@@ -92,19 +92,21 @@ class ActivityRepository {
   }
 
   /// Enregistre [a] (ajout, ou remplacement si l'identifiant existe) : tracé, statistiques
-  /// (pause automatique selon les réglages) et passages sur les segments existants.
+  /// et passages sur les segments existants. Pause automatique : [autoPause] (celle de
+  /// l'enregistrement, lue dans son journal), sinon le réglage ; rangée avec l'activité.
   ///
   /// Le calcul se fait hors du fil de l'interface. Rend le résumé rangé.
-  Future<ActivitySummary> save(Activity a) async {
-    final prepared = await prepare(a);
+  Future<ActivitySummary> save(Activity a, {bool? autoPause}) async {
+    final prepared = await prepare(a, autoPause: autoPause);
     await commit(prepared);
     return ActivitySummary.of(prepared.activity, prepared.stats);
   }
 
   /// Prépare [a] sans l'écrire (voir `prepareActivity`) ; sert aussi à l'import.
-  Future<PreparedActivity> prepare(Activity a) async {
+  Future<PreparedActivity> prepare(Activity a, {bool? autoPause}) async {
     final context = await preparationContext();
-    return _prepareTask(_worker, a, context, _stats, _efforts);
+    final used = autoPause == null ? context : PreparationContext(autoPause, context.segments);
+    return _prepareTask(_worker, a, used, _stats, _efforts);
   }
 
   /// Ce que la préparation d'une activité doit savoir : pause automatique et segments.
@@ -118,13 +120,16 @@ class ActivityRepository {
   /// Écrit une activité préparée : tracé (atomique) puis ligne et passages (transaction).
   ///
   /// [notify] faux : l'appelant signale lui-même la fin d'un lot ([notifyChanged]).
-  Future<void> commit(PreparedActivity p, {bool notify = true}) async {
+  Future<void> commit(PreparedActivity p, {bool notify = true}) =>
+      store.lock.run(() => _commit(p, notify: notify));
+
+  Future<void> _commit(PreparedActivity p, {required bool notify}) async {
     final a = p.activity;
     await store.tracks.write(a.id, p.track);
     await store.db.transaction((txn) async {
       await txn.delete('segment_efforts', where: 'activity_id = ?', whereArgs: [a.id]);
       await txn.delete('activities', where: 'id = ?', whereArgs: [a.id]);
-      await txn.insert('activities', activityRow(a, p.stats));
+      await txn.insert('activities', activityRow(a, p.stats, autoPause: p.autoPause));
       for (final e in p.efforts) {
         await txn.insert('segment_efforts', effortRow(e));
       }
@@ -132,29 +137,35 @@ class ActivityRepository {
     if (notify) _changes.add(null);
   }
 
-  /// Vrai si une activité de [sport] part à moins de [duplicateTolerance] de [start].
-  Future<bool> hasDuplicate(Sport sport, DateTime start) async {
+  /// Vrai si une activité de [sport] (de n'importe quel sport si null) part à moins de
+  /// [duplicateTolerance] de [start].
+  Future<bool> hasDuplicate(Sport? sport, DateTime start) async {
     final ms = toMillis(start), tolerance = duplicateTolerance.inMilliseconds;
     final rows = await store.db.rawQuery(
-      'SELECT 1 FROM activities WHERE sport = ? AND start BETWEEN ? AND ? LIMIT 1',
-      [sport.name, ms - tolerance, ms + tolerance],
+      'SELECT 1 FROM activities WHERE ${sport == null ? '' : 'sport = ? AND '}'
+      'start BETWEEN ? AND ? LIMIT 1',
+      [?sport?.name, ms - tolerance, ms + tolerance],
     );
     return rows.isNotEmpty;
   }
 
   /// Renomme l'activité [id].
   Future<void> rename(String id, String name) async {
-    await store.db.update('activities', {'name': name}, where: 'id = ?', whereArgs: [id]);
+    await store.lock.run(
+      () => store.db.update('activities', {'name': name}, where: 'id = ?', whereArgs: [id]),
+    );
     _changes.add(null);
   }
 
   /// Supprime l'activité [id], ses passages et son tracé.
   Future<void> delete(String id) async {
-    await store.db.transaction((txn) async {
-      await txn.delete('segment_efforts', where: 'activity_id = ?', whereArgs: [id]);
-      await txn.delete('activities', where: 'id = ?', whereArgs: [id]);
+    await store.lock.run(() async {
+      await store.db.transaction((txn) async {
+        await txn.delete('segment_efforts', where: 'activity_id = ?', whereArgs: [id]);
+        await txn.delete('activities', where: 'id = ?', whereArgs: [id]);
+      });
+      await store.tracks.delete(id);
     });
-    await store.tracks.delete(id);
     _changes.add(null);
   }
 }

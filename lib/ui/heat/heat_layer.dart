@@ -14,7 +14,7 @@ import '../tokens.dart';
 /// Cellules d'une ou plusieurs grilles (`HeatGrid`) prêtes à dessiner : coordonnées de tuile,
 /// niveau d'intensité, cadre.
 class HeatCells {
-  HeatCells._(this.zoom, this.xs, this.ys, this.levels, this.max, this._box);
+  HeatCells._(this.zoom, this.xs, this.ys, this.levels, this.max, this._box, this._focus);
 
   /// Somme de [grids] (même zoom) : un tracé n'a qu'un sport, donc la somme des grilles de
   /// chaque sport compte bien les sorties passées par chaque case, tous sports confondus.
@@ -42,7 +42,60 @@ class HeatCells {
       maxY = math.max(maxY, y);
       i++;
     }
-    return HeatCells._(zoom, xs, ys, levels, top, n == 0 ? null : (minX, minY, maxX, maxY));
+    final box = n == 0 ? null : (minX, minY, maxX, maxY);
+    return HeatCells._(zoom, xs, ys, levels, top, box, _focusBox(merged, zoom));
+  }
+
+  /// Blocs du regroupement de [focus] : 2^6 cases de côté (environ 6 km à la latitude de Paris).
+  static const focusShift = 6;
+
+  /// Cadre de la zone la plus fréquentée : les blocs non vides voisins (8 voisins) forment des
+  /// zones ; celle qui cumule le plus de passages l'emporte (essai S4, M2 : sorties dans deux
+  /// villes, cadre de tout illisible).
+  static (int, int, int, int)? _focusBox(Map<int, int> merged, int zoom) {
+    if (merged.isEmpty) return null;
+    final size = 1 << zoom, shift = math.min(focusShift, zoom), blocksPerSide = size >> shift;
+    int blockOf(int key) => ((key ~/ size) >> shift) * blocksPerSide + ((key % size) >> shift);
+    final passes = <int, int>{};
+    for (final MapEntry(:key, :value) in merged.entries) {
+      passes.update(blockOf(key), (v) => v + value, ifAbsent: () => value);
+    }
+    final zoneOf = <int, int>{};
+    var best = 0, bestPasses = -1, zone = 0;
+    for (final first in passes.keys) {
+      if (zoneOf.containsKey(first)) continue;
+      var total = 0;
+      final todo = [first];
+      zoneOf[first] = zone;
+      while (todo.isNotEmpty) {
+        final b = todo.removeLast();
+        total += passes[b]!;
+        final bx = b ~/ blocksPerSide, by = b % blocksPerSide;
+        for (var dx = -1; dx <= 1; dx++) {
+          for (var dy = -1; dy <= 1; dy++) {
+            final x = bx + dx, y = by + dy;
+            if (x < 0 || y < 0 || x >= blocksPerSide || y >= blocksPerSide) continue;
+            final next = x * blocksPerSide + y;
+            if (passes.containsKey(next) && !zoneOf.containsKey(next)) {
+              zoneOf[next] = zone;
+              todo.add(next);
+            }
+          }
+        }
+      }
+      if (total > bestPasses) (best, bestPasses) = (zone, total);
+      zone++;
+    }
+    var minX = size, minY = size, maxX = -1, maxY = -1;
+    for (final key in merged.keys) {
+      if (zoneOf[blockOf(key)] != best) continue;
+      final x = key ~/ size, y = key % size;
+      minX = math.min(minX, x);
+      minY = math.min(minY, y);
+      maxX = math.max(maxX, x);
+      maxY = math.max(maxY, y);
+    }
+    return (minX, minY, maxX, maxY);
   }
 
   /// Nombre de niveaux d'intensité.
@@ -63,13 +116,18 @@ class HeatCells {
   /// Plus grand nombre de sorties dans une case.
   final int max;
 
-  final (int, int, int, int)? _box;
+  final (int, int, int, int)? _box, _focus;
 
   /// Nombre de cases.
   int get length => xs.length;
 
   /// Cadre de toutes les cases ; null sans case.
-  LatLngBounds? get bounds => switch (_box) {
+  LatLngBounds? get bounds => _bounds(_box);
+
+  /// Cadre de la zone la plus fréquentée (vue de départ de la carte) ; null sans case.
+  LatLngBounds? get focus => _bounds(_focus);
+
+  LatLngBounds? _bounds((int, int, int, int)? box) => switch (box) {
     null => null,
     (final x0, final y0, final x1, final y1) => LatLngBounds(
       tileCorner(x0, y1 + 1, zoom),

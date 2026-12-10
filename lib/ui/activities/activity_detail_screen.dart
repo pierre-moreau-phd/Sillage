@@ -19,7 +19,7 @@ import 'segment_create_screen.dart';
 import 'splits_table.dart';
 import 'track_map.dart';
 
-enum _Action { rename, export, segment, delete }
+enum _Action { rename, export, save, segment, delete }
 
 /// Détail de l'activité [activityId], relu quand les activités ou les segments changent.
 class ActivityDetailScreen extends StatefulWidget {
@@ -41,7 +41,7 @@ class ActivityDetailScreen extends StatefulWidget {
   /// Ouvre l'écran d'un segment (lot S3b) ; null : passages non touchables.
   final ValueChanged<String>? onOpenSegment;
 
-  /// Partage du fichier GPX.
+  /// Partage ou enregistrement du fichier GPX.
   final GpxShare shareGpx;
 
   @override
@@ -52,7 +52,7 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
   final List<StreamSubscription<void>> _subscriptions = [];
   late AppServices _services;
   ActivityDetail? _detail;
-  bool _loaded = false;
+  bool _loaded = false, _unreadable = false;
   int _generation = 0;
 
   @override
@@ -76,12 +76,28 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
 
   Future<void> _load() async {
     final generation = ++_generation;
-    final detail = await loadActivityDetail(_services, widget.activityId);
+    ActivityDetail? detail;
+    var unreadable = false;
+    try {
+      detail = await loadActivityDetail(_services, widget.activityId);
+    } on Object catch (e, s) {
+      // Tracé abîmé ou absent (relecture S4 5.4) : message et Supprimer, pas un écran vide.
+      FlutterError.reportError(FlutterErrorDetails(exception: e, stack: s));
+      unreadable = true;
+    }
     if (!mounted || generation != _generation) return;
     setState(() {
       _detail = detail;
+      _unreadable = unreadable;
       _loaded = true;
     });
+  }
+
+  Future<void> _deleteUnreadable() async {
+    final services = _services;
+    if (!await confirmActivityDelete(context) || !mounted) return;
+    Navigator.of(context).pop();
+    await services.activities.delete(widget.activityId);
   }
 
   void _message(String text) {
@@ -98,9 +114,10 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
       case _Action.rename:
         final name = await askActivityName(context, a.name);
         if (name != null && name != a.name) await services.activities.rename(a.id, name);
-      case _Action.export:
+      case _Action.export || _Action.save:
         try {
-          await widget.shareGpx(a);
+          final saved = await widget.shareGpx(a, save: action == _Action.save);
+          if (action == _Action.save && saved && mounted) _message(t.activityGpxSaved);
         } on Object catch (e) {
           if (mounted) _message(t.activityExportError('$e'));
         }
@@ -125,6 +142,24 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
     final t = AppText.of(context);
     final d = _detail;
     if (!_loaded) return Scaffold(appBar: AppBar());
+    if (_unreadable) {
+      return Scaffold(
+        appBar: AppBar(
+          actions: [
+            IconButton(
+              tooltip: t.activityDelete,
+              icon: const Icon(Icons.delete_outline),
+              onPressed: () => unawaited(_deleteUnreadable()),
+            ),
+          ],
+        ),
+        body: EmptyState(
+          icon: Icons.report_outlined,
+          title: t.activityUnreadable,
+          body: t.activityUnreadableBody,
+        ),
+      );
+    }
     if (d == null) {
       return Scaffold(
         appBar: AppBar(),
@@ -156,6 +191,7 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
             itemBuilder: (_) => [
               PopupMenuItem(value: _Action.rename, child: Text(t.activityRename)),
               PopupMenuItem(value: _Action.export, child: Text(t.activityExport)),
+              PopupMenuItem(value: _Action.save, child: Text(t.activitySaveGpx)),
               PopupMenuItem(value: _Action.segment, child: Text(t.activityCreateSegment)),
               PopupMenuItem(
                 value: _Action.delete,

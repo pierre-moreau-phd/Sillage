@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Sauvegarde Android (jusqu'à Android 11) : les préférences partagées, où flutter_secure_storage
-     range le coffre chiffré (clé Garmin), n'en font pas partie. Sillage n'y range rien d'autre. -->
+     range le coffre chiffré (clé Garmin), n'en font pas partie. Sillage n'y range rien d'autre.
+     Le journal d'une sortie en cours (app_flutter/, domaine root) non plus : restauré sur un
+     autre téléphone, il proposerait de reprendre une vieille sortie (relecture S4 2.2). Base et
+     tracés : sauvegardés, en attendant une décision sur « 100 % locale ». -->
 <full-backup-content>
     <exclude domain="sharedpref" path="." />
+    <exclude domain="root" path="app_flutter/recording.journal" />
 </full-backup-content>

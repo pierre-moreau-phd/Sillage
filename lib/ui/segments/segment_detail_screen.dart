@@ -91,6 +91,7 @@ class _SegmentDetailScreenState extends State<SegmentDetailScreen> with ReloadOn
         title: Text(segment.name),
         actions: [
           PopupMenuButton<_Action>(
+            tooltip: t.activityMenu, // « Actions », comme le détail d'une sortie (essai S4, m5)
             onSelected: (a) => _onAction(a, segment),
             itemBuilder: (_) => [
               PopupMenuItem(value: _Action.rename, child: Text(t.segmentsRename)),

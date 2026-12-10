@@ -103,6 +103,9 @@ abstract final class ActivitySource {
 
   /// Importée d'un fichier FIT.
   static const fit = 'fit';
+
+  /// Reçue de la montre par la synchro Garmin (essai S4, m11).
+  static const garmin = 'garmin';
 }
 
 /// Une sortie : son tracé nettoyé, ses pauses manuelles et ce qui la décrit.
@@ -143,14 +146,14 @@ class Activity {
   final String source;
 
   /// Copie avec un autre nom ou un autre sport (renommer, corriger le sport).
-  Activity copyWith({String? name, Sport? sport}) => Activity(
+  Activity copyWith({String? name, Sport? sport, String? source}) => Activity(
     id: id,
     sport: sport ?? this.sport,
     name: name ?? this.name,
     start: start,
     points: points,
     pauses: pauses,
-    source: source,
+    source: source ?? this.source,
   );
 
   @override

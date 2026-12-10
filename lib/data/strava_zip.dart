@@ -6,6 +6,9 @@ import 'dart:isolate';
 
 import 'package:archive/archive_io.dart';
 
+import 'importer.dart' show maxImportBytes;
+import 'zip_entry.dart';
+
 /// Pourquoi une archive est refusée (le texte affiché vient des ARB).
 enum StravaZipError {
   /// Le fichier n'est pas un zip lisible (ou c'est un zip vide).
@@ -75,8 +78,17 @@ Future<StravaZipError?> _extractTask(String zipPath, String dir) => Isolate.run(
       if (!entry.isFile || !name.startsWith(prefix)) continue;
       final relative = name.substring(prefix.length);
       if (relative != _csvName && !_activityFile.hasMatch(relative)) continue;
-      final bytes = entry.readBytes();
-      if (bytes != null) File('$dir/$relative').writeAsBytesSync(bytes, flush: true);
+      final target = '$dir/$relative';
+      if (!writeZipEntry(entry, target, maxImportBytes)) {
+        // Trop gros : fichier creux de la taille annoncée, que l'import refuse comme « plus de
+        // 64 Mo » au lieu de le dire absent (relecture S4 2.3).
+        final raf = File(target).openSync(mode: FileMode.write);
+        try {
+          raf.truncateSync(entry.size);
+        } finally {
+          raf.closeSync();
+        }
+      }
     }
     return null;
   } finally {

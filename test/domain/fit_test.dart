@@ -126,12 +126,12 @@ void main() {
     expect(() => parseFit(_wrap([])), _formatContaining('aucun point'));
   });
 
-  test('sport : séance, sous-sport, défaut marche, sport imposé', () {
+  test('sport : séance, sous-sport, défaut autre, sport imposé', () {
     expect(parseFit(_small(sport: 17)).sport, Sport.hike);
     expect(parseFit(_small(sport: 21)).sport, Sport.ride);
     expect(parseFit(_small(sport: 0, subSport: 7)).sport, Sport.ride);
     expect(parseFit(_small(sport: 11)).sport, Sport.walk);
-    expect(parseFit(_small()).sport, Sport.walk);
+    expect(parseFit(_small()).sport, Sport.other);
     expect(parseFit(_small(), sport: Sport.ride).sport, Sport.ride);
     expect(parseFit(_small(sport: 1, bigEndian: true)).points.map((p) => p.hr), [140, 140, 140]);
   });

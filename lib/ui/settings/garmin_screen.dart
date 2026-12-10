@@ -53,21 +53,33 @@ class _GarminScreenState extends State<GarminScreen> with ReloadOnChanges {
     super.dispose();
   }
 
-  String _defaultName(Activity a) => proposedName(AppText.of(context), a.sport, a.start);
+  /// Nom proposé d'une sortie sans nom. Textes pris tout de suite : l'import ou la synchro
+  /// continue si l'écran se ferme (relecture S4 1.5 : `AppText.of` levait sur un contexte
+  /// détruit et arrêtait le lot sans rien dire).
+  String Function(Activity a) _namer() {
+    final t = AppText.of(context);
+    return (a) => proposedName(t, a.sport, a.start);
+  }
 
   Future<void> _verify() async {
     final services = SillageScope.of(context);
     final t = AppText.of(context);
     final typed = _field.text.trim();
+    if (typed.isEmpty && _hasKey != true) {
+      return _show(t.garminKeyMissing, failed: true); // essai S4, m6 : rien à vérifier
+    }
     setState(() => _busy = true);
     try {
       await services.garmin.verify(typed.isEmpty ? null : typed);
       _field.clear();
       _show(t.garminVerified, failed: false);
       // Clé acceptée : premières sorties en arrière-plan.
-      unawaited(services.garmin.sync(defaultName: _defaultName));
+      unawaited(services.garmin.sync(defaultName: _namer()));
     } on GarminException catch (e) {
       _show(t.garminVerifyFailed(garminErrorText(t, e.error)), failed: true);
+    } on Object {
+      // Coffre ou base en erreur en rangeant la clé (relecture S4 5.6).
+      _show(t.garminVerifyFailed(garminErrorText(t, GarminError.local)), failed: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -103,18 +115,21 @@ class _GarminScreenState extends State<GarminScreen> with ReloadOnChanges {
   Future<void> _pickExpiry() async {
     final garmin = SillageScope.of(context).garmin;
     final now = DateTime.now();
+    final first = DateTime(now.year - 1), last = DateTime(now.year + 2);
+    final saved = _status.keyExpiry?.toLocal() ?? now;
     final day = await showDatePicker(
       context: context,
-      initialDate: _status.keyExpiry?.toLocal() ?? now,
-      firstDate: DateTime(now.year - 1),
-      lastDate: DateTime(now.year + 2),
+      // Date rangée hors des bornes : ramenée dedans, sinon assertion (relecture S4 5.13).
+      initialDate: saved.isBefore(first) ? first : (saved.isAfter(last) ? last : saved),
+      firstDate: first,
+      lastDate: last,
     );
     if (day != null) await garmin.setKeyExpiry(day.toUtc());
   }
 
   Future<void> _syncNow() async {
     final t = AppText.of(context);
-    final result = await SillageScope.of(context).garmin.sync(defaultName: _defaultName);
+    final result = await SillageScope.of(context).garmin.sync(defaultName: _namer());
     if (!mounted) return;
     final text = garminResultText(t, result, asked: true);
     if (text != null) showGarminMessage(context, text);

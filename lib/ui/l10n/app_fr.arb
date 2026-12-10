@@ -52,6 +52,10 @@
   "@sportHike": {
     "description": "Sport : randonnée."
   },
+  "sportOther": "Autre",
+  "@sportOther": {
+    "description": "Sport : autre, ou inconnu (fichier sans type de sport, type non reconnu)."
+  },
   "activityName": "{sport, select, run{Course} ride{Vélo} walk{Marche} hike{Randonnée} other{Sortie}} {moment, select, morning{du matin} noon{du midi} afternoon{de l'après-midi} evening{du soir} other{de nuit}}",
   "@activityName": {
     "description": "Nom proposé d'une sortie d'après le sport et l'heure du départ (Course du matin…).",
@@ -77,7 +81,8 @@
     "description": "État du GPS : position reçue, précision horizontale.",
     "placeholders": {
       "meters": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -86,7 +91,8 @@
     "description": "État du GPS : précision trop faible (points ignorés au-delà de 25 m).",
     "placeholders": {
       "meters": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -151,6 +157,10 @@
     "description": "Libellé de la vitesse (vélo)."
   },
   "figureElevation": "D+ (GPS)",
+  "figureElevationPartial": "D+ (GPS, partiel)",
+  "@figureElevationPartial": {
+    "description": "Total de la semaine : certaines sorties n'ont pas d'altitude (relecture S4 4.3)."
+  },
   "@figureElevation": {
     "description": "Libellé du dénivelé positif, mesuré par le GPS."
   },
@@ -312,7 +322,8 @@
     "description": "Totaux de la semaine : nombre de sorties.",
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -337,6 +348,14 @@
       }
     }
   },
+  "activityUnreadable": "Tracé illisible",
+  "@activityUnreadable": {
+    "description": "Détail d'une activité dont le fichier de tracé est abîmé ou absent."
+  },
+  "activityUnreadableBody": "Le fichier du tracé est abîmé ou manquant. Tu peux supprimer cette sortie, ou la retrouver en restaurant une sauvegarde.",
+  "@activityUnreadableBody": {
+    "description": "Explication sous « Tracé illisible »."
+  },
   "activityGone": "Cette activité n'existe plus.",
   "@activityGone": {
     "description": "Détail d'une activité supprimée entre-temps."
@@ -353,9 +372,17 @@
   "@activityRenameTitle": {
     "description": "Titre de la fenêtre de renommage."
   },
-  "activityExport": "Exporter en GPX",
+  "activityExport": "Partager en GPX",
   "@activityExport": {
     "description": "Action : partager le tracé en fichier GPX."
+  },
+  "activitySaveGpx": "Enregistrer en GPX…",
+  "@activitySaveGpx": {
+    "description": "Action : enregistrer le tracé dans un fichier GPX choisi (essai S4, M3)."
+  },
+  "activityGpxSaved": "Fichier GPX enregistré.",
+  "@activityGpxSaved": {
+    "description": "Message : le GPX est écrit dans le fichier choisi."
   },
   "activityExportError": "Impossible d'exporter : {error}",
   "@activityExportError": {
@@ -391,7 +418,7 @@
       }
     }
   },
-  "activityRecordsTitle": "Records battus",
+  "activityRecordsTitle": "Records battus · temps écoulé",
   "@activityRecordsTitle": {
     "description": "Bloc du détail : distances où la sortie bat les sorties précédentes du même sport."
   },
@@ -429,10 +456,12 @@
     "description": "Rang d'un passage parmi tous les passages du segment (du plus rapide au plus lent).",
     "placeholders": {
       "rank": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       },
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -444,7 +473,7 @@
   "@activitySplitsKm": {
     "description": "Tableau des kilomètres : colonne du numéro."
   },
-  "activitySplitsElevation": "Dénivelé",
+  "activitySplitsElevation": "Dénivelé (GPS)",
   "@activitySplitsElevation": {
     "description": "Tableau des kilomètres : colonne de l'écart d'altitude (GPS)."
   },
@@ -455,6 +484,14 @@
   "activityElevationChart": "Altitude (GPS)",
   "@activityElevationChart": {
     "description": "Titre du profil d'altitude."
+  },
+  "activityNoCharts": "Trop peu de points pour tracer une courbe.",
+  "@activityNoCharts": {
+    "description": "Courbes d'une sortie de moins de 2 points (relecture S4 4.6)."
+  },
+  "activityChartSmoothing": "moyenne sur ~30 s",
+  "@activityChartSmoothing": {
+    "description": "Méthode de lissage annoncée au-dessus de la courbe d'allure ou de vitesse (décision S5)."
   },
   "activityNoElevation": "Pas d'altitude dans ce tracé.",
   "@activityNoElevation": {
@@ -492,7 +529,7 @@
   "@activityHrUnit": {
     "description": "Unité : battements par minute."
   },
-  "activitySource": "{source, select, record{Enregistrée avec Sillage} gpx{Importée d'un fichier GPX} tcx{Importée d'un fichier TCX} fit{Importée d'un fichier FIT} other{Importée}}",
+  "activitySource": "{source, select, record{Enregistrée avec Sillage} gpx{Importée d'un fichier GPX} tcx{Importée d'un fichier TCX} fit{Importée d'un fichier FIT} garmin{Sortie de la montre Garmin} other{Importée}}",
   "@activitySource": {
     "description": "Origine de l'activité.",
     "placeholders": {
@@ -537,7 +574,8 @@
         "type": "String"
       },
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -580,7 +618,8 @@
         "type": "String"
       },
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -599,6 +638,10 @@
     "description": "Progrès vide : bouton vers l'import."
   },
   "recordsTitle": "Records",
+  "recordsElapsed": "Temps écoulé, arrêts compris.",
+  "@recordsElapsed": {
+    "description": "Records : les temps sont du temps écoulé (essai S4, m1)."
+  },
   "@recordsTitle": {
     "description": "Titre de l'écran des records personnels et de son entrée."
   },
@@ -623,18 +666,6 @@
       }
     }
   },
-  "recordsMile": "1 mile",
-  "@recordsMile": {
-    "description": "Distance de record : 1 609 m."
-  },
-  "recordsHalfMarathon": "Semi-marathon",
-  "@recordsHalfMarathon": {
-    "description": "Distance de record : 21 097 m."
-  },
-  "recordsMarathon": "Marathon",
-  "@recordsMarathon": {
-    "description": "Distance de record : 42 195 m."
-  },
   "segmentsTitle": "Segments",
   "@segmentsTitle": {
     "description": "Titre de la liste des segments et de son entrée."
@@ -655,7 +686,8 @@
         "type": "String"
       },
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -670,7 +702,8 @@
         "type": "String"
       },
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -711,7 +744,8 @@
     "description": "Confirmation de suppression d'un segment.",
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -727,12 +761,23 @@
   "@heatEmptyBody": {
     "description": "Carte de chaleur sans activité, explication."
   },
+  "heatLegendOne": "1 sortie par case d'environ {meters} m",
+  "@heatLegendOne": {
+    "description": "Légende de la carte de chaleur quand aucune case n'a plus d'une sortie.",
+    "placeholders": {
+      "meters": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "heatLegend": "sorties par case d'environ {meters} m",
   "@heatLegend": {
     "description": "Légende : ce que compte une case (côté calculé à la latitude du centre).",
     "placeholders": {
       "meters": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -765,10 +810,12 @@
     "description": "Import : avancement.",
     "placeholders": {
       "done": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       },
       "total": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -777,7 +824,8 @@
     "description": "Rapport d'import : sorties ajoutées.",
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -786,7 +834,8 @@
     "description": "Rapport d'import : doublons (même sport, départ à une minute près).",
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -795,7 +844,8 @@
     "description": "Rapport d'import : titre de la liste des erreurs.",
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -806,6 +856,14 @@
   "importIssueUnreadable": "Fichier illisible",
   "@importIssueUnreadable": {
     "description": "Erreur d'import : lecture impossible."
+  },
+  "importIssueNoFile": "Saisie à la main, sans fichier : rien à importer",
+  "@importIssueNoFile": {
+    "description": "Rapport d'archive Strava : ligne sans fichier (activité saisie à la main)."
+  },
+  "importIssueNoTrack": "Refusé : aucune position GPS (sortie sur tapis ou en salle ?). Sillage ne garde que les sorties avec un tracé.",
+  "@importIssueNoTrack": {
+    "description": "Erreur d'import : fichier lisible sans aucune position GPS."
   },
   "importIssueInvalid": "Refusé : {detail}",
   "@importIssueInvalid": {
@@ -846,6 +904,23 @@
       }
     }
   },
+  "rescueTitle": "Données illisibles",
+  "@rescueTitle": {
+    "description": "Écran de secours : la base de Sillage ne s'ouvre pas (relecture S4 5.3)."
+  },
+  "rescueBody": "Sillage n'arrive pas à ouvrir ses données. Rien n'a été effacé. Tu peux restaurer une sauvegarde : les données illisibles seront gardées à part.",
+  "@rescueBody": {
+    "description": "Explication de l'écran de secours."
+  },
+  "rescueDetail": "Détail : {error}",
+  "@rescueDetail": {
+    "description": "Erreur d'ouverture des données, pour un éventuel signalement.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "backupTitle": "Sauvegarde",
   "@backupTitle": {
     "description": "Titre de l'écran de sauvegarde et de son entrée."
@@ -854,7 +929,25 @@
   "@backupIntro": {
     "description": "Sauvegarde : explication."
   },
-  "backupCreate": "Créer et partager une sauvegarde",
+  "backupSave": "Enregistrer une sauvegarde…",
+  "@backupSave": {
+    "description": "Bouton : écrire le fichier .sillage là où l'utilisateur choisit (essai S4, M3)."
+  },
+  "backupSaved": "{count, plural, =0{Sauvegarde enregistrée (aucune activité).} =1{Sauvegarde enregistrée : 1 activité.} other{Sauvegarde enregistrée : {count} activités.}}",
+  "@backupSaved": {
+    "description": "Sauvegarde : fichier écrit à l'endroit choisi.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "backupSaveCancelled": "Enregistrement annulé : aucun fichier écrit.",
+  "@backupSaveCancelled": {
+    "description": "Sauvegarde : l'utilisateur a fermé le choix du fichier."
+  },
+  "backupCreate": "Partager une sauvegarde",
   "@backupCreate": {
     "description": "Bouton : écrire le fichier .sillage et le partager."
   },
@@ -867,7 +960,8 @@
     "description": "Sauvegarde : fichier écrit.",
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -884,7 +978,8 @@
         "format": "yMMMd"
       },
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -897,7 +992,8 @@
     "description": "Restauration réussie.",
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -995,6 +1091,10 @@
   "@garminVerified": {
     "description": "Écran Garmin : la vérification a réussi."
   },
+  "garminKeyMissing": "Colle d'abord ta clé dans le champ.",
+  "@garminKeyMissing": {
+    "description": "Garmin : Vérifier touché sans clé collée ni rangée."
+  },
   "garminVerifyFailed": "Clé non vérifiée : {reason}",
   "@garminVerifyFailed": {
     "description": "Écran Garmin : la vérification a échoué.",
@@ -1071,7 +1171,8 @@
     "description": "Ligne d'état : sorties ajoutées à la dernière synchro.",
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -1101,7 +1202,8 @@
     "description": "Écran Garmin : séances sans tracé (tapis, salle) ignorées à la dernière synchro.",
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -1110,7 +1212,8 @@
     "description": "Écran Garmin : sorties refusées à la dernière synchro.",
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -1130,6 +1233,10 @@
   "@garminErrorRateLimited": {
     "description": "Raison d'échec : limite de débit."
   },
+  "garminErrorLocal": "erreur d'enregistrement dans Sillage",
+  "@garminErrorLocal": {
+    "description": "Raison d'échec : erreur de Sillage (base, disque, coffre) pendant la synchro."
+  },
   "garminErrorServer": "Garmin ne répond pas comme prévu",
   "@garminErrorServer": {
     "description": "Raison d'échec : erreur du serveur ou réponse inattendue."
@@ -1139,13 +1246,18 @@
     "description": "Message après une synchro qui a ajouté des sorties.",
     "placeholders": {
       "count": {
-        "type": "int"
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
   "garminNothingNew": "Aucune nouvelle sortie Garmin",
   "@garminNothingNew": {
     "description": "Message après une synchro demandée sans nouveauté."
+  },
+  "garminBusy": "Import ou restauration en cours : la synchro Garmin attendra la prochaine fois.",
+  "@garminBusy": {
+    "description": "Synchro Garmin demandée pendant un import ou une restauration (pas démarrée)."
   },
   "garminNoKey": "Aucune clé Garmin : ajoute-la dans Réglages > Garmin.",
   "@garminNoKey": {
@@ -1181,12 +1293,29 @@
   "@garminIssueUnavailable": {
     "description": "Erreur d'import : téléchargement refusé ou absent."
   },
+  "importIssueTooLarge": "Fichier de plus de 64 Mo : non lu",
+  "@importIssueTooLarge": {
+    "description": "Erreur d'import : fichier trop gros pour être une sortie (relecture S4 2.1)."
+  },
   "shareIssueUnsupported": "Pas un fichier GPX, TCX ou FIT : non lu",
   "@shareIssueUnsupported": {
     "description": "Erreur d'import : fichier partagé d'un autre type."
   },
-  "shareTitle": "Fichier reçu",
+  "shareIssueBackup": "Sauvegarde Sillage : à ouvrir dans Réglages > Sauvegarde > Restaurer",
+  "@shareIssueBackup": {
+    "description": "Fichier .sillage partagé vers Sillage : il ne s'importe pas, il se restaure."
+  },
+  "shareIssueZip": "Archive : à ouvrir dans Réglages > Importer > Archive de compte Strava",
+  "@shareIssueZip": {
+    "description": "Fichier .zip partagé vers Sillage : il s'importe depuis l'écran Importer."
+  },
+  "shareTitle": "{count, plural, =1{Fichier reçu} other{Fichiers reçus}}",
   "@shareTitle": {
-    "description": "Titre de l'écran d'import d'un fichier partagé depuis une autre application."
+    "description": "Titre de l'écran d'import de fichiers partagés depuis une autre application.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

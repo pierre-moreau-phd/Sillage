@@ -24,6 +24,7 @@ String garminErrorText(AppText t, GarminError error) => switch (error) {
   GarminError.network => t.garminErrorNetwork,
   GarminError.rateLimited => t.garminErrorRateLimited,
   GarminError.notFound || GarminError.server => t.garminErrorServer,
+  GarminError.local => t.garminErrorLocal,
 };
 
 /// Ligne d'état : en cours, attente imposée par Garmin, dernier échec, dernière synchro.
@@ -48,6 +49,7 @@ String? garminResultText(AppText t, GarminSyncResult? r, {required bool asked}) 
   if (r.added > 0) return t.garminAdded(r.added);
   return switch (r.outcome) {
     GarminSyncOutcome.noKey => asked ? t.garminNoKey : null,
+    GarminSyncOutcome.busy => asked ? t.garminBusy : null,
     GarminSyncOutcome.done => asked ? t.garminNothingNew : null,
     GarminSyncOutcome.waiting || GarminSyncOutcome.failed =>
       error != null && (asked || error == GarminError.keyRefused)

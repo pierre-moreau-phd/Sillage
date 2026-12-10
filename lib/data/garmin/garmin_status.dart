@@ -2,6 +2,8 @@
 /// synchro, dernière erreur, expiration de la clé. Jamais la clé ni le jeton.
 library;
 
+import 'dart:convert';
+
 import '../import_report.dart';
 import '../settings_repository.dart';
 import 'garmin_api.dart';
@@ -61,12 +63,35 @@ class GarminStatusStore {
   static const _expiry = 'garmin_key_expiry';
   static const _expirySource = 'garmin_key_expiry_source';
   static const _warned = 'garmin_expiry_warned';
+  static const _seen = 'garmin_seen';
 
   /// Départ (ms UTC) de la dernière activité Garmin traitée ; null avant la première synchro.
   Future<int?> cursor() async => int.tryParse(await kv.read(_cursor) ?? '');
 
   /// Avance le curseur.
   Future<void> setCursor(int startMs) => kv.write(_cursor, '$startMs');
+
+  /// Sorties déjà traitées (identifiant Garmin → départ en ms UTC), gardées le temps du
+  /// recouvrement de la liste (S5) : une sortie revue n'est pas retéléchargée.
+  Future<Map<int, int>> seen() async {
+    final text = await kv.read(_seen);
+    if (text == null) return {};
+    try {
+      final map = jsonDecode(text) as Map<String, Object?>;
+      return {for (final e in map.entries) int.parse(e.key): (e.value! as num).toInt()};
+    } on Object {
+      return {};
+    }
+  }
+
+  /// Range [seen] sans les sorties parties avant [keepFrom] (ms UTC).
+  Future<void> setSeen(Map<int, int> seen, int keepFrom) => kv.write(
+    _seen,
+    jsonEncode({
+      for (final e in seen.entries)
+        if (e.value >= keepFrom) '${e.key}': e.value,
+    }),
+  );
 
   /// État complet.
   Future<GarminStatus> read() async {
@@ -138,6 +163,9 @@ enum GarminSyncOutcome {
 
   /// Interrompue par [GarminSyncResult.error] ; le curseur garde ce qui est déjà traité.
   failed,
+
+  /// Pas démarrée : une restauration ou un import est en cours (verrou des données).
+  busy,
 }
 
 /// Bilan d'une synchronisation.

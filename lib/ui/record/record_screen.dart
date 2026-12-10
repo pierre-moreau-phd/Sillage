@@ -48,7 +48,7 @@ class RecordScreen extends StatefulWidget {
   final LocationSource location;
 
   /// Range une activité terminée.
-  final Future<void> Function(Activity a) save;
+  final Future<void> Function(Activity a, {bool? autoPause}) save;
 
   /// Appelé après l'enregistrement, avec le nom de la sortie.
   final ValueChanged<String>? onSaved;
@@ -94,16 +94,22 @@ class _RecordScreenState extends State<RecordScreen> with WidgetsBindingObserver
   }
 
   Future<void> _init() async {
-    final sport = _storedSport = await widget.settings.lastSport();
-    final pending = _recorder.pending();
-    final access = await widget.permissions.checkLocation();
-    if (!mounted) return;
-    setState(() {
-      _sport = sport ?? Sport.run;
-      _pending = pending;
-      _access = access;
-      _loading = false;
-    });
+    try {
+      final sport = _storedSport = await widget.settings.lastSport();
+      final pending = _recorder.pending();
+      final access = await widget.permissions.checkLocation();
+      if (!mounted) return;
+      setState(() {
+        _sport = sport ?? Sport.run;
+        _pending = pending;
+        _access = access;
+        _loading = false;
+      });
+    } on Object catch (e, s) {
+      // Journal ou réglages illisibles : écran Avant plutôt qu'un onglet qui tourne sans fin.
+      FlutterError.reportError(FlutterErrorDetails(exception: e, stack: s));
+      if (mounted) setState(() => _loading = false);
+    }
     _syncPreview();
   }
 
@@ -117,9 +123,8 @@ class _RecordScreenState extends State<RecordScreen> with WidgetsBindingObserver
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _visible = state == AppLifecycleState.resumed;
     if (_visible && !_loading) {
-      // Retour des réglages Android (ou de la boîte de dialogue d'autorisation) : l'accès a
-      // peut-être changé. Android ne distingue pas « refusée » de « refusée définitivement »
-      // sans demander : un refus définitif connu n'est pas ramené à un simple refus.
+      // Retour des réglages Android : l'accès a peut-être changé. Un refus définitif connu
+      // n'est pas ramené à un simple refus (Android ne les distingue pas sans demander).
       unawaited(
         widget.permissions.checkLocation().then((access) {
           final keep = access == LocationAccess.denied && _access == LocationAccess.deniedForever;
@@ -160,14 +165,8 @@ class _RecordScreenState extends State<RecordScreen> with WidgetsBindingObserver
 
   /// L'aperçu GPS ne tourne que sur l'écran Avant visible, position autorisée.
   void _syncPreview() {
-    final wanted =
-        mounted &&
-        widget.active &&
-        _visible &&
-        !_busy &&
-        _phase == _Phase.before &&
-        _access == LocationAccess.granted;
-    if (wanted) {
+    final shown = mounted && widget.active && _visible && !_busy;
+    if (shown && _phase == _Phase.before && _access == LocationAccess.granted) {
       _preview.start();
     } else {
       unawaited(_preview.stop());
@@ -242,7 +241,7 @@ class _RecordScreenState extends State<RecordScreen> with WidgetsBindingObserver
     return _run(() async {
       final a = _finished!;
       final finalName = name.isEmpty ? proposedName(t, a.sport, a.start) : name;
-      await widget.save(a.copyWith(name: finalName));
+      await widget.save(a.copyWith(name: finalName), autoPause: _recorder.recordingAutoPause);
       await _recorder.discard();
       _finished = null;
       _finishing = false;

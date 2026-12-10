@@ -45,8 +45,25 @@ class FakeFileActions implements FileActions {
   /// Nombre de nettoyages demandés.
   int cleanUps = 0;
 
+  /// Copies enregistrées par [saveAs] (contenu au moment de l'appel).
+  final List<List<int>> saved = [];
+
+  /// Faux : l'utilisateur annule le prochain « Enregistrer sous ».
+  bool saveAccepted = true;
+
+  /// Vrai : le partage ne finit jamais (partage vers Sillage lui-même).
+  bool shareHangs = false;
+
+  /// Sélecteurs ouverts.
+  int pickerOpens = 0;
+
+  /// Non null : le sélecteur reste ouvert jusqu'à ce que ce futur finisse.
+  Future<void>? pickerOpen;
+
   @override
   Future<List<File>> pickFiles() async {
+    pickerOpens++;
+    await pickerOpen;
     final files = picks;
     picks = [];
     return files;
@@ -54,13 +71,25 @@ class FakeFileActions implements FileActions {
 
   @override
   Future<File?> pickFile() async {
+    pickerOpens++;
+    await pickerOpen;
     final file = pick;
     pick = null;
     return file;
   }
 
   @override
-  Future<void> share(File file) async => shared.add(file);
+  Future<void> share(File file) {
+    shared.add(file);
+    return shareHangs ? Completer<void>().future : Future.value();
+  }
+
+  @override
+  Future<bool> saveAs(File file, {required String mimeType}) async {
+    if (!saveAccepted) return false;
+    saved.add(file.readAsBytesSync());
+    return true;
+  }
 
   @override
   Future<Directory> tempDir() async => temp;

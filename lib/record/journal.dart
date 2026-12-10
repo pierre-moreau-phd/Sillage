@@ -15,6 +15,7 @@
 /// événements dans un `LiveTracker` neuf redonne l'état de l'enregistrement.
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import '../domain/domain.dart';
@@ -180,7 +181,10 @@ class RecordingJournal {
   /// Relit le journal [file] ; null s'il n'existe pas ou si son en-tête est illisible.
   static JournalContent? read(File file) {
     if (!file.existsSync()) return null;
-    final lines = file.readAsLinesSync();
+    // Octets invalides (bloc non écrit lors d'une coupure) : la ligne devient illisible et est
+    // ignorée comme une ligne coupée, au lieu de bloquer la reprise (S5, relecture S4 1.4).
+    final text = utf8.decode(file.readAsBytesSync(), allowMalformed: true);
+    final lines = const LineSplitter().convert(text);
     if (lines.isEmpty) return null;
     final head = lines.first.split(' ');
     if (head.length != 5 || head[0] != _magic || head[1] != '$journalFormatVersion') return null;

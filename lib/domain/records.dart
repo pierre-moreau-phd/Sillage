@@ -8,11 +8,13 @@ import 'stats.dart';
 /// Distances cibles des records pour [s], en mètres, croissantes.
 ///
 /// Course et marche : 400, 1000, 1609, 5000, 10000, 21097, 42195.
-/// Vélo : 5000, 10000, 20000, 40000, 100000. Randonnée : 1000, 5000, 10000.
+/// Vélo : 5000, 10000, 20000, 40000, 100000. Randonnée : 1000, 5000, 10000. Autre : aucune
+/// (sport inconnu : un « record du 10 km » mêlerait ski, roller et kayak).
 List<int> bestEffortTargets(Sport s) => switch (s) {
   Sport.run || Sport.walk => const [400, 1000, 1609, 5000, 10000, 21097, 42195],
   Sport.ride => const [5000, 10000, 20000, 40000, 100000],
   Sport.hike => const [1000, 5000, 10000],
+  Sport.other => const [],
 };
 
 /// Meilleur temps d'un sport sur une distance cible, toutes activités confondues.

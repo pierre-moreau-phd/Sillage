@@ -86,6 +86,18 @@ void main() {
     expect(ride.start, DateTime.utc(2026, 11, 4, 13));
   });
 
+  test('fichier de plus de 64 Mo : refusé sans être lu (relecture S4 2.1)', () async {
+    // Fichier creux : 64 Mo + 1 octet annoncés, presque rien sur le disque.
+    final big = File('${work.path}/enorme.gpx');
+    final raf = big.openSync(mode: FileMode.write)
+      ..setPositionSync(maxImportBytes)
+      ..writeByteSync(0);
+    raf.closeSync();
+    final report = await importer.importFiles([big], defaultName: _name);
+    expect(report.issues.single.kind, ImportIssueKind.tooLarge);
+    expect(await activities.count(), 0);
+  });
+
   test('archive Strava : nom et sport du CSV, fichier manquant, doublon', () async {
     await Directory('${work.path}/activities').create();
     File('$fixtures/course_portion_b.gpx').copySync('${work.path}/activities/111.gpx');
@@ -105,8 +117,11 @@ void main() {
     final report = await importer.importStravaArchive(work, defaultName: _name);
     expect(report.imported, ['activities/111.gpx']);
     expect(report.skipped, ['activities/222.gpx']);
-    expect(report.issues.single.file, 'activities/333.gpx');
-    expect(report.issues.single.kind, ImportIssueKind.missingFile);
+    // Essai S4, m7 : la ligne saisie à la main est citée, pas passée sous silence.
+    expect(report.issues.map((i) => (i.file, i.kind)), [
+      ('Saisie à la main', ImportIssueKind.noFile),
+      ('activities/333.gpx', ImportIssueKind.missingFile),
+    ]);
     final imported = (await activities.list()).firstWhere((s) => s.name == 'Footing du samedi');
     // Le sport du CSV l'emporte sur celui du fichier (« running »), dès la lecture.
     expect(imported.sport, Sport.ride);

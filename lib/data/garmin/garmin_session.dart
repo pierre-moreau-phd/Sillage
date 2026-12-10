@@ -1,6 +1,7 @@
 /// Jeton Garmin gardé en mémoire (jamais sur le disque) et appels qui le renouvellent.
 library;
 
+import 'garmin_activity.dart';
 import 'garmin_api.dart';
 import 'garmin_status.dart';
 
@@ -64,6 +65,28 @@ class GarminSession {
         }
       }
     }
+  }
+
+  /// Toutes les activités parties depuis le jour local [from], de la plus ancienne à la plus
+  /// récente, sans doublon d'identifiant ; [maxPages] pages de [pageSize] au plus.
+  Future<List<GarminActivity>> listSince(
+    String key,
+    DateTime from, {
+    required int pageSize,
+    required int maxPages,
+  }) async {
+    final byId = <int, GarminActivity>{};
+    for (var page = 0; page < maxPages; page++) {
+      final items = await call(
+        key,
+        (t) => api.search(t, from: from, start: page * pageSize, limit: pageSize),
+      );
+      for (final a in items) {
+        byId[a.id] = a;
+      }
+      if (items.length < pageSize) break;
+    }
+    return byId.values.toList()..sort((a, b) => a.start.compareTo(b.start));
   }
 
   /// Jeton en mémoire s'il lui reste plus d'une heure (règle du client officiel), sinon un

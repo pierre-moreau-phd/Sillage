@@ -41,6 +41,10 @@ enum GarminError {
 
   /// Erreur du serveur (5xx) ou réponse inattendue.
   server,
+
+  /// Erreur de Sillage lui-même pendant la synchro (base, disque, coffre) : rangée comme les
+  /// autres échecs au lieu de remonter à l'écran (relecture S4 5.6).
+  local,
 }
 
 /// Échec d'un appel à l'API Garmin. Ne contient ni la clé, ni le jeton, ni le corps de la réponse.

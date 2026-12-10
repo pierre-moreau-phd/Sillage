@@ -78,6 +78,18 @@ void main() {
     expect(after.endsPaused, isFalse);
   });
 
+  test('octets invalides en fin de journal (coupure) : ligne ignorée, sortie reprise', () {
+    // Relecture S4 1.4 : la lecture UTF-8 stricte levait une erreur et bloquait l'onglet.
+    RecordingJournal.create(file, header)
+      ..point(testPoint(0, 0))
+      ..point(testPoint(1, 3))
+      ..close();
+    file.writeAsBytesSync([0xFF, 0xFE, 0x00, 0x41], mode: FileMode.append);
+    expect(RecordingJournal.read(file)!.events, hasLength(2));
+    file.writeAsBytesSync(List.filled(4096, 0), mode: FileMode.append);
+    expect(RecordingJournal.read(file)!.events, hasLength(2));
+  });
+
   test('absent, vide ou d’un autre format : rien à reprendre', () {
     expect(RecordingJournal.read(file), isNull);
     file.writeAsStringSync('');

@@ -11,8 +11,8 @@ import 'package:sillage/ui/record/record_screen.dart';
 import 'package:sillage/ui/sport_text.dart';
 import 'package:sillage/ui/tokens.dart';
 
-import '../support/fake_domain.dart';
 import '../support/fake_record.dart';
+import '../support/record_screen_support.dart';
 
 void main() {
   late Directory dir;
@@ -47,7 +47,7 @@ void main() {
           settings: settings,
           permissions: permissions,
           location: location,
-          save: (a) async => saved.add(a),
+          save: (a, {autoPause}) async => saved.add(a),
           onSaved: savedNames.add,
           mapTiles: false,
         ),
@@ -178,9 +178,13 @@ void main() {
     await tester.tap(find.text('Terminer'));
     await tester.pump();
     expect(find.text(t.finishHint), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 500));
+    // Essai S4, m3 : l'aide flotte au-dessus des boutons, sans les couvrir.
+    final hint = tester.getRect(find.text(t.finishHint));
+    expect(hint.bottom, lessThanOrEqualTo(tester.getRect(find.text('Terminer')).top));
     expect(recorder.state, RecorderState.recording);
     await tester.longPress(find.text('Terminer'));
-    await settle(tester);
+    await pumpFrames(tester);
     expect(find.text('Sortie terminée'), findsOneWidget);
     final name = proposedName(t, Sport.run, testPoint(0, 0).time);
     expect(find.widgetWithText(TextField, name), findsOneWidget);
@@ -221,7 +225,7 @@ void main() {
     await send(tester, testPoint(0, 0));
     await send(tester, testPoint(1, 3));
     await tester.longPress(find.text('Terminer'));
-    await settle(tester);
+    await pumpFrames(tester);
     await tester.tap(find.text('Supprimer'));
     await tester.pumpAndSettle();
     expect(find.text('Supprimer cette sortie ?'), findsOneWidget);
@@ -271,17 +275,3 @@ void main() {
     await recorder.discard(); // coupe la veille du GPS muet (minuterie de 20 s)
   });
 }
-
-/// Quelques images, sans attendre la fin des minuteries périodiques (chrono).
-Future<void> settle(WidgetTester tester) async {
-  for (var i = 0; i < 5; i++) {
-    await tester.pump(const Duration(milliseconds: 20));
-  }
-}
-
-RecorderService newRecorder(FakeLocation location, Directory dir) => RecorderService(
-  location: location,
-  journalFile: File('${dir.path}/recording.journal'),
-  autoPause: () async => true,
-  tracker: fakeTracker,
-);

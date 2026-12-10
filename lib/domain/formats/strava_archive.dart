@@ -50,22 +50,16 @@ class StravaArchiveEntry {
 /// `Filename`), quelle que soit leur position. Les lignes sans fichier (activités saisies à la
 /// main) sont omises. Lève `FormatException` si une de ces colonnes manque.
 ///
+/// Les en-têtes français (`Nom de l'activité`, `Type d'activité`, `Date de l'activité`,
+/// `Nom du fichier`) sont acceptés aussi.
+///
 /// Précisions (S1) : une colonne en double (l'export réel répète `Elapsed Time`, `Distance`…)
 /// compte à sa première occurrence ; dates aussi au format `9 déc. 2026, 07:30:00` (archive
 /// en français) ou ISO 8601, espaces insécables acceptés ; une date illisible lève
 /// `FormatException` en citant l'activité ; nom et chemin sans espaces autour.
 List<StravaArchiveEntry> parseStravaActivitiesCsv(String csv) {
   final rows = parseCsv(csv);
-  if (rows.isEmpty) throw const FormatException('activities.csv est vide.');
-  final header = [for (final h in rows.first) h.trim()];
-  int column(String name) {
-    final i = header.indexOf(name);
-    if (i < 0) throw FormatException('activities.csv : colonne « $name » absente.');
-    return i;
-  }
-
-  final name = column('Activity Name'), type = column('Activity Type');
-  final date = column('Activity Date'), file = column('Filename');
+  final (:name, :type, :date, :file) = _columns(rows);
   final out = <StravaArchiveEntry>[];
   for (var r = 1; r < rows.length; r++) {
     final row = rows[r];
@@ -91,10 +85,45 @@ List<StravaArchiveEntry> parseStravaActivitiesCsv(String csv) {
 /// Sport Sillage d'un type d'activité Strava, sans tenir compte de la casse ni des espaces.
 ///
 /// `Run`, `Trail Run`, `Virtual Run` → run ; `Ride`, `Virtual Ride`, `E-Bike Ride`,
-/// `Mountain Bike Ride`, `Gravel Ride` → ride ; `Walk` → walk ; `Hike` → hike ; inconnu → walk.
+/// `Mountain Bike Ride`, `Gravel Ride` → ride ; `Walk` → walk ; `Hike` → hike ; inconnu (ski,
+/// natation, kayak, type vide…) → other, jamais la marche par défaut.
+/// Noms des activités de `activities.csv` sans fichier (saisies à la main) : elles ne sont pas
+/// importées, mais le rapport les cite (essai S4, m7). Mêmes erreurs que
+/// [parseStravaActivitiesCsv].
+List<String> stravaRowsWithoutFile(String csv) {
+  final rows = parseCsv(csv);
+  final (:name, type: _, date: _, :file) = _columns(rows);
+  String cell(List<String> row, int i) => i < row.length ? row[i].trim() : '';
+  return [
+    for (final row in rows.skip(1))
+      if (cell(row, file).isEmpty && row.any((c) => c.trim().isNotEmpty)) cell(row, name),
+  ];
+}
+
+/// Colonnes utiles de l'en-tête : anglais, ou français d'une archive en français (relecture S4
+/// 3.5, à confirmer sur une vraie archive) ; la première variante trouvée compte.
+({int name, int type, int date, int file}) _columns(List<List<String>> rows) {
+  if (rows.isEmpty) throw const FormatException('activities.csv est vide.');
+  final header = [for (final h in rows.first) h.trim().replaceAll('’', "'")];
+  int column(List<String> names) {
+    for (final name in names) {
+      final i = header.indexOf(name);
+      if (i >= 0) return i;
+    }
+    throw FormatException('activities.csv : colonne « ${names.first} » absente.');
+  }
+
+  return (
+    name: column(['Activity Name', "Nom de l'activité"]),
+    type: column(['Activity Type', "Type d'activité"]),
+    date: column(['Activity Date', "Date de l'activité"]),
+    file: column(['Filename', 'Nom du fichier', 'Nom de fichier']),
+  );
+}
+
 /// Les libellés français d'une archive en français (`Course à pied`, `Vélo`, `Marche`,
 /// `Randonnée`…) donnent le même résultat.
 ///
 /// Précision (S1) : les autres libellés courants (`Trail`, `VTT`, `Gravel`, `Velomobile`…)
 /// sont reconnus par mots-clés.
-Sport sportFromStravaType(String type) => sportFromLabel(type) ?? Sport.walk;
+Sport sportFromStravaType(String type) => sportFromLabel(type) ?? Sport.other;

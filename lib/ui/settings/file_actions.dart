@@ -2,6 +2,7 @@
 library;
 
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
@@ -15,8 +16,13 @@ abstract interface class FileActions {
   /// Un fichier choisi ; null s'il annule.
   Future<File?> pickFile();
 
-  /// Propose [file] aux autres applications (Drive, courriel, Fichiers…).
+  /// Propose [file] aux autres applications (Drive, courriel, Fichiers…). Le futur peut ne
+  /// jamais finir (partage vers Sillage lui-même) : ne pas l'attendre pour rendre la main.
   Future<void> share(File file);
+
+  /// Enregistre une copie de [file] là où l'utilisateur choisit (document créé par Android) ;
+  /// faux s'il annule.
+  Future<bool> saveAs(File file, {required String mimeType});
 
   /// Dossier temporaire de l'application.
   Future<Directory> tempDir();
@@ -51,6 +57,24 @@ class DeviceFileActions implements FileActions {
 
   @override
   Future<void> share(File file) => SharePlus.instance.share(ShareParams(files: [XFile(file.path)]));
+
+  @override
+  Future<bool> saveAs(File file, {required String mimeType}) async {
+    final name = file.uri.pathSegments.last;
+    // Par morceaux quand le système le permet : une sauvegarde peut peser des dizaines de Mo.
+    final uri = FilePicker.supportsSaveFileFromStream
+        ? await FilePicker.saveFileFromStream(
+            fileName: name,
+            mimeType: mimeType,
+            data: file.openRead().map((c) => c is Uint8List ? c : Uint8List.fromList(c)),
+          )
+        : await FilePicker.saveFile(
+            fileName: name,
+            mimeType: mimeType,
+            bytes: await file.readAsBytes(),
+          );
+    return uri != null;
+  }
 
   @override
   Future<Directory> tempDir() => getTemporaryDirectory();

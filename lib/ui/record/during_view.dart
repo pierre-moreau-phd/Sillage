@@ -65,7 +65,8 @@ class DuringView extends StatelessWidget {
                         child: speed
                             ? Figure(
                                 label: t.figureSpeed,
-                                value: formatKmh(s.speed),
+                                // Moins de 2 points : vitesse inconnue, pas « 0,0 ».
+                                value: formatKmh(s.pointCount < 2 ? null : s.speed),
                                 unit: t.unitKmh,
                               )
                             : Figure(
@@ -207,9 +208,21 @@ class _Controls extends StatelessWidget {
           child: SizedBox(
             height: SillageSizes.controlHeight,
             child: OutlinedButton.icon(
+              // Bandeau flottant au-dessus des boutons, pas dessus (essai S4, m3).
               onPressed: () => ScaffoldMessenger.of(context)
                 ..hideCurrentSnackBar()
-                ..showSnackBar(SnackBar(content: Text(t.finishHint))),
+                ..showSnackBar(
+                  SnackBar(
+                    content: Text(t.finishHint),
+                    behavior: SnackBarBehavior.floating,
+                    margin: const EdgeInsets.fromLTRB(
+                      SillageSizes.page,
+                      0,
+                      SillageSizes.page,
+                      SillageSizes.page + SillageSizes.controlHeight + SillageSizes.gap,
+                    ),
+                  ),
+                ),
               onLongPress: onFinish,
               icon: const Icon(Icons.stop),
               label: Text(t.finishButton),
