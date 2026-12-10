@@ -115,21 +115,33 @@ void main() {
     expect(live.snapshot.distance, closeTo(60, 0.01));
   });
 
-  test('rejouer les mêmes appels redonne le même état', () {
+  test('pause manuelle dans une vraie sortie : comme computeStats sur les mêmes données', () {
+    // Relecture S4 7.2 : comparé au calcul d'origine, pas à un second rejeu identique.
     final a = gpxFixture('course_boucle_5km.gpx');
-    LiveTracker run() {
-      final live = LiveTracker(Sport.run);
-      for (var i = 0; i < a.points.length; i++) {
-        if (i == 700) live.pause(a.points[i].time);
-        if (i == 760) live.resume(a.points[i].time);
-        live.add(a.points[i]);
-      }
-      return live;
+    final live = LiveTracker(Sport.run);
+    for (var i = 0; i < a.points.length; i++) {
+      if (i == 700) live.pause(a.points[i].time);
+      if (i == 760) live.resume(a.points[i].time);
+      live.add(a.points[i]);
     }
-
-    final one = run(), two = run();
-    expect(two.snapshot, one.snapshot);
-    expect(two.points, one.points);
-    expect(two.pauses, one.pauses);
+    // Les points reçus pendant la pause sont ignorés ; la pause va du 700e au 760e point.
+    final kept = [...a.points.take(700), ...a.points.skip(760)];
+    final pause = TimeRange(a.points[700].time, a.points[760].time);
+    expect(live.points, kept);
+    expect(live.pauses, [pause]);
+    final snap = live.snapshot;
+    final batch = computeStats(activityOf(kept, pauses: [pause]));
+    expect(snap.distance, closeTo(batch.distance, 1e-6));
+    expect(snap.moving, closeTo(batch.moving, 1e-6));
+    expect(snap.elevationGain, closeTo(batch.elevationGain!, 1e-9));
+    expect(snap.elapsed, batch.elapsed);
+    // Rien n'est compté du 699e au 760e point : la sortie entière a exactement ce chemin de plus.
+    var gap = 0.0;
+    for (var i = 700; i <= 760; i++) {
+      final p = a.points[i - 1], q = a.points[i];
+      gap += distanceMeters(p.lat, p.lon, q.lat, q.lon);
+    }
+    expect(computeStats(a).distance - snap.distance, closeTo(gap, 1e-6));
+    expect(snap.elapsed, a.points.last.time.difference(a.points.first.time).inSeconds);
   });
 }

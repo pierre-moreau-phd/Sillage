@@ -3,28 +3,31 @@
 /// Interne au domaine : non exporté par `domain.dart`.
 library;
 
+import '../file_error.dart';
 import '../models.dart';
 import '../sport.dart';
 import 'track_filter.dart';
 
-/// Exécute la lecture [read] d'un fichier [format] : toute erreur autre qu'une
-/// `FormatException` (index hors limites d'un fichier corrompu, par exemple) devient une
-/// `FormatException` au message clair. Aucune autre exception ne sort d'un lecteur.
-T guardImport<T>(String format, T Function() read) {
+/// Exécute une lecture [read] : toute erreur autre qu'une `FileFormatException` (XML ou FIT
+/// invalide, index hors limites d'un fichier corrompu…) devient une `FileFormatException`
+/// `FileError.corrupt`, son message en détail technique. Aucune autre exception ne sort d'un
+/// lecteur.
+T guardImport<T>(T Function() read) {
   try {
     return read();
-  } on FormatException {
+  } on FileFormatException {
     rethrow;
+  } on FormatException catch (e) {
+    throw FileFormatException(FileError.corrupt, e.message);
   } catch (e) {
-    throw FormatException('Fichier $format illisible ou corrompu ($e).');
+    throw FileFormatException(FileError.corrupt, '$e');
   }
 }
 
 /// Activité importée : identifiant neuf, départ = premier point. [raw] est nettoyé par
-/// `cleanWithGaps` (les trous du filtre s'ajoutent à [pauses]). Lève `FormatException` si le
-/// nettoyage laisse moins de 2 points : pas de tracé.
+/// `cleanWithGaps` (les trous du filtre s'ajoutent à [pauses]). Lève `FileFormatException`
+/// (`noValidPoint`, `singlePoint`) si le nettoyage laisse moins de 2 points : pas de tracé.
 Activity importedActivity({
-  required String format,
   required String source,
   required Sport sport,
   required String name,
@@ -33,12 +36,8 @@ Activity importedActivity({
 }) {
   final cleaned = cleanWithGaps(raw, sport, pauses: pauses);
   final points = cleaned.points;
-  if (points.isEmpty) {
-    throw FormatException('Ce $format ne contient aucun point GPS valide.');
-  }
-  if (points.length < 2) {
-    throw FormatException('Ce $format n\'a qu\'un seul point GPS valide : pas de tracé.');
-  }
+  if (points.isEmpty) throw const FileFormatException(FileError.noValidPoint);
+  if (points.length < 2) throw const FileFormatException(FileError.singlePoint);
   return Activity(
     id: newId(),
     sport: sport,

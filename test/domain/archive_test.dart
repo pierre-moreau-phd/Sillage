@@ -61,7 +61,7 @@ void main() {
       expect(unknown.points, hasLength(300));
     });
 
-    test('colonnes repérées par leur nom ; colonne manquante → FormatException', () {
+    test('colonnes repérées par leur nom ; colonne manquante, vide, tronqué : refusés', () {
       const csv =
           'Filename,Activity Type,Activity Date,Activity Name\r\n'
           'x.fit,Ride,"Jan 3, 2026, 12:05:09 AM",Nuit\r\n'
@@ -71,10 +71,10 @@ void main() {
       expect(e.date, DateTime.utc(2026, 1, 3, 0, 5, 9));
       expect(
         () => parseStravaActivitiesCsv('Activity Name,Activity Type,Filename\n'),
-        throwsA(isA<FormatException>().having((e) => e.message, 'message', contains('Date'))),
+        _refused(FileError.csvColumn, 'Activity Date'),
       );
-      expect(() => parseStravaActivitiesCsv(''), throwsFormatException);
-      expect(() => parseStravaActivitiesCsv('Activity Name\n"ouvert'), throwsFormatException);
+      expect(() => parseStravaActivitiesCsv(''), _refused(FileError.csvEmpty));
+      expect(() => parseStravaActivitiesCsv('Activity Name\n"ouvert'), _refused(FileError.corrupt));
     });
 
     test('formats de date : anglais (12 h), espaces insécables, français, ISO', () {
@@ -85,10 +85,7 @@ void main() {
       expect(d('9 déc. 2026, 07:30:00'), DateTime.utc(2026, 12, 9, 7, 30));
       expect(d('14 juil. 2026 18:02:00'), DateTime.utc(2026, 7, 14, 18, 2));
       expect(d('2026-12-09 07:30:00'), DateTime.utc(2026, 12, 9, 7, 30));
-      expect(
-        () => d('hier matin'),
-        throwsA(isA<FormatException>().having((e) => e.message, 'message', contains('date'))),
-      );
+      expect(() => d('hier matin'), _refused(FileError.csvDate, '1'));
     });
   });
 
@@ -140,12 +137,23 @@ void main() {
     test('extension inconnue, .gz corrompu', () {
       expect(
         () => parseActivityFile('photo.jpg', Uint8List(3)),
-        throwsA(isA<FormatException>().having((e) => e.message, 'message', contains('photo.jpg'))),
+        throwsA(
+          isA<FileFormatException>()
+              .having((e) => e.error, 'error', FileError.unsupported)
+              .having((e) => e.message, 'detail', 'photo.jpg'),
+        ),
       );
       expect(
         () => parseActivityFile('a.fit.gz', Uint8List.fromList([1, 2, 3, 4, 5])),
-        throwsA(isA<FormatException>().having((e) => e.message, 'message', contains('.gz'))),
+        throwsA(isA<FileFormatException>().having((e) => e.error, 'error', FileError.corrupt)),
       );
     });
   });
 }
+
+/// Refus du lecteur : code [error] (traduit par l'écran) et détail technique [detail].
+Matcher _refused(FileError error, [String? detail]) => throwsA(
+  isA<FileFormatException>()
+      .having((e) => e.error, 'error', error)
+      .having((e) => e.message, 'detail', detail ?? anything),
+);

@@ -3,8 +3,10 @@
 /// Seule passerelle avec Strava : des fichiers ouverts, jamais l'API (décision 001).
 library;
 
+import '../file_error.dart';
 import '../sport.dart';
 import '../src/csv.dart';
+import '../src/import_guard.dart';
 import '../src/text_values.dart';
 
 /// Une ligne utile de `activities.csv`.
@@ -48,17 +50,18 @@ class StravaArchiveEntry {
 /// CSV standard (guillemets, virgules et retours à la ligne dans les champs) ; colonnes repérées
 /// par leur nom dans la ligne d'en-tête (`Activity Name`, `Activity Type`, `Activity Date`,
 /// `Filename`), quelle que soit leur position. Les lignes sans fichier (activités saisies à la
-/// main) sont omises. Lève `FormatException` si une de ces colonnes manque.
+/// main) sont omises. Lève `FileFormatException` : `csvColumn` si une de ces colonnes manque,
+/// `csvEmpty`, `corrupt` (guillemet non fermé).
 ///
 /// Les en-têtes français (`Nom de l'activité`, `Type d'activité`, `Date de l'activité`,
 /// `Nom du fichier`) sont acceptés aussi.
 ///
 /// Précisions (S1) : une colonne en double (l'export réel répète `Elapsed Time`, `Distance`…)
 /// compte à sa première occurrence ; dates aussi au format `9 déc. 2026, 07:30:00` (archive
-/// en français) ou ISO 8601, espaces insécables acceptés ; une date illisible lève
-/// `FormatException` en citant l'activité ; nom et chemin sans espaces autour.
+/// en français) ou ISO 8601, espaces insécables acceptés ; une date illisible lève `csvDate`
+/// (détail : le numéro de l'activité) ; nom et chemin sans espaces autour.
 List<StravaArchiveEntry> parseStravaActivitiesCsv(String csv) {
-  final rows = parseCsv(csv);
+  final rows = guardImport(() => parseCsv(csv));
   final (:name, :type, :date, :file) = _columns(rows);
   final out = <StravaArchiveEntry>[];
   for (var r = 1; r < rows.length; r++) {
@@ -67,9 +70,7 @@ List<StravaArchiveEntry> parseStravaActivitiesCsv(String csv) {
     final path = cell(file);
     if (path.isEmpty) continue;
     final when = parseStravaDate(cell(date));
-    if (when == null) {
-      throw FormatException('activities.csv, activité n° $r : date illisible « ${cell(date)} ».');
-    }
+    if (when == null) throw FileFormatException(FileError.csvDate, '$r');
     out.add(
       StravaArchiveEntry(
         name: cell(name),
@@ -91,7 +92,7 @@ List<StravaArchiveEntry> parseStravaActivitiesCsv(String csv) {
 /// importées, mais le rapport les cite (essai S4, m7). Mêmes erreurs que
 /// [parseStravaActivitiesCsv].
 List<String> stravaRowsWithoutFile(String csv) {
-  final rows = parseCsv(csv);
+  final rows = guardImport(() => parseCsv(csv));
   final (:name, type: _, date: _, :file) = _columns(rows);
   String cell(List<String> row, int i) => i < row.length ? row[i].trim() : '';
   return [
@@ -103,14 +104,14 @@ List<String> stravaRowsWithoutFile(String csv) {
 /// Colonnes utiles de l'en-tête : anglais, ou français d'une archive en français (relecture S4
 /// 3.5, à confirmer sur une vraie archive) ; la première variante trouvée compte.
 ({int name, int type, int date, int file}) _columns(List<List<String>> rows) {
-  if (rows.isEmpty) throw const FormatException('activities.csv est vide.');
+  if (rows.isEmpty) throw const FileFormatException(FileError.csvEmpty);
   final header = [for (final h in rows.first) h.trim().replaceAll('’', "'")];
   int column(List<String> names) {
     for (final name in names) {
       final i = header.indexOf(name);
       if (i >= 0) return i;
     }
-    throw FormatException('activities.csv : colonne « ${names.first} » absente.');
+    throw FileFormatException(FileError.csvColumn, names.first);
   }
 
   return (

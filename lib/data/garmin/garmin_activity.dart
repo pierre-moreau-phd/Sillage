@@ -104,26 +104,25 @@ Sport? garminSport(String? typeKey) {
 
 /// Fichier d'activité d'un téléchargement Garmin : la première entrée `.fit`, `.gpx` ou `.tcx`
 /// du zip, ou le contenu tel quel s'il est déjà un FIT (signature `.FIT`). Le nom rendu garde
-/// l'extension, qui choisit le lecteur. Lève `FormatException` sinon.
+/// l'extension, qui choisit le lecteur. Lève `FileFormatException` sinon (`corrupt`,
+/// `tooLarge`, `unsupported`).
 ({String name, Uint8List bytes}) garminActivityFile(int id, Uint8List download) {
   if (_isFit(download)) return (name: 'garmin-$id.fit', bytes: download);
   final Archive archive;
   try {
     archive = ZipDecoder().decodeBytes(download);
   } on Object {
-    throw const FormatException('Téléchargement Garmin illisible (zip attendu).');
+    throw const FileFormatException(FileError.corrupt, 'zip Garmin attendu');
   }
   for (final entry in archive) {
     final lower = entry.name.toLowerCase();
     final ext = const ['.fit', '.gpx', '.tcx'].where(lower.endsWith).firstOrNull;
     if (entry.isFile && ext != null) {
-      if (entry.size > maxImportBytes) {
-        throw const FormatException('Fichier Garmin de plus de 64 Mo : non lu.');
-      }
+      if (entry.size > maxImportBytes) throw const FileFormatException(FileError.tooLarge);
       return (name: 'garmin-$id$ext', bytes: entry.readBytes() ?? Uint8List(0));
     }
   }
-  throw const FormatException('Le zip Garmin ne contient ni FIT, ni GPX, ni TCX.');
+  throw const FileFormatException(FileError.unsupported, 'zip Garmin sans FIT, GPX ni TCX');
 }
 
 bool _isFit(Uint8List b) =>

@@ -200,7 +200,10 @@ class ChartsBlock extends StatelessWidget {
             minSpan: 10,
           ),
         const SizedBox(height: SillageSizes.gapLarge),
-        Text('${speedOrPaceLabel(t, sport)} · ${t.activityChartSmoothing}', style: caption),
+        Text(
+          '${speedOrPaceLabel(t, sport)} · ${t.activityChartSmoothing(chartSmoothingSeconds)}',
+          style: caption,
+        ),
         const SizedBox(height: SillageSizes.gap),
         ProfileChart(
           points: [
@@ -223,8 +226,9 @@ class ChartsBlock extends StatelessWidget {
   }
 }
 
-/// Durée visée de la moyenne glissante de la courbe d'allure ou de vitesse (décision S5).
-const chartSmoothingSeconds = 30;
+/// Durée visée de la moyenne glissante de la courbe d'allure ou de vitesse (décision S5) : celle
+/// de la vitesse max (essai S4 m4), pour que le maximum annoncé se lise sur la courbe.
+final int chartSmoothingSeconds = maxSpeedWindowSeconds.round();
 
 /// Moyenne glissante de [profile] (distance en m, vitesse en m/s) sur [window] mètres centrés :
 /// une allure lisible plutôt que des pics de bruit GPS. Une vitesse sous [minSpeed] (arrêt)
@@ -262,12 +266,12 @@ List<Widget> moreLines(AppText t, Activity a, ActivityStats s) => [
   DetailLine(label: t.activityElapsed, value: formatSeconds(s.elapsed)),
   if (showsSpeed(a.sport))
     DetailLine(
-      label: t.activityMaxSpeed,
+      label: t.activityMaxSpeed(chartSmoothingSeconds),
       value: '${s.maxSpeed > 0 ? formatKmh(s.maxSpeed) : unknownValue} ${t.unitKmh}',
     )
   else
     DetailLine(
-      label: t.activityMaxPace,
+      label: t.activityMaxPace(chartSmoothingSeconds),
       value: '${formatPace(s.maxSpeed > 0 ? 1000 / s.maxSpeed : null)} ${t.unitPace}',
     ),
   DetailLine(

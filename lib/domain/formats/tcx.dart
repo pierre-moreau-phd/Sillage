@@ -1,6 +1,7 @@
 /// Lecture TCX (Garmin Training Center).
 library;
 
+import '../file_error.dart';
 import '../models.dart';
 import '../sport.dart';
 import '../src/import_guard.dart';
@@ -13,7 +14,8 @@ import '../src/xml_lite.dart';
 /// Rend une activité de source `tcx`, d'identifiant neuf (`newId`), aux points nettoyés
 /// (`cleanTrack`) ; sport d'après l'attribut `Sport` (`Running` → run, `Biking` → ride,
 /// `other` sinon) ; nom = `Notes` ou vide ; fréquence cardiaque si présente.
-/// Lève `FormatException` avec un message clair si le XML est invalide ou sans point GPS.
+/// Lève `FileFormatException` si le XML est invalide (`corrupt`), n'est pas un TCX
+/// (`wrongFormat`) ou sans point GPS (`noPoints`).
 ///
 /// Précisions (S1) : on lit le premier `Activity` de `Activities` (sport et nom) et les
 /// `Trackpoint` de tous ses `Lap` et `Track` ; un point sans `Time` ou sans `Position` est
@@ -21,13 +23,13 @@ import '../src/xml_lite.dart';
 ///
 /// [sport], s'il est fourni, prime sur le sport du fichier, pour le nettoyage (plafond de
 /// vitesse) comme pour `Activity.sport` (fichier sans type, sport connu par ailleurs).
-Activity parseTcx(String xml, {Sport? sport}) => guardImport('TCX', () {
+Activity parseTcx(String xml, {Sport? sport}) => guardImport(() {
   final root = parseXml(xml);
   if (root.name != 'TrainingCenterDatabase') {
-    throw FormatException('Ce fichier n\'est pas un TCX (racine <${root.name}>).');
+    throw FileFormatException(FileError.wrongFormat, '<${root.name}>');
   }
   final activity = root.child('Activities')?.child('Activity');
-  if (activity == null) throw const FormatException('Ce TCX ne contient aucune activité.');
+  if (activity == null) throw const FileFormatException(FileError.noPoints, 'aucune Activity');
   final raw = <TrackPoint>[];
   for (final lap in activity.all('Lap')) {
     for (final track in lap.all('Track')) {
@@ -37,7 +39,7 @@ Activity parseTcx(String xml, {Sport? sport}) => guardImport('TCX', () {
       }
     }
   }
-  if (raw.isEmpty) throw const FormatException('Ce TCX ne contient aucun point GPS.');
+  if (raw.isEmpty) throw const FileFormatException(FileError.noPoints, 'aucun Trackpoint');
   final chosen =
       sport ??
       switch (activity.attributes['Sport']?.trim().toLowerCase()) {
@@ -46,7 +48,6 @@ Activity parseTcx(String xml, {Sport? sport}) => guardImport('TCX', () {
         _ => Sport.other,
       };
   return importedActivity(
-    format: 'TCX',
     source: ActivitySource.tcx,
     sport: chosen,
     name: activity.child('Notes')?.text ?? '',

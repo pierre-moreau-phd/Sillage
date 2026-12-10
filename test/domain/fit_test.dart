@@ -8,8 +8,12 @@ import 'package:sillage/domain/src/fit_decoder.dart';
 import '../../tool/parcours/fit_writer.dart' as writer;
 import 'helpers.dart';
 
-Matcher _formatContaining(String text) =>
-    throwsA(isA<FormatException>().having((e) => e.message, 'message', contains(text)));
+/// Refus du lecteur : code [error] (traduit par l'écran), détail technique contenant [text].
+Matcher _refused(FileError error, [String text = '']) => throwsA(
+  isA<FileFormatException>()
+      .having((e) => e.error, 'error', error)
+      .having((e) => e.message, 'message', contains(text)),
+);
 
 /// Petit FIT : séance (sport, sous-sport) facultative et trois points.
 Uint8List _small({int? sport, int? subSport, bool bigEndian = false}) {
@@ -91,12 +95,25 @@ void main() {
     final s = computeStats(fit);
     expect(s.elapsed, 2922);
     expect(s.moving, closeTo(2862, 2)); // 47:42
-    expect(s.distance, closeTo(19994.2, 0.01 * 19994.2));
+    // Relecture S4 7.3 : au lieu de ± 1 % (200 m), la distance des mêmes points lus dans le GPX
+    // (sans ceux de l'arrêt, avec la même pause), au centimètre près (arrondi des semicercles).
+    final gpx = gpxFixture('velo_aller_retour_20km.gpx');
+    final pause = fit.pauses.single;
+    final same = [
+      for (final p in gpx.points)
+        if (!p.time.isAfter(pause.start) || !p.time.isBefore(pause.end)) p,
+    ];
+    expect(same, hasLength(fit.points.length));
+    final reference = computeStats(activityOf(same, sport: Sport.ride, pauses: fit.pauses));
+    expect(s.distance, closeTo(reference.distance, 0.05));
     expect(s.avgHr, isNotNull);
   });
 
   test('tapis sans GPS : refusé avec un message clair', () {
-    expect(() => parseFit(fixtureBytes('tapis_sans_gps.fit')), _formatContaining('tapis'));
+    expect(
+      () => parseFit(fixtureBytes('tapis_sans_gps.fit')),
+      throwsA(isA<NoTrackException>().having((e) => e.error, 'error', FileError.noPosition)),
+    );
   });
 
   test('CRC à 0 (non calculés) tolérés', () {
@@ -110,20 +127,23 @@ void main() {
 
   test('CRC faux : fichier ou en-tête corrompu', () {
     final data = Uint8List.fromList(bBytes)..[500] ^= 0x01;
-    expect(() => parseFit(data), _formatContaining('CRC du fichier'));
+    expect(() => parseFit(data), _refused(FileError.corrupt, 'CRC du fichier'));
     final header = Uint8List.fromList(bBytes)..[2] ^= 0x01;
-    expect(() => parseFit(header), _formatContaining('en-tête'));
+    expect(() => parseFit(header), _refused(FileError.corrupt, 'en-tête'));
   });
 
   test('erreurs claires : pas un FIT, tronqué, type local non défini, vide', () {
     expect(
       () => parseFit(Uint8List.fromList(utf8.encode('<gpx>...</gpx>'))),
-      _formatContaining('.FIT'),
+      _refused(FileError.corrupt, '.FIT'),
     );
-    expect(() => parseFit(Uint8List.sublistView(bBytes, 0, 1000)), _formatContaining('tronqué'));
-    expect(() => parseFit(_wrap([0x05, 1, 2, 3])), _formatContaining('sans définition'));
-    expect(() => parseFit(Uint8List(0)), _formatContaining('trop court'));
-    expect(() => parseFit(_wrap([])), _formatContaining('aucun point'));
+    expect(
+      () => parseFit(Uint8List.sublistView(bBytes, 0, 1000)),
+      _refused(FileError.corrupt, 'tronqué'),
+    );
+    expect(() => parseFit(_wrap([0x05, 1, 2, 3])), _refused(FileError.corrupt, 'sans définition'));
+    expect(() => parseFit(Uint8List(0)), _refused(FileError.corrupt, 'trop court'));
+    expect(() => parseFit(_wrap([])), _refused(FileError.noPoints));
   });
 
   test('sport : séance, sous-sport, défaut autre, sport imposé', () {

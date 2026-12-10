@@ -12,6 +12,7 @@ import '../segments/segments_screen.dart';
 import '../services.dart';
 import '../settings/import_screen.dart';
 import '../tokens.dart';
+import '../widgets/day_watch.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/reload_on_changes.dart';
 import 'settings_screen.dart';
@@ -23,22 +24,31 @@ const progressWeeks = 12;
 /// Records, Segments et Carte de chaleur. Réglages par l'icône en haut.
 class ProgressScreen extends StatefulWidget {
   /// Crée l'écran ; [mapTiles] faux dans les tests (cartes sans tuiles).
-  const ProgressScreen({super.key, this.mapTiles = true});
+  const ProgressScreen({super.key, this.mapTiles = true, this.clock = DateTime.now});
 
   /// Charger les tuiles des cartes ouvertes d'ici.
   final bool mapTiles;
+
+  /// Heure courante (semaine en cours ; remplaçable dans les tests).
+  final Clock clock;
 
   @override
   State<ProgressScreen> createState() => _ProgressScreenState();
 }
 
-class _ProgressScreenState extends State<ProgressScreen> with ReloadOnChanges {
+class _ProgressScreenState extends State<ProgressScreen> with ReloadOnChanges, DayWatch {
   List<ActivitySummary>? _all;
   Sport? _sport;
   int? _selected;
 
   @override
   List<Stream<void>> changesOf(AppServices services) => [services.activities.changes];
+
+  @override
+  DateTime now() => widget.clock();
+
+  @override
+  void onDayChanged() => setState(() {}); // les semaines sont recalculées à la construction
 
   @override
   Future<void> reload() async {
@@ -99,7 +109,7 @@ class _ProgressScreenState extends State<ProgressScreen> with ReloadOnChanges {
     final weeks = weeklyTotals(
       sport == null ? all : all.where((a) => a.sport == sport),
       weeks: progressWeeks,
-      now: DateTime.now(),
+      now: now(),
     );
     final selected = (_selected ?? weeks.length - 1).clamp(0, weeks.length - 1);
     return ListView(

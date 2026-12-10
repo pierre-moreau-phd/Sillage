@@ -152,34 +152,42 @@ void main() {
     expect(changes, isNotEmpty);
   });
 
-  testWidgets('Tracé illisible : message et Supprimer, pas un écran vide (5.4)', (tester) async {
-    final saved = await services.activities.save(fixtureActivity('emulateur_1km.gpx', 'Essai'));
-    services.store.tracks.file(saved.id).writeAsBytesSync([1, 2, 3]);
-    final previous = FlutterError.onError;
-    final errors = <FlutterErrorDetails>[];
-    FlutterError.onError = errors.add;
-    addTearDown(() => FlutterError.onError = previous);
-    final nav = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(activityApp(services, const Scaffold(body: Text('LISTE'))));
-    unawaited(
-      tester
-          .state<NavigatorState>(find.byType(Navigator))
-          .push(
-            MaterialPageRoute<void>(
-              builder: (_) => ActivityDetailScreen(key: nav, activityId: saved.id, mapTiles: false),
+  // Abîmé (5.4), ou absent : restauré d'une sauvegarde à laquelle il manquait (1.8).
+  for (final missing in [false, true]) {
+    final label = missing ? 'absent' : 'abîmé';
+    testWidgets('Tracé $label : « Tracé illisible » et Supprimer, pas un écran vide', (
+      tester,
+    ) async {
+      final saved = await services.activities.save(fixtureActivity('emulateur_1km.gpx', 'Essai'));
+      final track = services.store.tracks.file(saved.id);
+      missing ? track.deleteSync() : track.writeAsBytesSync([1, 2, 3]);
+      final previous = FlutterError.onError;
+      final errors = <FlutterErrorDetails>[];
+      FlutterError.onError = errors.add;
+      addTearDown(() => FlutterError.onError = previous);
+      final nav = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(activityApp(services, const Scaffold(body: Text('LISTE'))));
+      unawaited(
+        tester
+            .state<NavigatorState>(find.byType(Navigator))
+            .push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    ActivityDetailScreen(key: nav, activityId: saved.id, mapTiles: false),
+              ),
             ),
-          ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Tracé illisible'), findsOneWidget);
-    expect(errors, hasLength(1));
-    await tester.tap(find.byTooltip('Supprimer'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Supprimer').last);
-    await tester.pumpAndSettle();
-    expect(find.text('LISTE'), findsOneWidget);
-    expect(await services.activities.count(), 0);
-  });
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Tracé illisible'), findsOneWidget);
+      expect(errors, hasLength(1));
+      await tester.tap(find.byTooltip('Supprimer'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Supprimer').last);
+      await tester.pumpAndSettle();
+      expect(find.text('LISTE'), findsOneWidget);
+      expect(await services.activities.count(), 0);
+    });
+  }
 
   testWidgets('Sortie d\'un seul point : détail et création de segment sans erreur (4.6)', (
     tester,

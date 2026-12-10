@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../data/backup.dart';
+import '../error_text.dart';
 import '../l10n/app_text.dart';
 import '../services.dart';
 import '../tokens.dart';
@@ -59,7 +60,7 @@ class _BackupScreenState extends State<BackupScreen> {
       if (!save) {
         unawaited(
           services.files.share(file).catchError((Object e) {
-            _show(t.backupFailed('$e'), failed: true);
+            _show(t.backupFailed(errorText(t, e)), failed: true);
           }),
         );
         _show(t.backupCreated(info.activities));
@@ -69,7 +70,7 @@ class _BackupScreenState extends State<BackupScreen> {
         _show(t.backupSaveCancelled);
       }
     } on Object catch (e) {
-      _show(t.backupFailed('$e'), failed: true);
+      _show(t.backupFailed(errorText(t, e)), failed: true);
     } finally {
       if (mounted && _busy) setState(() => _busy = false);
     }
@@ -87,23 +88,17 @@ class _BackupScreenState extends State<BackupScreen> {
     try {
       final file = await services.files.pickFile();
       if (file == null || !mounted) return;
-      final BackupInfo info;
-      try {
-        info = await services.backup.inspect(file);
-      } on FormatException catch (e) {
-        _show(t.backupRefused(e.message), failed: true);
-        return;
-      }
+      final info = await services.backup.inspect(file);
       if (!mounted || !await _confirm(info)) {
         _show(t.backupRestoreCancelled);
         return;
       }
       final restored = await services.backup.restore(file);
       _show(t.backupRestored(restored.activities));
-    } on FormatException catch (e) {
-      _show(t.backupRefused(e.message), failed: true);
+    } on BackupException catch (e) {
+      _show(t.backupRefused(errorText(t, e)), failed: true);
     } on Object catch (e) {
-      _show(t.backupFailed('$e'), failed: true);
+      _show(t.backupFailed(errorText(t, e)), failed: true);
     } finally {
       if (mounted && _busy) setState(() => _busy = false);
       await services.files.cleanUp();
@@ -117,7 +112,13 @@ class _BackupScreenState extends State<BackupScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(t.backupConfirmTitle),
-        content: Text(t.backupConfirmBody(info.created.toLocal(), info.activities)),
+        // Tracés absents du fichier : annoncés avant de tout remplacer (relecture S4 1.8).
+        content: Text(
+          [
+            t.backupConfirmBody(info.created.toLocal(), info.activities),
+            if (info.missingTracks > 0) t.backupConfirmMissing(info.missingTracks),
+          ].join('\n\n'),
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: Text(t.cancelButton)),
           TextButton(
@@ -143,6 +144,9 @@ class _BackupScreenState extends State<BackupScreen> {
         padding: const EdgeInsets.all(SillageSizes.page),
         children: [
           Text(t.backupIntro, style: text.bodyLarge?.copyWith(color: colors.ink)),
+          const SizedBox(height: SillageSizes.gap),
+          // Rien dans la sauvegarde Android du nuage (décision 004).
+          Text(t.backupLocalOnly, style: text.bodyMedium?.copyWith(color: colors.muted)),
           const SizedBox(height: SillageSizes.gapLarge),
           FilledButton.icon(
             onPressed: _busy ? null : () => unawaited(_export(save: true)),

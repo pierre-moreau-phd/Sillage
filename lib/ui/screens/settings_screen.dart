@@ -12,6 +12,7 @@ import '../settings/garmin_text.dart';
 import '../settings/import_screen.dart';
 import '../sport_text.dart';
 import '../tokens.dart';
+import '../widgets/guarded.dart';
 import '../widgets/reload_on_changes.dart';
 
 /// Réglages, ouverts depuis Progrès : pause automatique, sport proposé au départ, puis les
@@ -77,7 +78,7 @@ class _SettingsScreenState extends State<SettingsScreen> with ReloadOnChanges {
                   title: Text(t.settingsAutoPause),
                   subtitle: Text(t.settingsAutoPauseBody),
                   value: autoPause,
-                  onChanged: (on) => unawaited(settings.setAutoPause(on)),
+                  onChanged: (on) => runGuarded(context, () => settings.setAutoPause(on)),
                 ),
                 ListTile(
                   contentPadding: padding,
@@ -91,7 +92,7 @@ class _SettingsScreenState extends State<SettingsScreen> with ReloadOnChanges {
                         DropdownMenuItem(value: s, child: Text(sportLabel(t, s))),
                     ],
                     onChanged: (s) {
-                      if (s != null) unawaited(settings.setLastSport(s));
+                      if (s != null) runGuarded(context, () => settings.setLastSport(s));
                     },
                   ),
                 ),

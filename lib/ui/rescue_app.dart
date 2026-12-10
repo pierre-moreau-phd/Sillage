@@ -9,6 +9,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../data/backup.dart';
+import 'error_text.dart';
 import 'l10n/app_text.dart';
 import 'settings/file_actions.dart';
 import 'tokens.dart';
@@ -18,10 +19,10 @@ class RescueApp extends StatelessWidget {
   /// Crée l'écran ; [restore] restaure le fichier choisi (base fermée) puis relance Sillage.
   const RescueApp({super.key, required this.error, required this.restore, this.files});
 
-  /// Erreur d'ouverture, montrée en détail.
+  /// Erreur d'ouverture, dont la raison traduite est montrée.
   final Object error;
 
-  /// Restaure la sauvegarde [file] ; lève `FormatException` si elle est refusée.
+  /// Restaure la sauvegarde [file] ; lève `BackupException` si elle est refusée.
   final Future<BackupInfo> Function(File file) restore;
 
   /// Choix du fichier (remplaçable dans les tests).
@@ -64,10 +65,10 @@ class _RescueScreenState extends State<_RescueScreen> {
       final file = await widget.files.pickFile();
       if (file == null) return;
       await widget.restore(file);
-    } on FormatException catch (e) {
-      if (mounted) setState(() => _message = t.backupRefused(e.message));
+    } on BackupException catch (e) {
+      if (mounted) setState(() => _message = t.backupRefused(errorText(t, e)));
     } on Object catch (e) {
-      if (mounted) setState(() => _message = t.backupFailed('$e'));
+      if (mounted) setState(() => _message = t.backupFailed(errorText(t, e)));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -96,7 +97,7 @@ class _RescueScreenState extends State<_RescueScreen> {
           if (message != null) Text(message, style: text.bodyMedium?.copyWith(color: colors.alert)),
           const SizedBox(height: SillageSizes.gapLarge),
           Text(
-            t.rescueDetail('${widget.error}'),
+            t.rescueDetail(errorText(t, widget.error)),
             style: text.bodySmall?.copyWith(color: colors.muted),
           ),
         ],

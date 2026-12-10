@@ -17,55 +17,13 @@ import 'dart:isolate';
 import 'package:archive/archive_io.dart';
 import 'package:sqflite/sqflite.dart' show DatabaseFactory;
 
+import 'backup_info.dart';
 import 'migrations.dart';
 import 'restore_swap.dart';
 import 'store.dart';
 import 'zip_entry.dart';
 
-/// Version du format `.sillage` écrite par [BackupService.export].
-const int backupFormatVersion = 1;
-
-/// Extension des fichiers de sauvegarde.
-const String backupExtension = '.sillage';
-
-/// Contenu annoncé d'une sauvegarde (`sillage.json`).
-class BackupInfo {
-  /// Crée une description.
-  const BackupInfo({
-    required this.format,
-    required this.schema,
-    required this.created,
-    required this.activities,
-  });
-
-  /// Lit `sillage.json`.
-  factory BackupInfo.fromJson(Map<String, Object?> json) => BackupInfo(
-    format: json['format']! as int,
-    schema: json['schema']! as int,
-    created: DateTime.parse(json['created']! as String).toUtc(),
-    activities: json['activities']! as int,
-  );
-
-  /// Version du format `.sillage`.
-  final int format;
-
-  /// Version du schéma de la base sauvegardée.
-  final int schema;
-
-  /// Date de la sauvegarde, en UTC.
-  final DateTime created;
-
-  /// Nombre d'activités.
-  final int activities;
-
-  /// Forme JSON.
-  Map<String, Object?> toJson() => {
-    'format': format,
-    'schema': schema,
-    'created': created.toUtc().toIso8601String(),
-    'activities': activities,
-  };
-}
+export 'backup_info.dart';
 
 /// Sauvegarde et restauration de toutes les données (base et tracés ; pas le journal d'un
 /// enregistrement en cours).
@@ -104,16 +62,22 @@ class BackupService {
       await store.databaseFile.copy(snapshot.path);
     });
     try {
-      await _zipTask(target.path, snapshot.path, store.tracksDir.path, ids, info.toJson());
+      final tracks = await _zipTask(
+        target.path,
+        snapshot.path,
+        store.tracksDir.path,
+        ids,
+        info.toJson(),
+      );
+      return BackupInfo.fromJson(info.toJson(), tracks: tracks);
     } finally {
       if (await snapshot.exists()) await snapshot.delete();
     }
-    return info;
   }
 
   /// Lit la description de la sauvegarde [file] sans rien changer.
   ///
-  /// Lève `FormatException` si ce n'est pas une sauvegarde Sillage lisible par cette version.
+  /// Lève [BackupException] si ce n'est pas une sauvegarde Sillage lisible par cette version.
   Future<BackupInfo> inspect(File file) => _inspectTask(file.path);
 
   /// Remplace toutes les données par celles de la sauvegarde [file] (après confirmation de
@@ -121,7 +85,7 @@ class BackupService {
   ///
   /// Étapes : extraction dans un dossier temporaire, ouverture et migration de la base extraite
   /// (contrôle), puis échange des fichiers base fermée. En cas d'erreur avant l'échange, rien
-  /// n'est touché. Lève `FormatException` si la sauvegarde est refusée.
+  /// n'est touché. Lève [BackupException] si la sauvegarde est refusée.
   Future<BackupInfo> restore(File file) => store.lock.run(() async {
     final info = await _restoreFiles(
       store.root,
@@ -163,7 +127,7 @@ Future<BackupInfo> _restoreFiles(
       await check.rawQuery('SELECT COUNT(*) FROM activities');
       await check.close();
     } on Object {
-      throw const FormatException('La base de la sauvegarde est illisible.');
+      throw const BackupException(BackupError.badDatabase);
     }
     await replace(swap);
     return info;
@@ -178,8 +142,9 @@ final _trackEntry = RegExp(r'^tracks/[0-9a-f]{16}\.trk$');
 /// arrête un zip piégé avant qu'il ne remplisse le disque (relecture S4 2.3).
 const maxBackupEntryBytes = 1024 * 1024 * 1024;
 
-/// Écrit le zip dans un autre isolat (fermeture de premier niveau, données transmissibles).
-Future<void> _zipTask(
+/// Écrit le zip dans un autre isolat (fermeture de premier niveau, données transmissibles) ;
+/// rend le nombre de tracés écrits (un tracé absent du disque est sauté).
+Future<int> _zipTask(
   String target,
   String database,
   String tracks,
@@ -190,12 +155,16 @@ Future<void> _zipTask(
   final zip = ZipFileEncoder()..create(temp);
   zip.addArchiveFile(ArchiveFile.string('sillage.json', jsonEncode(info)));
   zip.addFileSync(File(database), 'sillage.db');
+  var written = 0;
   for (final id in ids) {
     final track = File('$tracks/$id.trk');
-    if (track.existsSync()) zip.addFileSync(track, 'tracks/$id.trk');
+    if (!track.existsSync()) continue;
+    zip.addFileSync(track, 'tracks/$id.trk');
+    written++;
   }
   zip.closeSync();
   File(temp).renameSync(target);
+  return written;
 });
 
 /// Lit et vérifie `sillage.json` d'une sauvegarde, dans un autre isolat.
@@ -204,30 +173,28 @@ Future<BackupInfo> _inspectTask(String path) => Isolate.run(() {
   try {
     return _checkedInfo(ZipDecoder().decodeStream(input));
   } on ArchiveException {
-    throw const FormatException(_notABackup);
+    throw const BackupException(BackupError.notBackup);
   } finally {
     input.closeSync();
   }
 });
 
-const _notABackup = "Ce fichier n'est pas une sauvegarde Sillage lisible.";
-
 BackupInfo _checkedInfo(Archive archive) {
   final entry = archive.findFile('sillage.json');
   final bytes = entry?.readBytes();
   if (bytes == null || archive.findFile('sillage.db') == null) {
-    throw const FormatException(_notABackup);
+    throw const BackupException(BackupError.notBackup);
   }
+  final tracks = archive.where((e) => e.isFile && _trackEntry.hasMatch(e.name)).length;
   final BackupInfo info;
   try {
-    info = BackupInfo.fromJson(jsonDecode(utf8.decode(bytes)) as Map<String, Object?>);
+    final json = jsonDecode(utf8.decode(bytes)) as Map<String, Object?>;
+    info = BackupInfo.fromJson(json, tracks: tracks);
   } on Object {
-    throw const FormatException('Description de la sauvegarde illisible.');
+    throw const BackupException(BackupError.badDescription);
   }
   if (info.format > backupFormatVersion || info.schema > schemaVersion) {
-    throw const FormatException(
-      "Sauvegarde faite par une version plus récente de Sillage : mets l'application à jour.",
-    );
+    throw const BackupException(BackupError.tooRecent);
   }
   return info;
 }
@@ -244,13 +211,13 @@ Future<BackupInfo> _extractTask(String path, String dir) => Isolate.run(() {
       if (!entry.isFile) continue;
       if (entry.name == 'sillage.db' || _trackEntry.hasMatch(entry.name)) {
         if (!writeZipEntry(entry, '$dir/${entry.name}', maxBackupEntryBytes)) {
-          throw const FormatException('Une entrée de la sauvegarde est anormalement grosse.');
+          throw const BackupException(BackupError.entryTooLarge);
         }
       }
     }
     return info;
   } on ArchiveException {
-    throw const FormatException(_notABackup);
+    throw const BackupException(BackupError.notBackup);
   } finally {
     input.closeSync();
   }

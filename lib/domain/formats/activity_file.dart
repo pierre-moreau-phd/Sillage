@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:io' show GZipCodec;
 import 'dart:typed_data';
 
+import '../file_error.dart';
 import '../models.dart';
 import '../sport.dart';
 import '../src/import_guard.dart';
@@ -16,8 +17,8 @@ import 'tcx.dart';
 /// casse : `.gpx`, `.tcx`, `.fit`, chacune éventuellement suivie de `.gz` (décompressé avec
 /// `GZipCodec` de `dart:io`). Texte GPX et TCX en UTF-8 ; espaces et BOM en tête ignorés.
 ///
-/// Lève `FormatException` pour une extension inconnue ou un contenu invalide (voir `parseGpx`,
-/// `parseTcx`, `parseFit`).
+/// Lève `FileFormatException` pour une extension inconnue (`unsupported`) ou un contenu invalide
+/// (voir `parseGpx`, `parseTcx`, `parseFit`).
 ///
 /// Précision (S1) : [fileName] peut être un chemin (`activities/123.fit.gz`) ; un octet UTF-8
 /// invalide devient le caractère de remplacement (fichiers d'origine inconnue).
@@ -30,18 +31,13 @@ Activity parseActivityFile(String fileName, Uint8List bytes, {Sport? sport}) {
   var data = bytes;
   if (name.endsWith('.gz')) {
     name = name.substring(0, name.length - 3);
-    data = guardImport('.gz', () {
-      try {
-        return Uint8List.fromList(GZipCodec().decode(bytes));
-      } on FormatException {
-        throw const FormatException('Fichier .gz illisible : archive corrompue ou tronquée.');
-      }
-    });
+    // `.gz` abîmé ou tronqué : `FileError.corrupt` (par `guardImport`).
+    data = guardImport(() => Uint8List.fromList(GZipCodec().decode(bytes)));
   }
   if (name.endsWith('.fit')) return parseFit(data, sport: sport);
   if (name.endsWith('.gpx')) return parseGpx(_text(data), sport: sport);
   if (name.endsWith('.tcx')) return parseTcx(_text(data), sport: sport);
-  throw FormatException('Format de fichier non pris en charge : « $fileName » (GPX, TCX ou FIT).');
+  throw FileFormatException(FileError.unsupported, fileName);
 }
 
 String _text(Uint8List data) {

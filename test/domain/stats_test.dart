@@ -1,22 +1,25 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sillage/domain/domain.dart';
 
 import 'helpers.dart';
 
-/// Références de `test/fixtures/README.md` : fichier, sans bruit, avec bruit, durée,
-/// mouvement théorique (s), D+ avec bruit (3 m).
+/// Références de `test/fixtures/README.md` : fichier, distance sans bruit, avec bruit, durée,
+/// mouvement théorique (s), D+ sans bruit et avec bruit (hystérésis de 3 m sur les altitudes
+/// brutes), puis le D+ de Sillage (moyenne sur 5 points, puis hystérésis de 3 m), au dixième.
 const _references = [
-  ('course_boucle_5km.gpx', 5000.0, 5025.0, 1537, 1517, 15.3),
-  ('velo_aller_retour_20km.gpx', 19994.2, 20030.2, 2922, 2862, 52.1),
-  ('course_portion_a.gpx', 2621.8, 2635.5, 709, 709, 6.1),
-  ('course_portion_b.gpx', 2940.2, 2958.2, 925, 925, 18.2),
-  ('course_portion_c.gpx', 2585.7, 2603.5, 932, 932, 9.0),
-  ('emulateur_1km.gpx', 1000.0, 1009.7, 330, 330, 3.4),
+  ('course_boucle_5km.gpx', 5000.0, 5025.0, 1537, 1517, 15.1, 15.3, 15.1),
+  ('velo_aller_retour_20km.gpx', 19994.2, 20030.2, 2922, 2862, 45.7, 52.1, 49.1),
+  ('course_portion_a.gpx', 2621.8, 2635.5, 709, 709, 6.1, 6.1, 6.2),
+  ('course_portion_b.gpx', 2940.2, 2958.2, 925, 925, 15.1, 18.2, 18.2),
+  ('course_portion_c.gpx', 2585.7, 2603.5, 932, 932, 6.0, 9.0, 9.0),
+  ('emulateur_1km.gpx', 1000.0, 1009.7, 330, 330, 3.0, 3.4, 3.1),
 ];
 
 void main() {
   group('fixtures GPX', () {
-    for (final (file, reference, noisy, duration, moving, gain) in _references) {
+    for (final (file, reference, noisy, duration, moving, clean, raw, gain) in _references) {
       test('$file : distance, temps, dénivelé', () {
         final s = computeStats(gpxFixture(file));
         // Haversine sur les points du fichier = la valeur « avec bruit » du README.
@@ -24,8 +27,12 @@ void main() {
         // Et à moins de 1 % de la distance de référence (sans bruit).
         expect((s.distance - reference).abs() / reference, lessThan(0.01));
         expect(s.elapsed, duration);
-        expect(s.moving, closeTo(moving.toDouble(), 2));
-        expect(s.elevationGain!, closeTo(gain, 3.5));
+        expect(s.moving, closeTo(moving.toDouble(), 1));
+        // Relecture S4 7.3 : au dixième près (± 3,5 m avant, sur des valeurs de 6 m). Le lissage
+        // retire surtout des montées du bruit : entre le D+ sans bruit et le D+ brut avec bruit
+        // (au dixième d'arrondi du README près).
+        expect(s.elevationGain!, closeTo(gain, 0.06));
+        expect(s.elevationGain!, inInclusiveRange(clean - 0.1, raw + 0.1));
         expect(s.elevationLoss, isNotNull);
         expect(s.avgSpeed, closeTo(s.distance / s.moving, 1e-9));
         expect(s.elevationProfile.length, lessThanOrEqualTo(maxProfilePoints));
@@ -98,10 +105,34 @@ void main() {
   });
 
   group('vitesse, pauses, cardio', () {
-    test('vitesse max lissée sur 10 s', () {
-      // 3 s à 8 m/s au milieu d'une course à 4 m/s.
+    test('vitesse max : meilleure moyenne sur 30 s', () {
+      expect(maxSpeedWindowSeconds, 30);
+      // 3 s à 8 m/s au milieu d'une course à 4 m/s : dilués dans 30 s.
       final a = activityOf(eastTrack(120, (t) => t > 60 && t <= 63 ? 8 : 4));
-      expect(computeStats(a).maxSpeed, closeTo((3 * 8 + 7 * 4) / 10, 1e-4));
+      expect(computeStats(a).maxSpeed, closeTo((3 * 8 + 27 * 4) / 30, 1e-4));
+      // Sortie plus courte que la fenêtre : vitesse moyenne active.
+      final short = activityOf(eastTrack(20, (t) => t <= 10 ? 2 : 4));
+      expect(computeStats(short).maxSpeed, closeTo((10 * 2 + 10 * 4) / 20, 1e-4));
+    });
+
+    test('vitesse max : un saut du bruit GPS au départ ne fait plus le maximum (essai S4 m4)', () {
+      // Course régulière à 5:30 /km ; au départ, un point décalé de 8 m sur le côté ajoute
+      // 2 × (√(v² + 8²) − v) ≈ 11 m. Sur 10 s, l'allure max tombait à 4:08 /km (essai) ;
+      // sur 30 s, le surplus est dilué : un peu moins de 5:00, comme la courbe.
+      const v = 1000 / 330;
+      final points = eastTrack(330, (_) => v);
+      final p = points[3];
+      points[3] = TrackPoint(time: p.time, lat: p.lat + northDegrees(8), lon: p.lon);
+      final extra = 2 * (math.sqrt(v * v + 64) - v);
+      final max = computeStats(activityOf(points)).maxSpeed;
+      expect(max, closeTo(v + extra / 30, 1e-3));
+      expect(1000 / max, greaterThan(290)); // plus lente que 4:50 /km
+      // La vitesse en direct reste lissée sur 10 s : le saut y paraît en entier.
+      final live = LiveTracker(Sport.run);
+      for (final q in points.take(12)) {
+        live.add(q);
+      }
+      expect(live.snapshot.speed, closeTo(v + extra / 10, 1e-3));
     });
 
     test('pause automatique : arrêt de 30 s retiré, arrêt de 4 s compté', () {

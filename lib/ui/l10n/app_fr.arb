@@ -267,7 +267,7 @@
   },
   "saveError": "Impossible d'enregistrer la sortie : {error}",
   "@saveError": {
-    "description": "Erreur à l'enregistrement en base.",
+    "description": "Erreur à l'enregistrement en base (raison traduite).",
     "placeholders": {
       "error": {
         "type": "String"
@@ -276,7 +276,7 @@
   },
   "startError": "Impossible de démarrer : {error}",
   "@startError": {
-    "description": "Erreur au départ.",
+    "description": "Erreur au départ (raison traduite).",
     "placeholders": {
       "error": {
         "type": "String"
@@ -329,7 +329,7 @@
   },
   "activitiesLoadError": "Impossible de lire les activités : {error}",
   "@activitiesLoadError": {
-    "description": "Erreur de lecture de la liste.",
+    "description": "Erreur de lecture de la liste (raison traduite).",
     "placeholders": {
       "error": {
         "type": "String"
@@ -386,7 +386,7 @@
   },
   "activityExportError": "Impossible d'exporter : {error}",
   "@activityExportError": {
-    "description": "Erreur à l'export GPX.",
+    "description": "Erreur à l'export GPX (raison traduite).",
     "placeholders": {
       "error": {
         "type": "String"
@@ -489,9 +489,14 @@
   "@activityNoCharts": {
     "description": "Courbes d'une sortie de moins de 2 points (relecture S4 4.6)."
   },
-  "activityChartSmoothing": "moyenne sur ~30 s",
+  "activityChartSmoothing": "moyenne sur ~{seconds} s",
   "@activityChartSmoothing": {
-    "description": "Méthode de lissage annoncée au-dessus de la courbe d'allure ou de vitesse (décision S5)."
+    "description": "Méthode de lissage annoncée au-dessus de la courbe d'allure ou de vitesse (décision S5), même durée que la vitesse max.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
   },
   "activityNoElevation": "Pas d'altitude dans ce tracé.",
   "@activityNoElevation": {
@@ -505,13 +510,23 @@
   "@activityElapsed": {
     "description": "Temps écoulé du premier au dernier point."
   },
-  "activityMaxSpeed": "Vitesse max (sur 10 s)",
+  "activityMaxSpeed": "Vitesse max (meilleure moyenne sur {seconds} s)",
   "@activityMaxSpeed": {
-    "description": "Vitesse maximale lissée sur 10 s (vélo)."
+    "description": "Vitesse maximale (vélo) : meilleure moyenne sur la fenêtre du domaine (maxSpeedWindowSeconds, essai S4 m4).",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
   },
-  "activityMaxPace": "Allure la plus rapide (sur 10 s)",
+  "activityMaxPace": "Allure la plus rapide (meilleure moyenne sur {seconds} s)",
   "@activityMaxPace": {
-    "description": "Allure la plus rapide, vitesse lissée sur 10 s."
+    "description": "Allure la plus rapide : meilleure moyenne sur la fenêtre du domaine (maxSpeedWindowSeconds, essai S4 m4).",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
   },
   "activityElevationLoss": "D− (GPS)",
   "@activityElevationLoss": {
@@ -581,7 +596,7 @@
   },
   "segmentCreateError": "Impossible de créer le segment : {error}",
   "@segmentCreateError": {
-    "description": "Erreur à la création d'un segment.",
+    "description": "Erreur à la création d'un segment (raison traduite).",
     "placeholders": {
       "error": {
         "type": "String"
@@ -865,11 +880,11 @@
   "@importIssueNoTrack": {
     "description": "Erreur d'import : fichier lisible sans aucune position GPS."
   },
-  "importIssueInvalid": "Refusé : {detail}",
+  "importIssueInvalid": "Refusé : {reason}",
   "@importIssueInvalid": {
-    "description": "Erreur d'import : contenu refusé par le lecteur (raison du lecteur).",
+    "description": "Erreur d'import : contenu refusé par le lecteur (raison traduite, `fileError`).",
     "placeholders": {
-      "detail": {
+      "reason": {
         "type": "String"
       }
     }
@@ -878,14 +893,18 @@
   "@importIssueNoCsv": {
     "description": "Erreur d'import : archive sans liste des activités."
   },
-  "importIssueFailed": "Erreur inattendue ({detail})",
-  "@importIssueFailed": {
-    "description": "Erreur d'import : autre.",
+  "importIssueNoCsvReason": "activities.csv refusé : {reason}",
+  "@importIssueNoCsvReason": {
+    "description": "Erreur d'import : activities.csv lu mais refusé (raison traduite, `fileError`).",
     "placeholders": {
-      "detail": {
+      "reason": {
         "type": "String"
       }
     }
+  },
+  "importIssueFailed": "Erreur inattendue",
+  "@importIssueFailed": {
+    "description": "Erreur d'import : autre (le détail technique n'est pas montré)."
   },
   "importZipNotZip": "Ce fichier n'est pas une archive .zip lisible.",
   "@importZipNotZip": {
@@ -897,7 +916,7 @@
   },
   "importFailed": "Import interrompu : {error}",
   "@importFailed": {
-    "description": "Import : erreur imprévue.",
+    "description": "Import : erreur imprévue (raison traduite).",
     "placeholders": {
       "error": {
         "type": "String"
@@ -912,11 +931,11 @@
   "@rescueBody": {
     "description": "Explication de l'écran de secours."
   },
-  "rescueDetail": "Détail : {error}",
+  "rescueDetail": "Raison : {reason}",
   "@rescueDetail": {
-    "description": "Erreur d'ouverture des données, pour un éventuel signalement.",
+    "description": "Écran de secours : raison traduite de l'échec d'ouverture des données.",
     "placeholders": {
-      "error": {
+      "reason": {
         "type": "String"
       }
     }
@@ -928,6 +947,10 @@
   "backupIntro": "Un seul fichier .sillage contient tout : sorties, tracés, segments et réglages. Garde-le hors du téléphone (Drive, ordinateur…).",
   "@backupIntro": {
     "description": "Sauvegarde : explication."
+  },
+  "backupLocalOnly": "Seul le fichier .sillage garde tes sorties si tu changes de téléphone sans transfert.",
+  "@backupLocalOnly": {
+    "description": "Écran Sauvegarde : rien ne part dans le nuage (décision 004)."
   },
   "backupSave": "Enregistrer une sauvegarde…",
   "@backupSave": {
@@ -983,6 +1006,16 @@
       }
     }
   },
+  "backupConfirmMissing": "{count, plural, =1{1 tracé manquant : cette activité n'aura ni carte ni courbes (« Tracé illisible »).} other{{count} tracés manquants : ces activités n'auront ni carte ni courbes (« Tracé illisible »).}}",
+  "@backupConfirmMissing": {
+    "description": "Confirmation de restauration : activités de la sauvegarde sans tracé (relecture S4 1.8).",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "backupConfirmButton": "Tout remplacer",
   "@backupConfirmButton": {
     "description": "Bouton qui lance la restauration."
@@ -1003,7 +1036,7 @@
   },
   "backupRefused": "Sauvegarde refusée : {reason}",
   "@backupRefused": {
-    "description": "Fichier choisi refusé (raison donnée par la lecture du fichier).",
+    "description": "Fichier choisi refusé (raison traduite, `backupError`).",
     "placeholders": {
       "reason": {
         "type": "String"
@@ -1012,7 +1045,7 @@
   },
   "backupFailed": "Échec : {error}",
   "@backupFailed": {
-    "description": "Sauvegarde ou restauration : erreur imprévue.",
+    "description": "Sauvegarde ou restauration : erreur imprévue (raison traduite).",
     "placeholders": {
       "error": {
         "type": "String"
@@ -1317,5 +1350,55 @@
         "type": "int"
       }
     }
+  },
+  "fileError": "{code, select, unsupported{pas un fichier GPX, TCX ou FIT} corrupt{fichier illisible ou abîmé} wrongFormat{le contenu ne correspond pas à l'extension du fichier} noPoints{aucun point dans ce fichier} noValidPoint{aucun point GPS valide} singlePoint{un seul point GPS valide : pas de tracé} noPosition{aucune position GPS (sortie sur tapis ou en salle ?)} tooLarge{fichier de plus de 64 Mo} csvEmpty{activities.csv est vide} csvColumn{colonne « {detail} » absente de activities.csv} csvDate{date illisible pour l'activité n° {detail} de activities.csv} other{fichier refusé}}",
+  "@fileError": {
+    "description": "Raison d'un fichier refusé par un lecteur (`FileError` du domaine) ; detail : colonne ou numéro d'activité.",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      },
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "backupError": "{code, select, notBackup{ce fichier n'est pas une sauvegarde Sillage lisible} badDescription{description de la sauvegarde illisible} tooRecent{sauvegarde faite par une version plus récente de Sillage : mets l'application à jour} badDatabase{la base de la sauvegarde est illisible} entryTooLarge{une entrée de la sauvegarde est anormalement grosse} other{sauvegarde illisible}}",
+  "@backupError": {
+    "description": "Raison d'une sauvegarde refusée (`BackupError`).",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "errorStorage": "fichier ou stockage inaccessible (téléphone plein ?)",
+  "@errorStorage": {
+    "description": "Raison d'un échec : erreur de fichier du système (FileSystemException)."
+  },
+  "errorUnreadable": "données illisibles",
+  "@errorUnreadable": {
+    "description": "Raison d'un échec : contenu illisible (FormatException sans code)."
+  },
+  "errorNewerData": "données d'une version plus récente de Sillage : mets l'application à jour",
+  "@errorNewerData": {
+    "description": "Raison d'un échec : base faite par une version plus récente (NewerDataException)."
+  },
+  "errorUnexpected": "erreur inattendue",
+  "@errorUnexpected": {
+    "description": "Raison d'un échec sans code connu (le détail technique n'est pas montré)."
+  },
+  "actionFailed": "Action impossible : {reason}",
+  "@actionFailed": {
+    "description": "Échec d'une action lancée sans attendre (renommer, supprimer, réglage…), relecture S4 5.6.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "garminUnnamed": "Sortie Garmin sans nom",
+  "@garminUnnamed": {
+    "description": "Rapport de synchro : sortie Garmin refusée qui n'a pas de nom."
   }
 }

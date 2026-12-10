@@ -92,11 +92,14 @@ void main() {
     });
 
     test('erreurs claires', () {
-      expect(() => parseGpx('<html></html>'), throwsA(_formatContaining('pas un GPX')));
-      expect(() => parseGpx('$_gpxHead<trk></trk></gpx>'), throwsA(_formatContaining('horodaté')));
-      expect(() => parseGpx('$_gpxHead<trk><trkseg>'), throwsA(_formatContaining('tronqué')));
-      expect(() => parseGpx(''), throwsFormatException);
-      expect(() => parseGpx('<gpx a=1></gpx>'), throwsFormatException);
+      expect(() => parseGpx('<html></html>'), throwsA(_refused(FileError.wrongFormat, 'html')));
+      expect(() => parseGpx('$_gpxHead<trk></trk></gpx>'), throwsA(_refused(FileError.noPoints)));
+      expect(
+        () => parseGpx('$_gpxHead<trk><trkseg>'),
+        throwsA(_refused(FileError.corrupt, 'tronqué')),
+      );
+      expect(() => parseGpx(''), throwsA(_refused(FileError.corrupt)));
+      expect(() => parseGpx('<gpx a=1></gpx>'), throwsA(_refused(FileError.corrupt)));
     });
   });
 
@@ -150,5 +153,7 @@ void main() {
   });
 }
 
-Matcher _formatContaining(String text) =>
-    isA<FormatException>().having((e) => e.message, 'message', contains(text));
+/// Refus du lecteur : code [error], détail technique contenant [text].
+Matcher _refused(FileError error, [String text = '']) => isA<FileFormatException>()
+    .having((e) => e.error, 'error', error)
+    .having((e) => e.message, 'message', contains(text));

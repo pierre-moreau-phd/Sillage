@@ -6,11 +6,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../error_text.dart';
 import '../l10n/app_text.dart';
 import '../services.dart';
 import '../sport_text.dart';
 import '../tokens.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/guarded.dart';
 import 'activity_actions.dart';
 import 'activity_detail_data.dart';
 import 'activity_text.dart';
@@ -119,7 +121,7 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
           final saved = await widget.shareGpx(a, save: action == _Action.save);
           if (action == _Action.save && saved && mounted) _message(t.activityGpxSaved);
         } on Object catch (e) {
-          if (mounted) _message(t.activityExportError('$e'));
+          if (mounted) _message(t.activityExportError(errorText(t, e)));
         }
       case _Action.segment:
         final done = await Navigator.of(context).push<SegmentCreated>(
@@ -149,7 +151,7 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
             IconButton(
               tooltip: t.activityDelete,
               icon: const Icon(Icons.delete_outline),
-              onPressed: () => unawaited(_deleteUnreadable()),
+              onPressed: () => runGuarded(context, _deleteUnreadable),
             ),
           ],
         ),
@@ -187,7 +189,7 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
         actions: [
           PopupMenuButton<_Action>(
             tooltip: t.activityMenu,
-            onSelected: (action) => unawaited(_act(action, d)),
+            onSelected: (action) => runGuarded(context, () => _act(action, d)),
             itemBuilder: (_) => [
               PopupMenuItem(value: _Action.rename, child: Text(t.activityRename)),
               PopupMenuItem(value: _Action.export, child: Text(t.activityExport)),

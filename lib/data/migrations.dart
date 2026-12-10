@@ -59,12 +59,27 @@ const List<List<String>> migrations = [
   ['ALTER TABLE activities ADD COLUMN auto_pause INTEGER'],
 ];
 
+/// Base faite par une version plus récente de Sillage : cette version ne sait pas la lire.
+class NewerDataException implements Exception {
+  /// Crée l'erreur : base au schéma [found], application au schéma [supported].
+  const NewerDataException(this.found, this.supported);
+
+  /// Schéma de la base.
+  final int found;
+
+  /// Schéma de cette application.
+  final int supported;
+
+  @override
+  String toString() => 'NewerDataException($found > $supported)';
+}
+
 /// Version du schéma attendue par cette version de l'application.
 int get schemaVersion => migrations.length;
 
 /// Ouvre (ou crée) la base [path] et applique les migrations manquantes.
 ///
-/// Une base d'un schéma plus récent que [schemaVersion] est refusée (`StateError`).
+/// Une base d'un schéma plus récent que [schemaVersion] est refusée ([NewerDataException]).
 Future<Database> openSillageDatabase(DatabaseFactory factory, String path) {
   return factory.openDatabase(
     path,
@@ -73,8 +88,7 @@ Future<Database> openSillageDatabase(DatabaseFactory factory, String path) {
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, version) => _migrate(db, 0, version),
       onUpgrade: _migrate,
-      onDowngrade: (db, from, to) =>
-          throw StateError('Base de schéma $from, plus récente que cette application ($to).'),
+      onDowngrade: (db, from, to) => throw NewerDataException(from, to),
     ),
   );
 }

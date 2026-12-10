@@ -130,7 +130,8 @@ class ActivityImporter {
       report.issues.add(ImportIssue('activities.csv', ImportIssueKind.noCsv, e.message));
       return report.build(activities);
     } on FormatException catch (e) {
-      report.issues.add(ImportIssue('activities.csv', ImportIssueKind.noCsv, e.message));
+      final error = e is FileFormatException ? e.error : null;
+      report.issues.add(ImportIssue('activities.csv', ImportIssueKind.noCsv, e.message, error));
       return report.build(activities);
     }
     final context = await activities.preparationContext();
@@ -167,7 +168,7 @@ class ActivityImporter {
   ) async {
     final prepared = result.prepared;
     if (prepared == null) {
-      report.issues.add(ImportIssue(file, result.kind!, result.detail));
+      report.issues.add(ImportIssue(file, result.kind!, result.detail, result.error));
       return;
     }
     final a = prepared.activity;
@@ -187,12 +188,13 @@ const maxImportBytes = 64 * 1024 * 1024;
 
 /// Résultat d'une tâche d'import : l'activité préparée, ou la raison de l'échec.
 class _TaskResult {
-  const _TaskResult.ok(PreparedActivity this.prepared) : kind = null, detail = null;
-  const _TaskResult.error(ImportIssueKind this.kind, this.detail) : prepared = null;
+  const _TaskResult.ok(PreparedActivity this.prepared) : kind = null, detail = null, error = null;
+  const _TaskResult.error(ImportIssueKind this.kind, this.detail, [this.error]) : prepared = null;
 
   final PreparedActivity? prepared;
   final ImportIssueKind? kind;
   final String? detail;
+  final FileError? error;
 }
 
 /// Lit, décode et prépare un fichier dans [worker]. Fonction de premier niveau : la fermeture
@@ -229,8 +231,11 @@ Future<_TaskResult> _importTask(
   } on FileSystemException catch (e) {
     return _TaskResult.error(ImportIssueKind.unreadable, e.message);
   } on NoTrackException catch (e) {
-    return _TaskResult.error(ImportIssueKind.noTrack, e.message);
+    return _TaskResult.error(ImportIssueKind.noTrack, e.message, e.error);
+  } on FileFormatException catch (e) {
+    return _TaskResult.error(ImportIssueKind.invalid, e.message, e.error);
   } on FormatException catch (e) {
+    // Lecteur de test ou inattendu : refusé, raison inconnue.
     return _TaskResult.error(ImportIssueKind.invalid, e.message);
   } on Object catch (e) {
     return _TaskResult.error(ImportIssueKind.failed, e.toString());

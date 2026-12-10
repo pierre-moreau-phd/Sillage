@@ -88,6 +88,8 @@ void main() {
     expect(find.text('tapis_sans_gps.fit'), findsOneWidget);
     expect(find.text('README.md'), findsOneWidget);
     expect(find.textContaining('Refusé : '), findsNWidgets(2));
+    // Raison traduite par l'ARB, pas le message du lecteur (relecture S4 6.1).
+    expect(find.text('Refusé : pas un fichier GPX, TCX ou FIT'), findsOneWidget);
     expect(h.files.cleanUps, 1);
     final names = (await h.services.activities.list()).map((a) => a.name);
     expect(names, ['Parcours émulateur']);
@@ -250,9 +252,31 @@ void main() {
     testWidgets('un fichier qui n’est pas une sauvegarde est refusé', (tester) async {
       h.files.pick = File('$fixtures/README.md');
       await show(tester, const BackupScreen());
+      // Décision 004 : le fichier .sillage est la seule sauvegarde.
+      expect(find.textContaining('Seul le fichier .sillage garde tes sorties'), findsOneWidget);
       await tester.tap(find.text('Restaurer une sauvegarde'));
-      await pumpUntil(tester, find.textContaining('Sauvegarde refusée : '));
+      await pumpUntil(
+        tester,
+        find.text("Sauvegarde refusée : ce fichier n'est pas une sauvegarde Sillage lisible"),
+      );
       expect(find.text('Tout remplacer ?'), findsNothing);
+    });
+
+    testWidgets('tracé manquant : annoncé avant de confirmer (relecture S4 1.8)', (tester) async {
+      await prepare(tester);
+      final b = (await h.services.activities.list()).firstWhere((a) => a.name == 'B');
+      await tester.runAsync(() async {
+        h.store.tracks.file(b.id).deleteSync();
+        await h.services.backup.export(saved);
+      });
+      h.files.pick = saved;
+      await show(tester, const BackupScreen());
+      await tester.tap(find.text('Restaurer une sauvegarde'));
+      await pumpUntil(tester, find.text('Tout remplacer ?'));
+      expect(find.textContaining('1 tracé manquant : cette activité'), findsOneWidget);
+      await tester.tap(find.text('Tout remplacer'));
+      await pumpUntil(tester, find.text('Sauvegarde restaurée : 3 activités.'));
+      expect(h.store.tracks.file(b.id).existsSync(), isFalse); // détail : « Tracé illisible »
     });
   });
 }

@@ -125,7 +125,7 @@ class ActivityStats {        // toJson / fromJson
   final double distance;        // m
   final double elapsed;         // s, du premier au dernier point
   final double moving;          // s, hors pauses manuelles et pause automatique
-  final double avgSpeed, maxSpeed;  // m/s ; avg = distance / moving ; max lissée sur 10 s
+  final double avgSpeed, maxSpeed;  // m/s ; avg = distance / moving ; max : meilleure moyenne sur 30 s
   final double? elevationGain, elevationLoss;  // m, hystérésis 3 m ; null sans altitude
   final int? avgHr, maxHr;
   final List<Split> splits;     // par kilomètre, le dernier partiel ; temps = temps de déplacement
@@ -203,7 +203,7 @@ HeatGrid buildHeat(Iterable<List<(double lat, double lon)>> tracks, {int zoom = 
 Activity parseGpx(String xml, {Sport? sport}); Activity parseTcx(String xml, {Sport? sport});
 Activity parseFit(Uint8List bytes, {Sport? sport});
 String toGpx(Activity a);    // relu par parseGpx : mêmes points, nom et sport
-// .gpx, .tcx, .fit, éventuellement .gz (GZipCodec) ; extension sans casse ; inconnue → FormatException.
+// .gpx, .tcx, .fit, éventuellement .gz (GZipCodec) ; extension sans casse ; inconnue → FileFormatException(unsupported).
 Activity parseActivityFile(String fileName, Uint8List bytes, {Sport? sport});
 // Archive Strava : activities.csv → nom, sport, fichier, date pour chaque activité qui a un fichier.
 class StravaArchiveEntry { final String name; final Sport sport; final String path; final DateTime date; }
@@ -213,12 +213,13 @@ Sport sportFromStravaType(String type);   // Run, Ride, Walk, Hike, VirtualRide�
 ```
 
 `ActivitySummary` = id, sport, name, start, distance, moving, elevationGain, avgSpeed (ce que la liste affiche).
-Les lecteurs lèvent `FormatException` avec un message clair ; un fichier sans point GPS est refusé.
+Les lecteurs lèvent `FileFormatException` (code `FileError`, détail technique jamais affiché, S5b) ; un
+fichier sans point GPS est refusé.
 JSON : dates en ISO 8601 UTC, sport par son nom, paires en `[a, b]`, clés de `bestEfforts` en texte.
 
 ### Domaine — précisions de S1
 
-- S3c : `NoTrackException` (`models.dart`, sous-classe de `FormatException`, même message) : levée par le
+- S3c : `NoTrackException` (`file_error.dart` depuis S5b, `FileFormatException` de code `noPosition`) : levée par le
   lecteur FIT quand le fichier a des points d'activité mais aucune position (tapis, salle, musculation).
 
 Seul écart de signature : le paramètre nommé `{Sport? sport}` des quatre lecteurs (décision du chef de projet,
@@ -277,8 +278,8 @@ dépendance), `fit_decoder.dart`, `csv.dart`, `text_values.dart` (sports et date
   aucune position (tapis, salle) est refusée** : en V1, une activité a toujours un tracé.
 - **Archive Strava** : une colonne en double compte à sa première occurrence. Dates acceptées : anglais
   `Dec 9, 2026, 7:30:00 AM` (espace insécable toléré), français `9 déc. 2026, 07:30:00`, ISO. Une date
-  illisible lève `FormatException`.
-- **Robustesse** : chaque lecteur convertit toute autre erreur en `FormatException` (`import_guard.dart`). Des
+  illisible lève `FileFormatException(csvDate)`.
+- **Robustesse** : chaque lecteur convertit toute autre erreur en `FileFormatException(corrupt)` (`import_guard.dart`). Des
   tests coupent et corrompent les fichiers (FIT avec CRC à 0 compris) ; en pratique, le décodeur FIT et le lecteur
   XML ne lèvent d'eux-mêmes que des `FormatException`.
 
@@ -313,7 +314,7 @@ Tout vit dans le dossier documents de l'application (`SillageStore`) : `sillage.
   fichiers cités ; nom et sport du CSV, le sport passé au lecteur avant le nettoyage). Chaque fichier est lu,
   décodé et préparé dans un autre isolat. Doublons (même sport, départ à 60 s près, y compris dans le même lot)
   ignorés. Rapport `ImportReport` : `imported`, `skipped`, `issues` (fichier, `ImportIssueKind`, détail du
-  lecteur) ; l'écran traduit le type d'erreur par les ARB. Nom vide : l'appelant fournit `defaultName`.
+  lecteur, code `FileError`) ; l'écran traduit le type et le code par les ARB. Nom vide : l'appelant fournit `defaultName`.
 - Meilleurs temps passés (S3a, `data/effort_history.dart`) : `bestEffortsBefore(sport, avant)` (extension de
   `ActivityRepository`) rend le meilleur temps par distance cible des activités du sport parties avant une date.
   SQLite ne renvoie que le morceau `"bestEfforts":{…}` de la colonne `stats` (les profils pèsent environ 25 Ko
@@ -434,7 +435,7 @@ tracé), segments (liste, détail), records, carte de chaleur, import, réglages
   « premier temps »), **passages sur segments** (nom, temps, rang parmi tous les passages du segment). Repliés :
   kilomètres (`splits_table.dart` : allure ou vitesse = temps de déplacement / longueur, barre rapportée au
   kilomètre le plus rapide, écart d'altitude GPS), courbes, autres chiffres (temps total, vitesse ou allure max
-  sur 10 s, D−, cardio s'il existe, origine). Relu à chaque changement des activités ou des segments.
+  sur 30 s, D−, cardio s'il existe, origine). Relu à chaque changement des activités ou des segments.
 - **Courbes** (`profile_chart.dart`) : un `CustomPainter` maison plutôt qu'une bibliothèque (une ligne remplie,
   deux graduations, une bande surlignée : aucune dépendance ajoutée). Profil d'altitude = `elevationProfile`
   (axe d'au moins 10 m, pour qu'un profil plat ne ressemble pas à une montagne) ; allure = 1000 / vitesse de
@@ -556,8 +557,7 @@ Ce qui change dans le contrat et les règles ; le détail est dans les commentai
   - Plafonds : fichier importé ou partagé de plus de 64 Mo refusé sans être lu (`maxImportBytes`, aussi
     côté Kotlin) ; entrée de zip décompressée en flux, refusée au-delà de sa taille annoncée
     (`zip_entry.dart` : 64 Mo pour une activité, 1 Gio pour une entrée de sauvegarde).
-  - Sauvegarde Android (`backup_rules.xml`, `data_extraction_rules.xml`) : le journal d'une sortie en cours
-    est exclu, en plus du coffre. Base et tracés y restent en attendant une décision « 100 % locale ».
+  - Sauvegarde Android : remplacée par la décision 004 (voir « Restes de S5 (S5b) »).
 - **Interface**
   - « Enregistrer dans un fichier » à côté du partage, pour la sauvegarde et le GPX : `FileActions.saveAs`
     (`file_picker` `saveFile` : Android crée le document). Le partage n'est plus attendu (un partage vers
@@ -568,6 +568,32 @@ Ce qui change dans le contrat et les règles ; le détail est dans les commentai
     alignés (même marge à gauche).
   - Records : « temps écoulé, arrêts compris » annoncé. Nombres groupés (« 1 000 ») : les nombres entiers
     des textes ARB passent par `decimalPattern`.
+
+## Restes de S5 (S5b)
+
+- **Sauvegarde Android (décision 004)** : rien dans le nuage ; transfert d'appareil à appareil seulement pour
+  la base (`app_flutter/sillage.db`, `-wal`, `-journal`) et `app_flutter/tracks/` ; le coffre, le journal
+  d'enregistrement et les préférences jamais. Trois fichiers : `xml/data_extraction_rules.xml` (Android 12+),
+  `xml-v28/backup_rules.xml` (API 28 à 30, `requireFlags="deviceToDeviceTransfer"`), `xml/backup_rules.xml`
+  (API 24 à 27 : tout exclu, le drapeau n'existant pas). L'écran Sauvegarde le dit en une ligne. Test :
+  `test/data/android_backup_rules_test.dart`.
+- **Vitesse et allure max** : meilleure moyenne sur `maxSpeedWindowSeconds` = 30 s de temps actif (la
+  vitesse en direct garde 10 s) ; une sortie plus courte que la fenêtre prend sa moyenne. Même fenêtre que le
+  lissage des courbes, annoncée dans le libellé. Les sorties déjà en base gardent l'ancienne valeur jusqu'à
+  leur prochain enregistrement (pas de migration : application non publiée).
+- **Codes d'erreur** : `FileError` (`domain/file_error.dart`), `BackupError` (`data/backup_info.dart`),
+  `NewerDataException` (`data/migrations.dart`). L'interface les traduit par `ui/error_text.dart`
+  (`errorText`) ; aucun texte d'erreur venu du code n'est affiché (au pire « erreur inattendue »).
+- **Sauvegarde sans certains tracés** : `BackupInfo.tracks` et `missingTracks` (compte des entrées de tracé du
+  zip) ; la confirmation de restauration l'annonce ; ces sorties s'ouvrent sur « Tracé illisible ».
+- **Totaux de la semaine** : mixin `DayWatch` (`ui/widgets/day_watch.dart`) : relu au retour au premier plan
+  et à minuit ; horloge injectable (`clock`) dans Activités et Progrès.
+- **Actions lancées sans attendre** : `runGuarded` / `guarded` (`ui/widgets/guarded.dart`) : l'erreur est
+  attrapée et dite (« Action impossible : … ») ; réglages, renommer, supprimer, sport, Garmin, actualiser.
+- **Application fermée depuis les récentes pendant un enregistrement** (émulateur, API 36) : Android tue le
+  processus et le service (« remove task ») ; à la réouverture, la reprise par le journal propose la sortie
+  (« Sortie interrompue », distance d'avant l'arrêt), et la reprendre continue l'enregistrement ; le trou
+  compte comme une pause.
 
 ## Identité
 
