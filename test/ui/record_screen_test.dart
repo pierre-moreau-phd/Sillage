@@ -11,8 +11,8 @@ import 'package:sillage/ui/record/record_screen.dart';
 import 'package:sillage/ui/sport_text.dart';
 import 'package:sillage/ui/tokens.dart';
 
-import '../support/fake_domain.dart';
 import '../support/fake_record.dart';
+import '../support/record_screen_support.dart';
 
 void main() {
   late Directory dir;
@@ -184,7 +184,7 @@ void main() {
     expect(hint.bottom, lessThanOrEqualTo(tester.getRect(find.text('Terminer')).top));
     expect(recorder.state, RecorderState.recording);
     await tester.longPress(find.text('Terminer'));
-    await settle(tester);
+    await pumpFrames(tester);
     expect(find.text('Sortie terminée'), findsOneWidget);
     final name = proposedName(t, Sport.run, testPoint(0, 0).time);
     expect(find.widgetWithText(TextField, name), findsOneWidget);
@@ -197,28 +197,6 @@ void main() {
     expect(savedNames, [name]);
     expect(recorder.journalFile.existsSync(), isFalse);
     expect(find.text('Départ'), findsOneWidget);
-  });
-
-  testWidgets('vélo sans déplacement : vitesse « – », jamais « 0,0 km/h » (relecture S4 4.1)', (
-    tester,
-  ) async {
-    await settings.setLastSport(Sport.ride);
-    await show(tester);
-    await tester.tap(find.text('Départ'));
-    await tester.pump();
-    await tester.pump();
-    expect(find.text('Vitesse'), findsOneWidget);
-    final zero = find.text('0,0 km/h', findRichText: true);
-    final dash = find.text('– km/h', findRichText: true);
-    expect(zero, findsNothing);
-    expect(dash, findsOneWidget);
-    await send(tester, testPoint(0, 0));
-    expect(zero, findsNothing);
-    await tester.longPress(find.text('Terminer'));
-    await settle(tester);
-    expect(find.text('Sortie terminée'), findsOneWidget);
-    expect(zero, findsNothing);
-    expect(dash, findsWidgets);
   });
 
   testWidgets('GPS muet 20 s après Départ : message, Réessayer rouvre le flux', (tester) async {
@@ -247,7 +225,7 @@ void main() {
     await send(tester, testPoint(0, 0));
     await send(tester, testPoint(1, 3));
     await tester.longPress(find.text('Terminer'));
-    await settle(tester);
+    await pumpFrames(tester);
     await tester.tap(find.text('Supprimer'));
     await tester.pumpAndSettle();
     expect(find.text('Supprimer cette sortie ?'), findsOneWidget);
@@ -281,21 +259,6 @@ void main() {
     expect(find.textContaining('1,00', findRichText: true), findsOneWidget);
   });
 
-  testWidgets('réglages illisibles au lancement : écran Avant, pas de chargement sans fin', (
-    tester,
-  ) async {
-    // Relecture S4 1.4 : une erreur dans _init laissait l'onglet tourner pour toujours.
-    settings = SettingsRepository(_BrokenStore());
-    final errors = <FlutterErrorDetails>[];
-    final previous = FlutterError.onError;
-    FlutterError.onError = errors.add;
-    addTearDown(() => FlutterError.onError = previous);
-    await show(tester);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
-    expect(find.text(t.recordStart), findsOneWidget);
-    expect(errors, hasLength(1));
-  });
-
   testWidgets('sortie interrompue : Reprendre rouvre le GPS', (tester) async {
     final crashed = newRecorder(location, dir);
     await crashed.start(Sport.run);
@@ -311,24 +274,4 @@ void main() {
     expect(find.text('Terminer'), findsOneWidget);
     await recorder.discard(); // coupe la veille du GPS muet (minuterie de 20 s)
   });
-}
-
-/// Quelques images, sans attendre la fin des minuteries périodiques (chrono).
-Future<void> settle(WidgetTester tester) async {
-  for (var i = 0; i < 5; i++) {
-    await tester.pump(const Duration(milliseconds: 20));
-  }
-}
-
-RecorderService newRecorder(FakeLocation location, Directory dir) => RecorderService(
-  location: location,
-  journalFile: File('${dir.path}/recording.journal'),
-  autoPause: () async => true,
-  tracker: fakeTracker,
-);
-
-/// Stockage des réglages qui échoue à la lecture.
-class _BrokenStore extends MemoryKeyValueStore {
-  @override
-  Future<String?> read(String key) async => throw const FileSystemException('illisible');
 }

@@ -234,11 +234,8 @@ abstract final class SillageSizes {
   /// Trait d'un petit rond de chargement dans un bouton.
   static const double buttonProgress = 2;
 
-  /// Zoom maximal de la carte d'un segment.
-  static const double segmentMapMaxZoom = 17;
-
-  /// Zoom minimal de la carte de chaleur.
-  static const double heatMinZoom = 2;
+  /// Zoom maximal de la carte d'un segment ; zoom minimal de la carte de chaleur.
+  static const double segmentMapMaxZoom = 17, heatMinZoom = 2;
 }
 
 /// Opacités appliquées aux couleurs du thème dans les graphiques (S3b).

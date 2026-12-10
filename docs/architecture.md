@@ -91,7 +91,8 @@ reporte ici. Fichiers : `sport.dart`, `models.dart`, `geo.dart`, `stats.dart`, `
 leurs précisions sont dans « Domaine — précisions de S1 » ci-dessous.
 
 ```dart
-enum Sport { run, ride, walk, hike }   // + autoPauseSpeed (m/s) et maxPlausibleSpeed (m/s) par sport
+enum Sport { run, ride, walk, hike, other }   // + autoPauseSpeed (m/s) et maxPlausibleSpeed (m/s) par sport
+                                              // other « Autre » (S5) : 0,4 m/s et 60 m/s, seuils permissifs
 
 class TrackPoint {           // un point GPS
   final DateTime time;       // UTC
@@ -208,7 +209,7 @@ Activity parseActivityFile(String fileName, Uint8List bytes, {Sport? sport});
 class StravaArchiveEntry { final String name; final Sport sport; final String path; final DateTime date; }
 List<StravaArchiveEntry> parseStravaActivitiesCsv(String csv);
 Sport sportFromStravaType(String type);   // Run, Ride, Walk, Hike, VirtualRide… (et libellés français) ;
-                                          // inconnu → walk
+                                          // inconnu ou vide → other (S5, jamais walk)
 ```
 
 `ActivitySummary` = id, sport, name, start, distance, moving, elevationGain, avgSpeed (ce que la liste affiche).
@@ -241,7 +242,8 @@ dépendance), `fit_decoder.dart`, `csv.dart`, `text_values.dart` (sports et date
 - **Dénivelé** : moyenne glissante des 5 dernières altitudes, puis hystérésis de 3 m. Le lissage repart de zéro
   après une pause manuelle.
 - **Kilomètres** : passage interpolé dans le segment qui franchit le kilomètre ; temps = déplacement ;
-  `eleDelta` sur l'altitude lissée ; dernier partiel omis s'il fait moins de 1 m.
+  `eleDelta` sur l'altitude lissée, **null** si aucune altitude n'est mesurée après le début du kilomètre (S5) ;
+  dernier partiel omis s'il fait moins de 1 m.
 - **Meilleurs efforts** : **temps écoulé** (pauses comprises, comme les segments) ; fenêtre glissante sur la
   distance cumulée, extrémités interpolées, O(n) par distance cible.
 - **Profils** : rééchantillonnés à pas de distance régulier (300 points au plus) ; altitude lissée.
@@ -250,8 +252,12 @@ dépendance), `fit_decoder.dart`, `csv.dart`, `text_values.dart` (sports et date
   dernier point commence à ce point, et une pause de durée nulle est ignorée. `autoPaused` est vrai dans une
   suite lente d'au moins 5 s ; la vitesse vaut alors 0, comme en pause manuelle. Chaque appel coûte O(1)
   amorti ; `points` et `pauses` sont des vues sans copie.
-- **Segments** : on repère les visites des zones de départ et d'arrivée (segments du tracé à moins de 25 m) et
-  l'instant du passage au plus près, interpolé sur le tracé. Une arrivée est appariée au départ en attente le
+- **Segments** : on repère les visites des zones de départ et d'arrivée (segments du tracé à moins de 25 m).
+  Instant (S5, `segment_match.dart`) : franchissement de la ligne perpendiculaire au segment (direction prise
+  sur ses 20 premiers ou derniers mètres), dans le sens du segment, par un pas franc (à moins de 15° et plus
+  rapide que le seuil d'arrêt du sport), temps interpolé ; au départ le dernier franchissement de la visite
+  (attente au feu exclue), à l'arrivée le premier (photo au sommet exclue). À défaut (tracé qui rejoint le
+  segment de côté), passage au plus près, cherché seulement dans la partie en mouvement de la visite. Une arrivée est appariée au départ en attente le
   plus récent dont le tracé intermédiaire couvre le segment : échantillons tous les 5 m au plus, couverts **dans
   l'ordre** à moins de 30 m, pour au moins 90 % d'entre eux. Le sens est donc vérifié. `seconds` est interpolé,
   pas arrondi.
@@ -479,8 +485,9 @@ tracé), segments (liste, détail), records, carte de chaleur, import, réglages
   `.gz` ou non, sans filtre d'extension : Android ne connaît pas leurs types) ou archive Strava `.zip` (extraite
   dans le dossier temporaire, supprimée après). Avancement, puis rapport : importées, doublons ignorés, erreurs
   par fichier traduites (`ImportIssueKind` → ARB).
-- **Sauvegarde** (`settings/backup_screen.dart`) : « Créer et partager » écrit `sillage-AAAA-MM-JJ.sillage` dans
-  le dossier temporaire (les anciennes y sont effacées) puis ouvre la feuille de partage ; « Restaurer » : choix
+- **Sauvegarde** (`settings/backup_screen.dart`) : « Enregistrer une sauvegarde… » (document créé par Android,
+  S5) et « Partager une sauvegarde » écrivent `sillage-AAAA-MM-JJ.sillage` dans le dossier temporaire (les
+  anciennes y sont effacées), puis l'enregistrent ou ouvrent la feuille de partage ; « Restaurer » : choix
   du fichier, lecture de sa description, confirmation « Tout remplacer ? » (date et nombre d'activités), puis
   `restore`.
 - **Réglages** (`screens/settings_screen.dart`) : pause automatique, sport proposé au départ (`lastSport`,
@@ -511,6 +518,56 @@ tracé), segments (liste, détail), records, carte de chaleur, import, réglages
   `vnd.ant.fit`, `gpx+xml`, `vnd.garmin.tcx+xml`, XML, gzip…) ; l'extension fait le tri. Côté Dart :
   `ui/share/share_inbox.dart` (`ShareInbox`, doublure `FakeShareInbox`) ; `AppEvents` ouvre
   `ImportScreen(shared: …)` (« Fichier reçu »), qui importe, montre le rapport et supprime les copies.
+
+## Corrections de S5 (relecture et essai de S4)
+
+Ce qui change dans le contrat et les règles ; le détail est dans les commentaires du code.
+
+- **Domaine**
+  - `Sport.other` « Autre » : type absent ou inconnu (GPX, CSV, Garmin) ; seuils permissifs (pause
+    automatique 0,4 m/s, vitesse plausible 60 m/s) ; pas de records de distance ; filtre « Autre » partout.
+  - Nettoyage (`track_filter.dart`) : se recale après un trou de plus de 60 s, ou après 5 points refusés mais
+    plausibles entre eux ; le trou compte comme une pause. Un premier point aberrant (ou (0, 0)) est retiré.
+  - Pause automatique : un segment rapide isolé dans une suite lente (saut du bruit GPS) prolonge la suite.
+    Bruit AR(1) σ 2 m, marche, ρ 0,98 / 0,95 / 0,9 / 0,8 : 255/291/299/300 s comptés avant pour 240 s vrais,
+    240/247/259/274 après ; course et vélo inchangés (240 s).
+  - Segments : franchissement de la perpendiculaire (voir « Domaine — précisions de S1 »). Le plancher du
+    bruit est d'environ √2·σ/v par extrémité : 1 000 tirages des courses B et C, erreur moyenne 0,75 et
+    0,88 s, la même qu'avant. Un arrêt près d'une extrémité ne compte plus (photo 270 → 200 s).
+  - Inconnu ≠ 0 : vitesse sans points, D+ par kilomètre sans altitude, D+ de la semaine sans altitude (null ;
+    `WeekTotal.elevationPartial` si certaines sorties en ont). L'écran montre « – ».
+  - Chaleur : un pas qui franchit l'antiméridien n'est pas tracé autour du globe. GPX : nom de
+    `metadata/name` en secours, octets NUL de fin tolérés. CSV Strava : en-têtes français acceptés ;
+    `stravaRowsWithoutFile` cite les lignes saisies à la main.
+- **Données**
+  - `DataLock` (`data_lock.dart`), verrou commun réentrant : une synchro Garmin ne démarre pas pendant une
+    restauration ou un import (`busy`) ; une restauration attend la synchro.
+  - `RestoreSwap` (`restore_swap.dart`) : échange suivi par le marqueur `restore.swap` (`begin`, puis
+    `commit`), anciens fichiers mis de côté jusqu'au `commit` ; au lancement, un échange interrompu est
+    repris ou annulé, jamais effacé à l'aveugle. Base qui ne s'ouvre plus :
+    `main.dart` montre `RescueApp` (« Données illisibles ») qui restaure base fermée
+    (`BackupService.restoreClosed`) et garde la base abîmée à part (`sillage.db.illisible-<date>`).
+  - Migration 2 : colonne `activities.auto_pause` (réglage de l'enregistrement, gardé dans les
+    statistiques rangées). Identifiant d'une sortie enregistrée = heure de départ (`recordingId`) : un
+    second « Enregistrer » après un arrêt ne crée pas de doublon.
+  - Garmin : recouvrement de 7 jours avant le curseur, identifiants déjà traités retenus
+    (`garmin_seen`), doublons écartés ; source `garmin` ; synchro arrêtée au retrait de la clé ; toute
+    autre erreur rangée en `GarminError.local`.
+  - Plafonds : fichier importé ou partagé de plus de 64 Mo refusé sans être lu (`maxImportBytes`, aussi
+    côté Kotlin) ; entrée de zip décompressée en flux, refusée au-delà de sa taille annoncée
+    (`zip_entry.dart` : 64 Mo pour une activité, 1 Gio pour une entrée de sauvegarde).
+  - Sauvegarde Android (`backup_rules.xml`, `data_extraction_rules.xml`) : le journal d'une sortie en cours
+    est exclu, en plus du coffre. Base et tracés y restent en attendant une décision « 100 % locale ».
+- **Interface**
+  - « Enregistrer dans un fichier » à côté du partage, pour la sauvegarde et le GPX : `FileActions.saveAs`
+    (`file_picker` `saveFile` : Android crée le document). Le partage n'est plus attendu (un partage vers
+    Sillage lui-même ne finit jamais) : l'état « en cours » se relâche toujours.
+  - Carte de chaleur : vue initiale sur le groupe de cases voisines qui a le plus de passages ; légende
+    sous la carte, « 1 sortie par case » quand le maximum vaut 1.
+  - Courbe d'allure : moyenne glissante centrée sur environ 30 s de distance, annoncée sous le titre ; axes
+    alignés (même marge à gauche).
+  - Records : « temps écoulé, arrêts compris » annoncé. Nombres groupés (« 1 000 ») : les nombres entiers
+    des textes ARB passent par `decimalPattern`.
 
 ## Identité
 

@@ -17,16 +17,13 @@ const double coverageStep = 5;
 /// Nombre maximal de départs en attente d'une arrivée (activité qui tourne autour du départ).
 const int maxPendingStarts = 8;
 
-/// Longueur du segment, en mètres, qui donne sa direction à chaque extrémité (ligne de départ
-/// et ligne d'arrivée perpendiculaires à cette direction) : assez pour lisser le bruit GPS.
+/// Longueur du segment (m) qui donne sa direction à chaque extrémité ; lignes de départ et
+/// d'arrivée perpendiculaires à cette direction.
 const double crossingDirectionLength = 20;
 
-/// Un pas du tracé franchit franchement la ligne s'il avance dans le sens du segment d'au
-/// moins ce cosinus de sa longueur (15° d'écart au plus). Plus oblique, l'erreur du bruit GPS
-/// sur l'instant croît en 1 / cos θ : le tracé rejoint (ou quitte) le segment de côté.
-/// Banc de S5 (1 000 tirages du bruit des courses B et C) : 15°, 30° et le passage au plus
-/// près seul sont à égalité (erreur moyenne 0,75 à 0,88 s, plancher du bruit) ; 60° est un
-/// peu moins bon.
+/// Un pas franchit franchement la ligne s'il avance dans le sens du segment d'au moins ce
+/// cosinus de sa longueur (15° au plus ; plus oblique, l'erreur croît en 1 / cos θ). Banc de S5
+/// (1 000 tirages, courses B et C) : 15°, 30° et le plus près seul à égalité (0,75 à 0,88 s).
 const double crossingMinCosine = 0.966;
 
 /// Projection plane locale (équirectangulaire) autour d'une origine : x vers l'est, y vers le
@@ -120,9 +117,8 @@ List<SegmentEffort> matchEfforts(Segment s, Activity a) {
   return efforts;
 }
 
-/// Direction unitaire du segment à son départ ([fromStart]) ou à son arrivée : de l'extrémité
-/// au point du tracé situé à [crossingDirectionLength] le long du segment (ou l'inverse à
-/// l'arrivée), toujours dans le sens du segment. (1, 0) si le segment n'a pas de longueur.
+/// Direction unitaire du segment, dans son sens, sur ses [crossingDirectionLength] premiers
+/// ([fromStart]) ou derniers mètres ; (1, 0) s'il n'a pas de longueur.
 (double, double) _direction(List<(double, double)> path, {required bool fromStart}) {
   final pts = fromStart ? path : path.reversed.toList();
   final (ox, oy) = pts.first;
@@ -167,8 +163,7 @@ class _Track {
 
   final Float64List xs, ys, ts;
 
-  /// Carré de la distance de (px, py) au segment k du tracé, et paramètre u ∈ [0, 1] du
-  /// point le plus proche.
+  /// Carré de la distance de (px, py) au segment k du tracé, et paramètre u ∈ [0, 1].
   (double, double) _project(int k, double px, double py) {
     final ax = xs[k], ay = ys[k];
     final dx = xs[k + 1] - ax, dy = ys[k + 1] - ay;
