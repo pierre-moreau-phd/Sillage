@@ -78,3 +78,5 @@ S1 et S2 en parallèle, puis S3a et S3b en parallèle, puis S3c (a besoin de la 
   réouverture, reprise vérifiée. Tests : 317 verts (hors perf), analyse propre.
 - 10-12 : S5 et S5b fusionnés (a652a0b, 323 tests). Bilan écrit (`docs/bilan.md`), 20 captures dans
   `docs/captures/` (données d'essai seulement). Reste : essai sur le Pixel, avec l'accord de Pierre.
+- 10-12 : installé sur le Pixel 8a de Pierre avec son accord (0.1.0, versionCode 1, construit depuis c48279f).
+  Reste : vraie sortie avec Sillage et la montre en même temps.

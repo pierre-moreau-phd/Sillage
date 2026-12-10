@@ -13,7 +13,7 @@ développeurs sous-agents dans des worktrees, relecteur indépendant.
 
 ## Suite
 
-1. Avec l'accord de Pierre : installer sur le Pixel, sortie réelle avec Sillage et la montre en même temps
+1. Installé sur le Pixel 8a le 10-12 (0.1.0, c48279f). Toute nouvelle installation : accord de Pierre. Sortie réelle avec Sillage et la montre en même temps
    (distance, durée, D+ ; l'émulateur fige l'altitude).
 2. Importer la vraie archive Strava de Pierre (format des dates et en-têtes à confirmer).
 3. Limites et mineurs laissés : `docs/bilan.md`, `docs/plan.md`.
