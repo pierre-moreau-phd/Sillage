@@ -8,6 +8,7 @@ import '../format.dart';
 import '../l10n/app_text.dart';
 import '../sport_text.dart';
 import '../tokens.dart';
+import '../widgets/settings_button.dart';
 
 /// Propose de reprendre la sortie interrompue ou de l'enregistrer telle quelle.
 class RecoveryView extends StatelessWidget {
@@ -40,7 +41,7 @@ class RecoveryView extends StatelessWidget {
     final material = MaterialLocalizations.of(context);
     final started = pending.startedAt.toLocal();
     return Scaffold(
-      appBar: AppBar(title: Text(t.tabRecord)),
+      appBar: AppBar(title: Text(t.tabRecord), actions: const [SettingsButton()]),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(SillageSizes.page),

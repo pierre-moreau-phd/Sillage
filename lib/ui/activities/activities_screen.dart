@@ -15,6 +15,7 @@ import '../sport_text.dart';
 import '../widgets/day_watch.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/guarded.dart';
+import '../widgets/settings_button.dart';
 import 'activity_actions.dart';
 import 'activity_detail_screen.dart';
 import 'activity_tile.dart';
@@ -158,7 +159,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> with DayWatch {
       );
     }
     return Scaffold(
-      appBar: AppBar(title: Text(t.tabActivities)),
+      appBar: AppBar(title: Text(t.tabActivities), actions: const [SettingsButton()]),
       body: RefreshIndicator(onRefresh: _refresh, child: body),
     );
   }

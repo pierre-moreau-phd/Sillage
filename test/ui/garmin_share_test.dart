@@ -149,7 +149,7 @@ void main() {
     watchRun(1);
     watchRun(2, name: 'Vélo du soir', hours: 1);
     server.files[2] = zipOf('velo_aller_retour_20km.fit');
-    await show(tester, const Shell(initialTab: 1, mapTiles: false));
+    await show(tester, const Shell(initialTab: Shell.activities, mapTiles: false));
     await pumpUntil(tester, find.text('2 sorties Garmin ajoutées'));
     expect(server.on('/token'), hasLength(1));
   });
@@ -159,7 +159,7 @@ void main() {
   ) async {
     await tester.runAsync(() => open(testKey));
     server.script.add(('/token', () => throw const SocketException('Failed host lookup')));
-    await show(tester, const Shell(initialTab: 1, mapTiles: false));
+    await show(tester, const Shell(initialTab: Shell.activities, mapTiles: false));
     await pumpUntil(tester, find.byType(ActivitiesScreen));
     for (var i = 0; i < 5; i++) {
       await settle(tester);
@@ -170,7 +170,7 @@ void main() {
 
   testWidgets('fichier partagé : importé, rapport affiché, copie supprimée', (tester) async {
     await tester.runAsync(open);
-    await show(tester, const Shell(initialTab: 1, mapTiles: false));
+    await show(tester, const Shell(initialTab: Shell.activities, mapTiles: false));
     final dir = Directory('${h.dir.path}/cache/shared/1')..createSync(recursive: true);
     final copy = File('$fixtures/course_portion_b.fit').copySync('${dir.path}/Course.fit');
     h.share.send([

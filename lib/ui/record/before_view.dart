@@ -8,6 +8,7 @@ import '../../record/permissions.dart';
 import '../l10n/app_text.dart';
 import '../sport_text.dart';
 import '../tokens.dart';
+import '../widgets/settings_button.dart';
 
 /// Avant le départ.
 class BeforeView extends StatelessWidget {
@@ -57,7 +58,7 @@ class BeforeView extends StatelessWidget {
     final t = AppText.of(context);
     final colors = SillageColors.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(t.tabRecord)),
+      appBar: AppBar(title: Text(t.tabRecord), actions: const [SettingsButton()]),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(SillageSizes.page),
