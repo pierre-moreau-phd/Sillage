@@ -20,5 +20,4 @@ Garmin Connect, aucune sans distance. Import réel : 106 sorties en 108 s, sans 
 
 Limites : pas de cadence connue de l'API (429 sans délai vers 100 téléchargements par minute : un par seconde ici) ;
 les segments gardent leur longueur GPS ; les sorties enregistrées par le téléphone restent mesurées au GPS.
-- le dénivelé reste calculé par Sillage (hystérésis de 3 m) : sur 74 courses, 28 m d'écart moyen avec Garmin, qui
-  compte plus (16-12 : 25 m contre 66). À trancher si Pierre le remarque.
+- le dénivelé : voir la décision 007.

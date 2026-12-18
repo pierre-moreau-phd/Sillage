@@ -11,7 +11,10 @@ import 'garmin_activity.dart';
 import 'garmin_api.dart';
 import 'garmin_session.dart';
 
-/// Complète au plus [limit] sorties ; rend leur nombre. [keepGoing] faux : arrêt avant la
+/// Version de lecture à partir de laquelle le fichier a tout donné : seul le résumé manque.
+const _fileComplete = 2;
+
+/// Complète les sorties, avec [limit] téléchargements au plus ; rend leur nombre. [keepGoing] faux : arrêt avant la
 /// suivante (clé retirée).
 ///
 /// Une sortie absente de la liste Garmin, ou au fichier illisible, n'est plus redemandée. Une
@@ -29,7 +32,7 @@ Future<int> completeGarminOutings(
   final activities = importer.activities;
   final old = await activities.toReread();
   if (old.isEmpty) return 0;
-  var completed = 0;
+  var completed = 0, downloads = 0;
   try {
     final listed = await session.listSince(
       key,
@@ -38,13 +41,19 @@ Future<int> completeGarminOutings(
       maxPages: maxPages,
     );
     final whole = listed.length < pageSize * maxPages;
-    for (final outing in old.take(limit)) {
+    for (final outing in old) {
       if (!keepGoing()) break;
       final match = matchingActivity(outing.start, listed);
       if (match == null) {
         if (whole) await activities.markRead(outing.id);
         continue;
       }
+      if (outing.reader >= _fileComplete) {
+        await activities.addSummary(outing.id, match.figures);
+        completed++;
+        continue;
+      }
+      if (downloads++ >= limit) continue;
       if (await _complete(session, importer, key, outing, match)) {
         completed++;
       } else {
@@ -86,7 +95,7 @@ Future<bool> _complete(
       a.id,
       await session.call(key, (t) => session.api.download(t, a.id)),
     );
-    return await importer.reimport(outing, file.name, file.bytes, vo2max: a.vo2max);
+    return await importer.reimport(outing, file.name, file.bytes, summary: a.figures);
   } on FileFormatException {
     return false;
   } on GarminException catch (e) {

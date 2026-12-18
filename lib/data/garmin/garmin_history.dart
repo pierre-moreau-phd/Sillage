@@ -36,6 +36,9 @@ class GarminHistory {
   /// (mesuré le 18-12-2026).
   static const pace = Duration(seconds: 1);
 
+  /// Taille d'une page de la liste, pages au plus : tout un compte.
+  static const pageSize = 100, maxPages = 100;
+
   /// Attente après un 429 sans `Retry-After`, et nombre de nouveaux essais.
   static const pause = Duration(minutes: 1), retries = 3;
 
@@ -127,7 +130,7 @@ class GarminHistory {
   /// Activités avec tracé absentes de Sillage, de la plus récente à la plus ancienne.
   Future<List<GarminActivity>> _missing(String key) async {
     final listed = await _patient(
-      () => session.listSince(key, origin, pageSize: 100, maxPages: 100),
+      () => session.listSince(key, origin, pageSize: pageSize, maxPages: maxPages),
     );
     final stored = {
       for (final o in await importer.activities.garminOutings())

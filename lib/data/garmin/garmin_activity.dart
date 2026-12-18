@@ -18,7 +18,7 @@ class GarminActivity {
     this.name,
     this.typeKey,
     this.hasTrack,
-    this.vo2max,
+    this.figures = (vo2max: null, ascent: null, descent: null),
     this.elapsed,
   });
 
@@ -31,7 +31,11 @@ class GarminActivity {
     if (id is! num || start == null) return null;
     final type = json['activityType'];
     final name = json['activityName'];
-    final polyline = json['hasPolyline'], vo2max = json['vO2MaxValue'];
+    final polyline = json['hasPolyline'];
+    double? figure(String key, {bool zero = true}) => switch (json[key]) {
+      final num v when v > 0 || (zero && v == 0) => v.toDouble(),
+      _ => null,
+    };
     final elapsed = json['elapsedDuration'];
     return GarminActivity(
       id: id.toInt(),
@@ -41,7 +45,11 @@ class GarminActivity {
           ? type['typeKey']! as String
           : null,
       hasTrack: polyline is bool ? polyline : (located ? json['startLatitude'] is num : null),
-      vo2max: vo2max is num && vo2max > 0 ? vo2max.toDouble() : null,
+      figures: (
+        vo2max: figure('vO2MaxValue', zero: false),
+        ascent: figure('elevationGain'),
+        descent: figure('elevationLoss'),
+      ),
       elapsed: elapsed is num ? Duration(seconds: elapsed.round()) : null,
     );
   }
@@ -62,8 +70,8 @@ class GarminActivity {
   /// premier, vu le 18-12-2026) : faux pour une séance sans tracé (tapis, salle) ; null si inconnu.
   final bool? hasTrack;
 
-  /// VO2 max estimée par la montre (absente du fichier FIT).
-  final double? vo2max;
+  /// VO2 max estimée par la montre (absente du fichier FIT) et dénivelé corrigé par Garmin.
+  final SummaryFigures figures;
 
   /// Durée totale, pauses comprises, si elle est donnée.
   final Duration? elapsed;

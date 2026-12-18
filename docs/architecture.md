@@ -657,3 +657,5 @@ Ce qui change dans le contrat et les règles ; le détail est dans les commentai
   relire toutes les sorties Garmin à la synchro (50 au plus à la fois).
 - **Garmin** : `garmin_history.dart` ; un verrou par sortie (un enregistrement peut finir pendant l'import), synchro
   `busy` pendant ce temps. `hasTrack` vient de `startLatitude` : l'API personnelle ne donne pas `hasPolyline`.
+- **Dénivelé (S8, décision 007)** : `SummaryFigures` (VO2 max, D+, D−) vient du résumé Garmin, jamais du fichier ;
+  `completeGarminOutings` n'appelle `addSummary` (sans téléchargement) que si le fichier a déjà tout donné.

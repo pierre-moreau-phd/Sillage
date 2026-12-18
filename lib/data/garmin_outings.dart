@@ -16,6 +16,7 @@ class StoredOuting {
     required this.start,
     required this.name,
     this.autoPause,
+    this.reader = 0,
   });
 
   /// Identifiant dans Sillage.
@@ -32,6 +33,9 @@ class StoredOuting {
 
   /// Pause automatique de ses statistiques ; null si elle n'a pas été retenue.
   final bool? autoPause;
+
+  /// Version de lecture (`watchReaderVersion`) de son fichier ; 0 avant la distance de la montre.
+  final int reader;
 }
 
 /// Sorties à compléter.
@@ -48,7 +52,7 @@ extension GarminOutings on ActivityRepository {
   Future<List<StoredOuting>> _outings(String where, List<Object> args) async {
     final rows = await store.db.query(
       'activities',
-      columns: const ['id', 'sport', 'start', 'name', 'auto_pause'],
+      columns: const ['id', 'sport', 'start', 'name', 'auto_pause', 'watch'],
       where: where,
       whereArgs: args,
       orderBy: 'start',
@@ -64,9 +68,39 @@ extension GarminOutings on ActivityRepository {
             final int v => v == 1,
             _ => null,
           },
+          reader: watchFromRow(r)?.reader ?? 0,
         ),
     ];
   }
+
+  /// Ajoute à la sortie [id] les chiffres du résumé Garmin, sans relire son fichier : seul le
+  /// dénivelé de ses statistiques change.
+  Future<void> addSummary(String id, SummaryFigures summary) => store.lock.run(() async {
+    final rows = await store.db.query(
+      'activities',
+      columns: const ['watch', 'stats'],
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    if (rows.isEmpty) return;
+    final stats = statsFromRow(
+      rows.first,
+    ).withElevation(gain: summary.ascent, loss: summary.descent);
+    final watch = (watchFromRow(rows.first) ?? const WatchData()).copyWith(
+      summary: summary,
+      reader: watchReaderVersion,
+    );
+    await store.db.update(
+      'activities',
+      {
+        'stats': jsonEncode(stats.toJson()),
+        'elevation_gain': stats.elevationGain,
+        'watch': jsonEncode(watch.toJson()),
+      },
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  });
 
   /// Retient que [id] n'a rien à relire (sortie disparue de Garmin, fichier illisible) ; ses
   /// chiffres de la montre restent.

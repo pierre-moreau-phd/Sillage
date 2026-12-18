@@ -51,8 +51,8 @@ ActivityStats computeActivityStats(Activity a, {required bool autoPause}) {
     moving: moving,
     avgSpeed: moving > 0 ? distance / moving : 0,
     maxSpeed: acc.maxSpeed,
-    elevationGain: acc.gain,
-    elevationLoss: acc.loss,
+    elevationGain: a.watch?.ascent ?? acc.gain,
+    elevationLoss: a.watch?.descent ?? acc.loss,
     avgHr: hrCount > 0 ? (hrSum / hrCount).round() : null,
     maxHr: hrCount > 0 ? hrMax : null,
     splits: kilometerSplits(

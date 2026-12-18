@@ -85,7 +85,7 @@ class ActivityImporter {
     String? name,
     Sport? sport,
     String? source,
-    double? vo2max,
+    SummaryFigures? summary,
     required DefaultName defaultName,
   }) => _locked(() async {
     final report = _ReportBuilder();
@@ -101,7 +101,7 @@ class ActivityImporter {
       sport: sport,
       name: name,
       source: source,
-      vo2max: vo2max,
+      summary: summary,
       bytes: bytes,
     );
     await _finish(report, label, result, defaultName);
@@ -112,28 +112,32 @@ class ActivityImporter {
   /// statistiques et chiffres de la montre sont remplacés ; identifiant, nom, sport et pause
   /// automatique restent. Faux si le fichier ne se lit pas (la sortie ne change pas). Ne
   /// signale pas le changement (`ActivityRepository.notifyChanged`, à la fin du lot).
-  Future<bool> reimport(StoredOuting old, String fileName, Uint8List bytes, {double? vo2max}) =>
-      _locked(() async {
-        final context = await activities.preparationContext();
-        final result = await _importTask(
-          _worker,
-          '',
-          fileName,
-          PreparationContext(old.autoPause ?? context.autoPause, context.segments),
-          _parse,
-          _stats,
-          _efforts,
-          id: old.id,
-          sport: old.sport,
-          name: old.name,
-          source: ActivitySource.garmin,
-          vo2max: vo2max,
-          bytes: bytes,
-        );
-        final prepared = result.prepared;
-        if (prepared != null) await activities.commit(prepared, notify: false);
-        return prepared != null;
-      });
+  Future<bool> reimport(
+    StoredOuting old,
+    String fileName,
+    Uint8List bytes, {
+    SummaryFigures? summary,
+  }) => _locked(() async {
+    final context = await activities.preparationContext();
+    final result = await _importTask(
+      _worker,
+      '',
+      fileName,
+      PreparationContext(old.autoPause ?? context.autoPause, context.segments),
+      _parse,
+      _stats,
+      _efforts,
+      id: old.id,
+      sport: old.sport,
+      name: old.name,
+      source: ActivitySource.garmin,
+      summary: summary,
+      bytes: bytes,
+    );
+    final prepared = result.prepared;
+    if (prepared != null) await activities.commit(prepared, notify: false);
+    return prepared != null;
+  });
 
   /// Importe le dossier d'archive Strava [root] : `activities.csv` et les fichiers qu'il cite.
   /// Nom et sport viennent du CSV ; [defaultName] sert si le nom est vide.
@@ -242,7 +246,7 @@ Future<_TaskResult> _importTask(
   Sport? sport,
   String? name,
   String? source,
-  double? vo2max,
+  SummaryFigures? summary,
   Uint8List? bytes,
 }) => worker(() {
   try {
@@ -253,7 +257,7 @@ Future<_TaskResult> _importTask(
     final read = parse(fileName, data, sport: sport);
     // Sortie Garmin, même sans chiffres : version de lecture retenue, pour ne pas la relire.
     final watch = source == ActivitySource.garmin
-        ? (read.watch ?? const WatchData()).copyWith(vo2max: vo2max, reader: watchReaderVersion)
+        ? (read.watch ?? const WatchData()).copyWith(summary: summary, reader: watchReaderVersion)
         : read.watch;
     final parsed = read.copyWith(id: id, name: name, source: source, watch: watch);
     return _TaskResult.ok(

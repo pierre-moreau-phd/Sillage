@@ -157,7 +157,7 @@
     "description": "Libellé de la vitesse (vélo)."
   },
   "figureElevation": "D+ (GPS)",
-  "figureElevationPartial": "D+ (GPS, partiel)",
+  "figureElevationPartial": "D+ (partiel)",
   "@figureElevationPartial": {
     "description": "Total de la semaine : certaines sorties n'ont pas d'altitude (relecture S4 4.3)."
   },
@@ -1679,7 +1679,7 @@
   "@overviewLongest": {
     "description": "Plus long temps de déplacement."
   },
-  "overviewHighest": "D+ (GPS)",
+  "overviewHighest": "D+",
   "@overviewHighest": {
     "description": "Plus grand dénivelé."
   },
@@ -1727,7 +1727,7 @@
   "@trendsLoad": {
     "description": "Barres de la charge hebdomadaire."
   },
-  "garminCompleted": "{count, plural, =1{1 sortie complétée avec les chiffres de la montre} other{{count} sorties complétées avec les chiffres de la montre}}",
+  "garminCompleted": "{count, plural, =1{1 sortie complétée avec les chiffres de Garmin} other{{count} sorties complétées avec les chiffres de Garmin}}",
   "@garminCompleted": {
     "description": "Message après relecture d’anciennes sorties.",
     "placeholders": {
@@ -1797,5 +1797,17 @@
   "watchMeasures": "Distance, allure et kilomètres de cette sortie : mesure de la montre.",
   "@watchMeasures": {
     "description": "Note du bloc D'après la montre."
+  },
+  "figureClimb": "D+",
+  "@figureClimb": {
+    "description": "Dénivelé positif d'un total : sorties mesurées au GPS et sorties Garmin ensemble."
+  },
+  "figureElevationGarmin": "D+ (Garmin)",
+  "@figureElevationGarmin": {
+    "description": "Dénivelé positif d'une sortie, donné par Garmin Connect."
+  },
+  "activityElevationLossGarmin": "D− (Garmin)",
+  "@activityElevationLossGarmin": {
+    "description": "Dénivelé négatif d'une sortie, donné par Garmin Connect."
   }
 }

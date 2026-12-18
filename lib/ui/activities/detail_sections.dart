@@ -11,16 +11,19 @@ import '../tokens.dart';
 import 'activity_detail_data.dart';
 import 'activity_text.dart';
 
-/// Distance, durée (déplacement), allure ou vitesse moyenne, D+ (GPS).
+/// Distance, durée (déplacement), allure ou vitesse moyenne, D+ (du GPS ou de Garmin).
 class KeyFigures extends StatelessWidget {
   /// Crée les chiffres clés.
-  const KeyFigures({super.key, required this.stats, required this.sport});
+  const KeyFigures({super.key, required this.stats, required this.sport, this.watch});
 
   /// Statistiques.
   final ActivityStats stats;
 
   /// Sport.
   final Sport sport;
+
+  /// Chiffres de la montre : disent d'où vient le dénivelé.
+  final WatchData? watch;
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +55,7 @@ class KeyFigures extends StatelessWidget {
             size: size,
           ),
           Figure(
-            label: t.figureElevation,
+            label: watch?.ascent == null ? t.figureElevation : t.figureElevationGarmin,
             value: formatMeters(stats.elevationGain),
             unit: t.unitMeters,
             size: size,
