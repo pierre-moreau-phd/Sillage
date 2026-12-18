@@ -58,3 +58,10 @@ List<Sport> presentSports(Iterable<Sport> all) {
       if (seen.contains(s)) s,
   ];
 }
+
+/// Sport le plus pratiqué de [all] (à égalité, le premier de `Sport.values`) ; null sans sortie.
+Sport? mostFrequentSport(Iterable<Sport> all) {
+  int count(Sport s) => all.where((other) => other == s).length;
+  final sports = presentSports(all);
+  return sports.isEmpty ? null : sports.reduce((a, b) => count(b) > count(a) ? b : a);
+}

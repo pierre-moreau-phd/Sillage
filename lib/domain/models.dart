@@ -21,6 +21,7 @@ class TrackPoint {
     this.hr,
     this.cadence,
     this.power,
+    this.odometer,
   });
 
   /// Instant du point, en UTC.
@@ -48,6 +49,23 @@ class TrackPoint {
   /// Puissance en watts (mesurée par la montre ou un capteur), si le fichier en contient.
   final int? power;
 
+  /// Distance parcourue depuis le départ d'après la montre, en mètres (fichier FIT) ; null sans
+  /// montre. Donnée à tous les points d'un tracé ou à aucun, jamais décroissante. Au premier
+  /// point : les mètres courus avant le signal GPS.
+  final double? odometer;
+
+  /// Le même point sans [odometer].
+  TrackPoint withoutOdometer() => TrackPoint(
+    time: time,
+    lat: lat,
+    lon: lon,
+    ele: ele,
+    accuracy: accuracy,
+    hr: hr,
+    cadence: cadence,
+    power: power,
+  );
+
   @override
   bool operator ==(Object other) =>
       other is TrackPoint &&
@@ -58,10 +76,11 @@ class TrackPoint {
       other.accuracy == accuracy &&
       other.hr == hr &&
       other.cadence == cadence &&
-      other.power == power;
+      other.power == power &&
+      other.odometer == odometer;
 
   @override
-  int get hashCode => Object.hash(time, lat, lon, ele, accuracy, hr, cadence, power);
+  int get hashCode => Object.hash(time, lat, lon, ele, accuracy, hr, cadence, power, odometer);
 
   @override
   String toString() => 'TrackPoint(${time.toIso8601String()}, $lat, $lon, ele: $ele)';

@@ -8,6 +8,7 @@ import '../import_report.dart';
 import '../importer.dart';
 import 'garmin_api.dart';
 import 'garmin_complete.dart';
+import 'garmin_history.dart';
 import 'garmin_import.dart';
 import 'garmin_session.dart';
 import 'garmin_status.dart';
@@ -31,7 +32,9 @@ class GarminSync {
          status,
          now: now ?? DateTime.now,
          wait: wait ?? Future<void>.delayed,
-       );
+       ) {
+    history = GarminHistory(_session, vault, importer, () => _changes.add(null));
+  }
 
   /// Coffre de la clé.
   final KeyVault vault;
@@ -45,7 +48,10 @@ class GarminSync {
   final DateTime Function() _now;
   final GarminSession _session;
 
-  /// Première synchro : les sorties des 30 derniers jours (l'historique passe par l'archive).
+  /// Import de tout l'historique (état et arrêt) ; lancé par [importHistory].
+  late final GarminHistory history;
+
+  /// Première synchro : les sorties des 30 derniers jours (le reste : [importHistory]).
   static const firstWindow = Duration(days: 30);
 
   /// Recouvrement de la liste avant le curseur : une sortie arrivée en retard sur Garmin
@@ -91,17 +97,18 @@ class GarminSync {
   Future<GarminSyncResult?> syncIfDue({required DefaultName defaultName}) async {
     if (!await hasKey()) return null;
     final s = await status.read();
-    final last = s.lastSync;
     if (s.error == GarminError.keyRefused) return null;
-    if (last != null && _now().difference(last) < minInterval) return null;
+    if (s.lastSync case final last? when _now().difference(last) < minInterval) return null;
     return sync(defaultName: defaultName);
   }
 
   /// Synchronise maintenant ; un appel pendant une synchro rend celle en cours. Ne démarre pas
-  /// pendant une restauration ou un import (verrou des données occupé) : rend `busy`.
+  /// pendant une restauration ou un import (verrou des données occupé), ni pendant l'import de
+  /// l'historique : rend `busy`.
   Future<GarminSyncResult> sync({required DefaultName defaultName}) {
     final current = _running;
     if (current != null) return current;
+    if (history.running) return Future.value(const GarminSyncResult(GarminSyncOutcome.busy));
     final run = importer.activities.store.lock
         .tryRun(() => _guarded(defaultName))
         .then((r) => r ?? const GarminSyncResult(GarminSyncOutcome.busy))
@@ -118,6 +125,15 @@ class GarminSync {
     _running = run;
     _changes.add(null);
     return run;
+  }
+
+  /// Importe toutes les sorties de Garmin absentes de Sillage, après la synchro en cours.
+  Future<GarminSyncResult> importHistory({required DefaultName defaultName}) async {
+    await _running;
+    final result = await history.run(defaultName: defaultName);
+    lastIssues = result.issues;
+    _changes.add(null);
+    return result;
   }
 
   /// Vérifie [newKey] (ou la clé rangée si null) en l'échangeant contre un jeton ; une nouvelle
@@ -143,6 +159,7 @@ class GarminSync {
   /// synchro en cours s'arrête avant la sortie suivante (relecture S4 5.7).
   Future<void> removeKey() async {
     _keyGeneration++;
+    history.stop();
     await vault.delete();
     _session.forget();
     await status.clearError();
@@ -159,8 +176,7 @@ class GarminSync {
   /// Expiration à annoncer aujourd'hui : clé rangée qui expire dans 14 jours au plus (ou a
   /// expiré), une fois par jour. Null sinon.
   Future<DateTime?> expiryToWarn() async {
-    final expiry = (await status.read()).keyExpiry;
-    final now = _now();
+    final (expiry, now) = ((await status.read()).keyExpiry, _now());
     if (expiry == null || expiry.difference(now) > const Duration(days: 14)) return null;
     if (!await hasKey()) return null;
     final local = now.toLocal();

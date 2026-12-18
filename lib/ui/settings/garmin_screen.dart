@@ -11,6 +11,7 @@ import '../sport_text.dart';
 import '../tokens.dart';
 import '../widgets/guarded.dart';
 import '../widgets/reload_on_changes.dart';
+import 'garmin_history_tile.dart';
 import 'garmin_text.dart';
 import 'import_report_view.dart';
 
@@ -248,9 +249,12 @@ class _GarminScreenState extends State<GarminScreen> with ReloadOnChanges {
               trailing: IconButton(
                 tooltip: t.garminSyncNow,
                 icon: const Icon(Icons.refresh),
-                onPressed: garmin.running ? null : () => runGuarded(context, _syncNow),
+                onPressed: garmin.running || garmin.history.running
+                    ? null
+                    : () => runGuarded(context, _syncNow),
               ),
             ),
+            GarminHistoryTile(status: s, defaultName: _namer()),
             for (final issue in garmin.lastIssues)
               ListTile(
                 contentPadding: padding,

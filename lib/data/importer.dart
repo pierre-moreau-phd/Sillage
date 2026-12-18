@@ -251,9 +251,10 @@ Future<_TaskResult> _importTask(
     }
     final data = bytes ?? File(path).readAsBytesSync();
     final read = parse(fileName, data, sport: sport);
-    // Sortie Garmin sans chiffres : données vides, pas null (« déjà relue »).
-    final garmin = source == ActivitySource.garmin ? const WatchData() : null;
-    final watch = (read.watch ?? garmin)?.withVo2max(vo2max);
+    // Sortie Garmin, même sans chiffres : version de lecture retenue, pour ne pas la relire.
+    final watch = source == ActivitySource.garmin
+        ? (read.watch ?? const WatchData()).copyWith(vo2max: vo2max, reader: watchReaderVersion)
+        : read.watch;
     final parsed = read.copyWith(id: id, name: name, source: source, watch: watch);
     return _TaskResult.ok(
       prepareActivity(

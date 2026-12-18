@@ -98,6 +98,10 @@ void main() {
     await show(tester, const OverviewScreen(mapTiles: false));
     expect(find.text('Par semaine'), findsOneWidget);
     expect(find.text('${DateTime.now().year}'), findsOneWidget);
+    // Ouvert sur un sport, pas sur « Tous ».
+    expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Course')).selected, isTrue);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Tous'));
+    await tester.pumpAndSettle();
     expect(find.text('0,5'), findsWidgets); // 2 sorties en 4 semaines
     expect(find.text("Semaines d'affilée avec une sortie"), findsOneWidget);
     await tester.drag(find.byType(ListView), const Offset(0, -300));

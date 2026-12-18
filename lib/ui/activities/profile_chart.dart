@@ -156,7 +156,8 @@ class _ChartPainter extends CustomPainter {
       size.width,
       size.height - end.height - gap,
     );
-    final x0 = points.first.$1, x1 = points.last.$1;
+    // Axe depuis 0 : la courbe commence plus loin si le GPS est arrivé après le départ.
+    final x0 = dots ? points.first.$1 : 0.0, x1 = points.last.$1;
     final xSpan = x1 > x0 ? x1 - x0 : 1.0;
     double px(double x) => plot.left + (x - x0) / xSpan * plot.width;
     double py(double y) {

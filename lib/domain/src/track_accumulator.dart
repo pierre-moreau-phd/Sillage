@@ -23,7 +23,9 @@ const double autoPauseMovingFactor = 2;
 /// Accumule les points (déjà filtrés) d'une activité, un par un, en O(1) amorti.
 ///
 /// Règles :
-/// - distance : haversine entre points consécutifs, sauf à travers une pause manuelle ;
+/// - distance : celle de la montre si le tracé la porte (`TrackPoint.odometer`, S7), avec les
+///   mètres et les secondes d'avant le premier point GPS ; sinon haversine entre points
+///   consécutifs, sauf à travers une pause manuelle ;
 /// - pause automatique : au point i, fenêtre [j, i] où j est le dernier point (après la
 ///   dernière pause manuelle) d'au moins `autoPauseMinSeconds` (5 s) plus ancien ; si le
 ///   déplacement à vol d'oiseau de j à i divisé par la durée est sous `Sport.autoPauseSpeed`,
@@ -38,13 +40,20 @@ const double autoPauseMovingFactor = 2;
 ///   hystérésis de 3 m ; tout repart de zéro après une pause manuelle.
 class TrackAccumulator {
   /// Crée un accumulateur pour [sport].
-  TrackAccumulator(this.sport, {required this.autoPause});
+  TrackAccumulator(this.sport, {required this.autoPause, this.leadSeconds = 0});
 
   /// Sport (seuil de pause automatique).
   final Sport sport;
 
   /// Pause automatique active.
   final bool autoPause;
+
+  /// Chrono de la montre avant le premier point GPS (`WatchData.leadSeconds`), en secondes.
+  final double leadSeconds;
+
+  /// Part de [leadSeconds] comptée en déplacement : tout, sauf si la montre y a mesuré moins que
+  /// le seuil de pause automatique (attente du signal).
+  double leadMoving = 0;
 
   /// Points reçus.
   final List<TrackPoint> points = [];
@@ -112,9 +121,12 @@ class TrackAccumulator {
     final i = points.length;
     points.add(p);
     if (i == 0) {
-      clock.add(0);
-      active.add(0);
-      cumDist.add(0);
+      final lead = p.odometer == null ? 0.0 : leadSeconds, meters = p.odometer ?? 0.0;
+      leadMoving = !autoPause || meters >= sport.autoPauseSpeed * lead ? lead : 0;
+      moving = leadMoving;
+      clock.add(lead);
+      active.add(lead);
+      cumDist.add(meters);
       segDt.add(0);
       segDist.add(0);
       autoPaused.add(false);
@@ -122,9 +134,9 @@ class TrackAccumulator {
       _elevation(p, reset: true);
       return;
     }
-    final c = secondsBetween(points.first.time, p.time);
+    final c = clock[0] + secondsBetween(points.first.time, p.time);
     final dt = afterPause ? 0.0 : math.max(0.0, c - clock[i - 1]);
-    final d = afterPause ? 0.0 : pointDistance(points[i - 1], p);
+    final d = _meters(points[i - 1], p, afterPause: afterPause);
     clock.add(c);
     active.add(active[i - 1] + dt);
     cumDist.add(cumDist[i - 1] + d);
@@ -140,6 +152,13 @@ class TrackAccumulator {
     _autoPause(i);
     _speed(i);
     _elevation(p, reset: afterPause);
+  }
+
+  /// Mètres entre deux points consécutifs. À travers une pause, la montre n'ajoute que les
+  /// derniers mètres avant l'arrêt du chrono : ils comptent, pour finir sur sa distance.
+  double _meters(TrackPoint a, TrackPoint b, {required bool afterPause}) {
+    if ((a.odometer, b.odometer) case (final from?, final to?)) return math.max(0, to - from);
+    return afterPause ? 0 : pointDistance(a, b);
   }
 
   void _autoPause(int i) {

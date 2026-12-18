@@ -113,6 +113,23 @@ void main() {
     expect(find.text('Retirer'), findsNothing);
   });
 
+  testWidgets('Réglages > Garmin : importer l’historique, puis dire qu’il est fait', (
+    tester,
+  ) async {
+    await tester.runAsync(() => open(testKey));
+    watchRun(1, hours: 24 * 200);
+    await show(tester, const GarminScreen());
+    expect(find.text('Toutes tes sorties GPS déjà sur Garmin Connect'), findsOneWidget);
+    await tester.tap(find.text("Importer tout l'historique"));
+    await pumpUntil(tester, find.text('1 sortie Garmin ajoutée'));
+    await pumpUntil(tester, find.textContaining('Fait le '));
+
+    await h.services.garmin.status.setHistory(DateTime.now(), left: 12);
+    await show(tester, const SizedBox());
+    await show(tester, const GarminScreen());
+    expect(find.text('Interrompu : il reste 12 sorties'), findsOneWidget);
+  });
+
   testWidgets('tirer la liste des activités : synchro Garmin puis message', (tester) async {
     await tester.runAsync(open);
     await show(tester, const ActivitiesScreen(mapTiles: false));

@@ -42,6 +42,8 @@ class _OverviewScreenState extends State<OverviewScreen> with ReloadOnChanges {
     final all = await SillageScope.of(context).activities.list();
     if (!mounted) return;
     setState(() {
+      // Ouvert sur le sport le plus pratiqué : « Tous » additionne course et remontées mécaniques.
+      if (_all == null) _sport = mostFrequentSport(all.map((a) => a.sport));
       _all = all;
       if (_sport != null && !all.any((a) => a.sport == _sport)) _sport = null;
     });

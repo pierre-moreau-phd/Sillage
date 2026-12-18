@@ -5,8 +5,10 @@ développeurs sous-agents dans des worktrees, relecteur indépendant.
 
 ## État (18-12)
 
-- **0.2.0 (S6) finie** : statistiques détaillées, tracé coloré, Bilan, Tendances (décision 005), 353 tests.
-  Installée sur le Pixel 8a le 18-12 avec son accord (mise à jour, données gardées).
+- **0.3.0 (S7) finie** : distance de la montre, import de tout l'historique Garmin (décision 006), après
+  0.2.0 (S6 : statistiques détaillées, tracé coloré, Bilan, Tendances ; décision 005). 372 tests.
+  Le Pixel est en 0.2.0 depuis le 18-12 : installer la 0.3.0 à l'accord de Pierre, puis il touche
+  Réglages › Garmin › « Importer tout l'historique » (2 min, 106 sorties).
 - **V1 finie** : lots S0 à S5b fusionnés dans `main`, 323 tests verts. Bilan : `docs/bilan.md` (critères 1 à 8
   tenus ; 9 : émulateur fait, Pixel en attente de l'accord de Pierre). Captures : `docs/captures/`.
 - Rapports : `docs/relecture-s4.md`, `docs/essai-s4.md`. Décisions : 001 à 004.
@@ -17,14 +19,12 @@ Clé Garmin saisie sur le Pixel par Pierre le 18-12 ; sa course du 16-12 est arr
 Réglages › Garmin, champ touché, puis
 `adb -s <pixel> shell input text "$(security find-generic-password -s sillage-garmin -w)"` (avec son accord).
 
-À décider avec Pierre : historique Garmin au-delà de 30 jours (Tendances et Bilan en ont besoin) ; distance alignée
-sur celle de la montre (décision 005). À reprendre dans la doc : `docs/architecture.md` empile des sections par lot.
+À décider avec Pierre : dénivelé (Sillage en compte moins que Garmin, décision 006). À reprendre dans la doc : `docs/architecture.md` empile des sections par lot.
 
 ## Suite
 
 1. Sur le Pixel 8a : 0.2.0 depuis le 18-12. Toute nouvelle installation : accord de Pierre. Retour de Pierre sur
-   les nouveaux écrans ; pas encore vus à l'écran : thème sombre, vue par mois, « Répartition de l'allure » et
-   « Sorties de distance proche » dépliés. Sortie réelle avec Sillage et la montre en même temps
+   les nouveaux écrans. Sortie réelle avec Sillage et la montre en même temps
    (distance, durée, D+ ; l'émulateur fige l'altitude).
 2. Importer la vraie archive Strava de Pierre (format des dates et en-têtes à confirmer).
 3. Limites et mineurs laissés : `docs/bilan.md`, `docs/plan.md`.

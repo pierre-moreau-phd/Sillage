@@ -25,16 +25,22 @@ const double _minCoverage = 0.9;
 
 /// Analyse de [a] (voir `computeInsights`).
 ActivityInsights analyzeActivity(Activity a, {required bool autoPause}) {
-  final acc = TrackAccumulator(a.sport, autoPause: autoPause);
+  final acc = TrackAccumulator(
+    a.sport,
+    autoPause: autoPause,
+    leadSeconds: a.watch?.leadSeconds ?? 0,
+  );
   final breaks = pauseBreaks(a.points, a.pauses);
   for (var i = 0; i < a.points.length; i++) {
     acc.add(a.points[i], afterPause: breaks[i]);
   }
   final n = a.points.length;
   if (n == 0) return const ActivityInsights(speeds: [], seconds: []);
-  // Temps et distance de déplacement cumulés : les arrêts n'y comptent pas.
+  // Temps et distance de déplacement cumulés : les arrêts n'y comptent pas ; ce que la montre a
+  // compté avant le premier point GPS, si.
   final seconds = List<double>.filled(n, 0);
-  final time = List<double>.filled(n, 0), dist = List<double>.filled(n, 0);
+  final time = List<double>.filled(n, acc.leadMoving);
+  final dist = List<double>.filled(n, acc.cumDist.first);
   for (var i = 1; i < n; i++) {
     final stopped = acc.autoPaused[i];
     seconds[i] = stopped ? 0 : acc.segDt[i];
@@ -172,7 +178,7 @@ double? _flatSpeed(TrackAccumulator acc, double moving, List<double> dist) {
   final eles = filledElevations(acc.smoothEle);
   if (eles == null || moving <= 0 || dist.last < 2 * _gradeHalfWindow) return null;
   final cum = acc.cumDist, n = cum.length;
-  var from = 0, to = 0, flat = 0.0;
+  var from = 0, to = 0, flat = dist.first; // avant le signal GPS, pente inconnue : plat
   for (var i = 1; i < n; i++) {
     while (cum[i] - cum[from] > _gradeHalfWindow) {
       from++;
@@ -188,8 +194,10 @@ double? _flatSpeed(TrackAccumulator acc, double moving, List<double> dist) {
   return flat / moving;
 }
 
-/// Valeur de [ys] là où [xs] (croissant) atteint [x], interpolée.
+/// Valeur de [ys] là où [xs] (croissant) atteint [x], interpolée ; avant le premier point, depuis
+/// (0, 0).
 double _at(List<double> xs, List<double> ys, double x) {
+  if (x < xs.first) return ys.first * x / xs.first;
   var i = 1;
   while (i < xs.length - 1 && xs[i] < x) {
     i++;

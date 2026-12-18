@@ -22,8 +22,9 @@ class GarminActivity {
     this.elapsed,
   });
 
-  /// Lit un résumé ; null sans `activityId` ou sans départ lisible.
-  static GarminActivity? fromJson(Object? json) {
+  /// Lit un résumé ; null sans `activityId` ou sans départ lisible. [located] : la liste donne la
+  /// position de départ des sorties qui en ont une ; son absence veut alors dire « sans tracé ».
+  static GarminActivity? fromJson(Object? json, {bool located = false}) {
     if (json is! Map<String, Object?>) return null;
     final id = json['activityId'];
     final start = _start(json);
@@ -39,7 +40,7 @@ class GarminActivity {
       typeKey: type is Map<String, Object?> && type['typeKey'] is String
           ? type['typeKey']! as String
           : null,
-      hasTrack: polyline is bool ? polyline : null,
+      hasTrack: polyline is bool ? polyline : (located ? json['startLatitude'] is num : null),
       vo2max: vo2max is num && vo2max > 0 ? vo2max.toDouble() : null,
       elapsed: elapsed is num ? Duration(seconds: elapsed.round()) : null,
     );
@@ -57,7 +58,8 @@ class GarminActivity {
   /// Type Garmin (`running`, `road_biking`…), s'il est donné.
   final String? typeKey;
 
-  /// `hasPolyline` : faux pour une séance sans tracé (tapis, salle) ; null si absent.
+  /// `hasPolyline`, sinon la présence de `startLatitude` (l'API personnelle ne donne pas le
+  /// premier, vu le 18-12-2026) : faux pour une séance sans tracé (tapis, salle) ; null si inconnu.
   final bool? hasTrack;
 
   /// VO2 max estimée par la montre (absente du fichier FIT).
@@ -88,7 +90,8 @@ List<GarminActivity> parseGarminActivities(Object? json) {
     {'activityList': final List<Object?> l} => l,
     _ => throw const FormatException('Liste Garmin inattendue.'),
   };
-  return [for (final item in list) ?GarminActivity.fromJson(item)];
+  final located = list.any((i) => i is Map<String, Object?> && i['startLatitude'] is num);
+  return [for (final item in list) ?GarminActivity.fromJson(item, located: located)];
 }
 
 /// Sport Sillage d'un type Garmin (`activityType.typeKey`) ; null si aucun ne correspond.

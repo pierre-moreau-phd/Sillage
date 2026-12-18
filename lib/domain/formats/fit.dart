@@ -9,6 +9,7 @@ import '../sport.dart';
 import '../src/fit_decoder.dart';
 import '../src/fit_watch.dart';
 import '../src/import_guard.dart';
+import '../src/track_filter.dart';
 
 /// Lit une activité FIT : messages `record` (position en semicercles, altitude, fréquence
 /// cardiaque, horodatage depuis le 31-12-1989 UTC), sport d'après le message `sport` ou
@@ -31,6 +32,9 @@ import '../src/import_guard.dart';
 ///   ne tournait pas) ; les points pendant une pause sont retirés ;
 /// - cadence : `cadence` (4) et sa fraction (53), pas par minute des deux pieds à pied, tours par
 ///   minute à vélo ; puissance : `power` (7) ; chiffres de la montre : `src/fit_watch.dart` ;
+/// - distance : `distance` (5, cumulée, en cm) devient `TrackPoint.odometer` si tous les points
+///   l'ont et qu'elle ne baisse jamais (S7) ; sinon la distance reste celle du GPS. Les mètres et
+///   le chrono d'avant le premier point GPS comptent alors (`WatchData.leadSeconds`) ;
 /// - un fichier sans aucune position (sortie sur tapis) est refusé : en V1, une activité Sillage
 ///   a toujours un tracé (S3c : par une `NoTrackException`).
 ///
@@ -63,11 +67,13 @@ Activity parseFit(Uint8List bytes, {Sport? sport}) => guardImport(() {
   }
   if (raw.isEmpty) throw const FileFormatException(FileError.noPoints, 'aucun message record');
   final pauses = _pauses(timer);
-  final kept = [
+  var kept = [
     for (final p in raw)
       if (!pauses.any((r) => p.time.isAfter(r.start) && p.time.isBefore(r.end))) p,
   ];
-  return importedActivity(
+  final measured = _odometerUsable(kept);
+  kept = measured ? _afterCatchUp(kept) : [for (final p in kept) p.withoutOdometer()];
+  final activity = importedActivity(
     source: ActivitySource.fit,
     sport: chosen,
     name: '',
@@ -75,7 +81,54 @@ Activity parseFit(Uint8List bytes, {Sport? sport}) => guardImport(() {
     pauses: pauses,
     watch: readWatchData(messages),
   );
+  if (!measured) return activity;
+  final began = timer.where((e) => e.$2 == 0).firstOrNull?.$1 ?? _firstStamp(records);
+  final lead = began == null ? 0.0 : _lead(_fitTime(began), activity.start, pauses);
+  return activity.copyWith(watch: activity.watch!.copyWith(leadSeconds: lead));
 });
+
+/// Vrai si chaque point a une distance de la montre et qu'elle ne baisse jamais dans l'ordre du
+/// temps (fichiers enchaînés : elle repart de zéro).
+bool _odometerUsable(List<TrackPoint> points) {
+  var last = 0.0;
+  for (final p in sortedByTime(points)) {
+    final v = p.odometer;
+    if (v == null || v < last) return false;
+    last = v;
+  }
+  return points.isNotEmpty;
+}
+
+/// Tracé sans ses premiers points si la montre y rattrape son retard : quand le signal arrive, sa
+/// distance peut bondir (76 m en 4 s sur une vraie course), ce qui ferait un faux record. Un pas
+/// plus de deux fois plus rapide que la moyenne, dans les 10 premières secondes, est donc rendu au
+/// départ d'avant le signal : ses mètres et ses secondes comptent toujours.
+List<TrackPoint> _afterCatchUp(List<TrackPoint> points) {
+  final track = sortedByTime(points);
+  final first = track.first, last = track.last;
+  final span = secondsBetween(first.time, last.time);
+  if (span <= 20) return track;
+  final limit = 2 * (last.odometer! - first.odometer!) / span;
+  var cut = 0;
+  for (var i = 1; i < track.length && secondsBetween(first.time, track[i].time) <= 10; i++) {
+    final dt = secondsBetween(track[i - 1].time, track[i].time);
+    if (track[i].odometer! - track[i - 1].odometer! > limit * dt) cut = i;
+  }
+  return track.sublist(cut);
+}
+
+int? _firstStamp(List<FitMessage> records) =>
+    records.map((m) => m.number(fitTimestampField)).nonNulls.firstOrNull?.toInt();
+
+/// Secondes de chrono entre le départ [from] et le premier point [to], pauses retirées.
+double _lead(DateTime from, DateTime to, List<TimeRange> pauses) {
+  var seconds = secondsBetween(from, to);
+  for (final p in pauses) {
+    final a = p.start.isBefore(from) ? from : p.start, b = p.end.isAfter(to) ? to : p.end;
+    if (b.isAfter(a)) seconds -= secondsBetween(a, b);
+  }
+  return seconds > 0 ? seconds : 0;
+}
 
 /// Instant d'un horodatage FIT (secondes depuis le 31-12-1989 00:00 UTC).
 DateTime _fitTime(num seconds) =>
@@ -89,7 +142,7 @@ TrackPoint? _point(FitMessage m, int strides) {
   if (ts == null || lat == null || lon == null) return null;
   final enhanced = m.number(78), plain = m.number(2);
   final ele = enhanced != null ? enhanced / 5 - 500 : (plain != null ? plain / 5 - 500 : null);
-  final hr = m.number(3), power = m.number(7);
+  final hr = m.number(3), power = m.number(7), odometer = m.number(5);
   final cadence = ((m.number(4) ?? 0) + (m.number(53) ?? 0) / 128) * strides;
   return TrackPoint(
     time: _fitTime(ts),
@@ -99,6 +152,7 @@ TrackPoint? _point(FitMessage m, int strides) {
     hr: hr != null && hr > 0 ? hr.toInt() : null,
     cadence: cadence > 0 ? cadence.round() : null,
     power: power?.toInt(),
+    odometer: odometer == null ? null : odometer / 100,
   );
 }
 

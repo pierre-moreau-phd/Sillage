@@ -195,9 +195,12 @@ List<Widget> comparisonLines(AppText t, ActivityDetail d, Comparison c) {
   ];
 }
 
+/// Écart (m) en deçà duquel la distance de la montre n'est pas répétée à côté de celle affichée.
+const double _sameDistance = 10;
+
 /// Chiffres calculés par la montre, tels quels ; vide si elle n'en donne aucun.
-List<Widget> watchLines(AppText t, WatchData w) => [
-  if (w.distance case final v?)
+List<Widget> watchLines(AppText t, WatchData w, Activity a, ActivityStats s) => [
+  if (w.distance case final v? when (v - s.distance).abs() >= _sameDistance)
     DetailLine(
       label: t.watchDistance,
       value: '${formatKm(v)} ${t.unitKm}',
@@ -221,6 +224,7 @@ List<Widget> watchLines(AppText t, WatchData w) => [
       value: '${formatDecimal(v)} ${t.unitPercent}',
       note: t.watchVerticalRatioNote,
     ),
+  if (a.points.first.odometer != null) SectionNote(t.watchMeasures),
 ];
 
 /// Chiffres secondaires : temps total, vitesse ou allure max, arrêts, altitudes, effort, origine.
@@ -228,6 +232,13 @@ List<Widget> moreLines(AppText t, Activity a, ActivityStats s, ActivityInsights 
   DetailLine(label: t.activityElapsed, value: formatSeconds(s.elapsed)),
   if (s.elapsed - s.moving >= 1)
     DetailLine(label: t.activityStopped, value: formatSeconds(s.elapsed - s.moving)),
+  if (a.points.first.odometer case final meters? when meters >= _sameDistance)
+    DetailLine(
+      label: t.activityLead,
+      value:
+          '${formatMeters(meters)} ${t.unitMeters} · ${formatSeconds(a.watch?.leadSeconds ?? 0)}',
+      note: t.activityLeadNote,
+    ),
   if (showsSpeed(a.sport))
     DetailLine(
       label: t.activityMaxSpeed(chartSmoothingSeconds),

@@ -21,7 +21,7 @@ List<Widget> foldedSections(BuildContext context, ActivityDetail d) {
   final watch = a.watch;
   final zones = watch?.hrZoneSeconds ?? const <double>[];
   final bands = speedBandBars(i, a.sport);
-  final fromWatch = watch == null ? const <Widget>[] : watchLines(t, watch);
+  final fromWatch = watch == null ? const <Widget>[] : watchLines(t, watch, a, s);
   final sections = <(String, List<Widget>)>[
     if (s.splits.isNotEmpty)
       (
