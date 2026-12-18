@@ -39,9 +39,7 @@ Future<int> completeGarminOutings(
     final whole = listed.length < pageSize * maxPages;
     for (final outing in old.take(limit)) {
       if (!keepGoing()) break;
-      final match = listed
-          .where((a) => a.start.difference(outing.start).abs() <= duplicateTolerance)
-          .firstOrNull;
+      final match = matchingActivity(outing.start, listed);
       if (match == null) {
         if (whole) await activities.markWatchDataRead(outing.id);
         continue;
@@ -58,6 +56,21 @@ Future<int> completeGarminOutings(
     if (completed > 0) activities.notifyChanged();
   }
   return completed;
+}
+
+/// Activité Garmin de [listed] dont la sortie rangée partie à [start] est tirée : celle qui se
+/// déroulait à cet instant, à 60 s près ; la dernière partie s'il y en a plusieurs.
+///
+/// Les deux départs diffèrent : Sillage part du premier point GPS, la montre du chrono, parfois
+/// lancé bien avant le signal (83 s sur la sortie du 16-12-2026).
+GarminActivity? matchingActivity(DateTime start, List<GarminActivity> listed) {
+  GarminActivity? best;
+  for (final a in listed) {
+    final end = a.start.add(a.elapsed ?? Duration.zero).add(duplicateTolerance);
+    final during = !start.isBefore(a.start.subtract(duplicateTolerance)) && !start.isAfter(end);
+    if (during && (best == null || a.start.isAfter(best.start))) best = a;
+  }
+  return best;
 }
 
 Future<bool> _complete(

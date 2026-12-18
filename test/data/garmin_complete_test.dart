@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:sillage/data/activity_repository.dart';
+import 'package:sillage/data/garmin/garmin_activity.dart';
 import 'package:sillage/data/garmin/garmin_api.dart';
+import 'package:sillage/data/garmin/garmin_complete.dart';
 import 'package:sillage/data/garmin/garmin_status.dart';
 import 'package:sillage/data/garmin/garmin_sync.dart';
 import 'package:sillage/data/garmin/key_vault.dart';
@@ -52,10 +54,11 @@ void main() {
     return old.id;
   }
 
-  void serve() {
+  void serve({Duration before = Duration.zero}) {
     server.activities.add({
-      ...summary(7, start, name: 'Amiens Course', type: 'running', polyline: true),
+      ...summary(7, start.subtract(before), name: 'Amiens Course', type: 'running', polyline: true),
       'vO2MaxValue': 49.0,
+      'elapsedDuration': 925.0,
     });
     server.files[7] = zipOf('course_portion_b.fit');
   }
@@ -80,6 +83,25 @@ void main() {
     final downloads = server.on('/download-service').length;
     expect((await run()).completed, 0);
     expect(server.on('/download-service').length, downloads);
+  });
+
+  test('chrono lancé 83 s avant le signal GPS : sortie retrouvée quand même', () async {
+    await addOld();
+    serve(before: const Duration(seconds: 83));
+    expect((await run()).completed, 1);
+  });
+
+  test('rapprochement : pendant l’activité, la dernière partie, jamais une autre', () {
+    GarminActivity at(int id, int minutes, {int? lasts}) => GarminActivity(
+      id: id,
+      start: start.add(Duration(minutes: minutes)),
+      elapsed: lasts == null ? null : Duration(minutes: lasts),
+    );
+    final listed = [at(1, -60, lasts: 30), at(2, -25, lasts: 30), at(3, -2, lasts: 40), at(4, 5)];
+    expect(matchingActivity(start, listed)!.id, 3);
+    expect(matchingActivity(start, listed.take(1).toList()), isNull);
+    expect(matchingActivity(start, [at(4, 5)]), isNull);
+    expect(matchingActivity(start, [at(5, 0)])!.id, 5);
   });
 
   test('sortie disparue de Garmin : laissée telle quelle, plus redemandée', () async {

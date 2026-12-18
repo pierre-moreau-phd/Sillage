@@ -19,6 +19,7 @@ class GarminActivity {
     this.typeKey,
     this.hasTrack,
     this.vo2max,
+    this.elapsed,
   });
 
   /// Lit un résumé ; null sans `activityId` ou sans départ lisible.
@@ -30,6 +31,7 @@ class GarminActivity {
     final type = json['activityType'];
     final name = json['activityName'];
     final polyline = json['hasPolyline'], vo2max = json['vO2MaxValue'];
+    final elapsed = json['elapsedDuration'];
     return GarminActivity(
       id: id.toInt(),
       start: start,
@@ -39,6 +41,7 @@ class GarminActivity {
           : null,
       hasTrack: polyline is bool ? polyline : null,
       vo2max: vo2max is num && vo2max > 0 ? vo2max.toDouble() : null,
+      elapsed: elapsed is num ? Duration(seconds: elapsed.round()) : null,
     );
   }
 
@@ -59,6 +62,9 @@ class GarminActivity {
 
   /// VO2 max estimée par la montre (absente du fichier FIT).
   final double? vo2max;
+
+  /// Durée totale, pauses comprises, si elle est donnée.
+  final Duration? elapsed;
 
   /// Sport Sillage du type Garmin ; null s'il ne correspond à aucun (le FIT décide alors).
   Sport? get sport => garminSport(typeKey);
