@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sillage/data/store.dart';
 import 'package:sillage/domain/domain.dart';
 import 'package:sillage/record/journal.dart';
+import 'package:sillage/record/permissions.dart';
 import 'package:sillage/ui/app.dart';
 import 'package:sillage/ui/services.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -64,6 +65,45 @@ void main() {
       await tester.tap(find.byTooltip('Retour'));
       await tester.pumpAndSettle();
     }
+  });
+
+  testWidgets('pendant une sortie, la barre d’onglets laisse sa place, puis revient', (
+    tester,
+  ) async {
+    (services.permissions as FakePermissions).current = LocationAccess.granted;
+    await show(tester);
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationBar), findsOneWidget);
+    await tester.tap(find.text('Départ'));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Terminer'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsNothing);
+
+    await tester.runAsync(services.recorder.discard);
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationBar), findsOneWidget);
+  });
+
+  testWidgets('en paysage, Départ puis Pause et Terminer se voient sans défiler', (tester) async {
+    tester.view.physicalSize = const Size(915, 412);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    (services.permissions as FakePermissions).current = LocationAccess.granted;
+    await show(tester);
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Départ').hitTestable());
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Pause').hitTestable(), findsOneWidget);
+    expect(find.text('Terminer').hitTestable(), findsOneWidget);
+    await tester.runAsync(services.recorder.discard);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('sortie interrompue : ouverture sur Enregistrer, qui propose de la reprendre', (

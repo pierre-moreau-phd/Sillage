@@ -13,15 +13,18 @@ import '../tokens.dart';
 import '../widgets/day_watch.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/reload_on_changes.dart';
+import 'bars_painter.dart';
 import 'sport_filter.dart';
-import 'volume_chart.dart';
 
 /// Tendances d'un sport, un point par sortie : allure, cardio, mètres par battement, cadence,
 /// VO2 max ; puis charge par semaine. Une courbe n'apparaît qu'avec deux sorties qui ont la
 /// mesure.
 class TrendsScreen extends StatefulWidget {
   /// Crée l'écran ; [clock] fixe dans les tests.
-  const TrendsScreen({super.key, this.clock = DateTime.now});
+  const TrendsScreen({super.key, this.sport, this.clock = DateTime.now});
+
+  /// Sport montré d'abord ; null : le plus pratiqué.
+  final Sport? sport;
 
   /// Heure courante (semaines de la charge).
   final Clock clock;
@@ -32,7 +35,7 @@ class TrendsScreen extends StatefulWidget {
 
 class _TrendsScreenState extends State<TrendsScreen> with ReloadOnChanges {
   List<TrendPoint>? _all;
-  Sport? _sport;
+  late Sport? _sport = widget.sport;
 
   @override
   List<Stream<void>> changesOf(AppServices services) => [services.activities.changes];

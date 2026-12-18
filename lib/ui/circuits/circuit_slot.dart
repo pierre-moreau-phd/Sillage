@@ -58,13 +58,22 @@ class CircuitSlot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppText.of(context);
+    final colors = SillageColors.of(context);
     final followed = this.followed;
     if (followed == null) return const SizedBox.shrink();
     return ValueListenableBuilder(
       valueListenable: followed,
       builder: (context, circuit, _) => circuit == null
-          ? TextButton.icon(
+          ? FilledButton.icon(
               onPressed: fix == null ? null : () => runGuarded(context, () => _choose(context)),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, SillageSizes.mapButton),
+                // Sombre dans les deux thèmes : le fond de carte est toujours clair.
+                backgroundColor: SillageColors.light.ink,
+                foregroundColor: SillageColors.light.surface,
+                disabledBackgroundColor: colors.surface,
+                disabledForegroundColor: colors.muted,
+              ),
               icon: const Icon(Icons.loop),
               label: Text(t.circuitPropose),
             )

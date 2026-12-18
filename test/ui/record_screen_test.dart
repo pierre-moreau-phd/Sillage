@@ -8,6 +8,7 @@ import 'package:sillage/record/permissions.dart';
 import 'package:sillage/record/recorder_service.dart';
 import 'package:sillage/ui/l10n/app_text.dart';
 import 'package:sillage/ui/record/record_screen.dart';
+import 'package:sillage/ui/record/sport_picker.dart';
 import 'package:sillage/ui/sport_text.dart';
 import 'package:sillage/ui/tokens.dart';
 
@@ -67,11 +68,10 @@ void main() {
       'puis notifications', (tester) async {
     await settings.setLastSport(Sport.ride);
     await show(tester);
-    for (final label in ['Course', 'Vélo', 'Marche', 'Randonnée', 'Départ']) {
+    for (final label in ['Course', 'Vélo', 'Marche', 'Rando', 'Autre', 'Départ']) {
       expect(find.text(label), findsOneWidget);
     }
-    final ride = tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Vélo'));
-    expect(ride.selected, isTrue);
+    expect(tester.widget<SportPicker>(find.byType(SportPicker)).selected, Sport.ride);
     expect(find.text('Position non autorisée'), findsOneWidget);
     expect(location.previewActive, isFalse); // rien demandé, rien écouté avant l'action
 

@@ -25,13 +25,6 @@ IconData circuitIcon(CircuitKind kind) => switch (kind) {
 /// Distance d'un circuit en km, une décimale.
 String circuitKm(Circuit c) => formatDecimal(c.distance / 1000);
 
-/// Chiffres d'un circuit : dénivelé, chemins, part repassée (les inconnus sont omis).
-String circuitFigures(AppText t, Circuit c) => [
-  if (c.gain != null) t.circuitGain(formatMeters(c.gain)),
-  if (c.paths case final paths?) t.circuitPaths((paths * 100).round()),
-  if ((c.repeated * 100).round() case final percent when percent > 0) t.circuitRepeated(percent),
-].join(' · ');
-
 /// Tracé d'un circuit pour les cartes.
 List<LatLng> circuitLine(Circuit c) => [for (final p in c.points) LatLng(p.lat, p.lon)];
 

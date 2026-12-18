@@ -418,17 +418,13 @@
       }
     }
   },
-  "activityRecordsTitle": "Records battus · temps écoulé",
-  "@activityRecordsTitle": {
-    "description": "Bloc du détail : distances où la sortie bat les sorties précédentes du même sport."
-  },
   "activityRecordFirst": "premier temps",
   "@activityRecordFirst": {
     "description": "Record battu sans sortie précédente sur cette distance."
   },
-  "activityRecordBefore": "avant : {time}",
+  "activityRecordBefore": "avant {time}",
   "@activityRecordBefore": {
-    "description": "Record battu : ancien meilleur temps.",
+    "description": "Meilleurs temps du détail : temps du record précédent.",
     "placeholders": {
       "time": {
         "type": "String"
@@ -473,9 +469,9 @@
   "@activitySplitsKm": {
     "description": "Tableau des kilomètres : colonne du numéro."
   },
-  "activitySplitsElevation": "Dénivelé (GPS)",
+  "activitySplitsElevation": "D± (GPS)",
   "@activitySplitsElevation": {
-    "description": "Tableau des kilomètres : colonne de l'écart d'altitude (GPS)."
+    "description": "Tableau des kilomètres : écart d'altitude."
   },
   "activityChartsTitle": "Courbes",
   "@activityChartsTitle": {
@@ -489,15 +485,6 @@
   "@activityNoCharts": {
     "description": "Courbes d'une sortie de moins de 2 points (relecture S4 4.6)."
   },
-  "activityChartSmoothing": "moyenne sur ~{seconds} s",
-  "@activityChartSmoothing": {
-    "description": "Méthode de lissage annoncée au-dessus de la courbe d'allure ou de vitesse (décision S5), même durée que la vitesse max.",
-    "placeholders": {
-      "seconds": {
-        "type": "int"
-      }
-    }
-  },
   "activityNoElevation": "Pas d'altitude dans ce tracé.",
   "@activityNoElevation": {
     "description": "Profil d'altitude absent."
@@ -510,23 +497,13 @@
   "@activityElapsed": {
     "description": "Temps écoulé du premier au dernier point."
   },
-  "activityMaxSpeed": "Vitesse max (meilleure moyenne sur {seconds} s)",
+  "activityMaxSpeed": "Vitesse max",
   "@activityMaxSpeed": {
-    "description": "Vitesse maximale (vélo) : meilleure moyenne sur la fenêtre du domaine (maxSpeedWindowSeconds, essai S4 m4).",
-    "placeholders": {
-      "seconds": {
-        "type": "int"
-      }
-    }
+    "description": "Autres chiffres : vitesse la plus haute."
   },
-  "activityMaxPace": "Allure la plus rapide (meilleure moyenne sur {seconds} s)",
+  "activityMaxPace": "Allure la plus rapide",
   "@activityMaxPace": {
-    "description": "Allure la plus rapide : meilleure moyenne sur la fenêtre du domaine (maxSpeedWindowSeconds, essai S4 m4).",
-    "placeholders": {
-      "seconds": {
-        "type": "int"
-      }
-    }
+    "description": "Autres chiffres : allure la plus rapide."
   },
   "activityElevationLoss": "D− (GPS)",
   "@activityElevationLoss": {
@@ -1468,9 +1445,9 @@
       }
     }
   },
-  "activityZonesNote": "Zones réglées sur ta montre, en bpm.",
+  "activityZonesNote": "en bpm, réglées sur ta montre",
   "@activityZonesNote": {
-    "description": "Origine des zones cardio."
+    "description": "Zones cardio : origine des bornes."
   },
   "activityPaceBandsTitle": "Répartition de l'allure",
   "@activityPaceBandsTitle": {
@@ -1480,11 +1457,11 @@
   "@activitySpeedBandsTitle": {
     "description": "Bloc du temps passé par tranche de vitesse."
   },
-  "activityBandsNote": "Temps en mouvement, en {unit}.",
+  "activityBandsNote": "{measure, select, speed{en mouvement, km/h} other{temps en mouvement}}",
   "@activityBandsNote": {
-    "description": "Unité des tranches d'allure ou de vitesse.",
+    "description": "Répartition de l'allure ou de la vitesse : ce qui est compté.",
     "placeholders": {
-      "unit": {
+      "measure": {
         "type": "String"
       }
     }
@@ -1497,9 +1474,9 @@
   "@activityCompareTitle": {
     "description": "Bloc de comparaison aux sorties de distance proche."
   },
-  "activityCompareNote": "Même sport, à 10 % près de la distance.",
+  "activityCompareNote": "à 10 % près",
   "@activityCompareNote": {
-    "description": "Règle de la comparaison."
+    "description": "Sorties de distance proche : tolérance."
   },
   "activityCompareRank": "{rank, plural, =1{1re} other{{rank}e}} sur {count} · moyenne des autres : {mean}",
   "@activityCompareRank": {
@@ -1578,7 +1555,7 @@
   "@watchVerticalRatio": {
     "description": "Ratio vertical moyen."
   },
-  "watchVerticalRatioNote": "Oscillation rapportée à la longueur de pas.",
+  "watchVerticalRatioNote": "oscillation rapportée à la longueur de pas",
   "@watchVerticalRatioNote": {
     "description": "Définition du ratio vertical."
   },
@@ -1594,7 +1571,7 @@
   "@activityFlatPace": {
     "description": "Allure corrigée de la pente."
   },
-  "activityFlatPaceNote": "Coût de la pente selon la formule de Minetti.",
+  "activityFlatPaceNote": "coût de la pente selon la formule de Minetti",
   "@activityFlatPaceNote": {
     "description": "Formule de l’allure à plat."
   },
@@ -1606,7 +1583,7 @@
   "@activityDrift": {
     "description": "Dérive cardiaque entre les deux moitiés."
   },
-  "activityDriftNote": "Baisse du rapport vitesse ÷ cardio entre la 1re et la 2e moitié.",
+  "activityDriftNote": "baisse du rapport vitesse ÷ cardio entre la 1re et la 2e moitié",
   "@activityDriftNote": {
     "description": "Formule de la dérive cardiaque."
   },
@@ -1848,30 +1825,12 @@
   "@circuitNote": {
     "description": "Avant la première recherche : d'où viennent les circuits, ce qui quitte le téléphone."
   },
-  "circuitOption": "{km} km",
-  "@circuitOption": {
-    "description": "Une proposition : sa vraie distance.",
-    "placeholders": {
-      "km": {
-        "type": "String"
-      }
-    }
-  },
   "circuitGain": "D+ {meters} m",
   "@circuitGain": {
     "description": "Dénivelé du circuit.",
     "placeholders": {
       "meters": {
         "type": "String"
-      }
-    }
-  },
-  "circuitPaths": "{percent} % de chemins",
-  "@circuitPaths": {
-    "description": "Part du circuit sur chemin ou sentier.",
-    "placeholders": {
-      "percent": {
-        "type": "int"
       }
     }
   },
@@ -1948,6 +1907,141 @@
     "placeholders": {
       "code": {
         "type": "String"
+      }
+    }
+  },
+  "sportHikeShort": "Rando",
+  "@sportHikeShort": {
+    "description": "Sport randonnée, libellé court sous un bouton rond."
+  },
+  "activityRecordsBroken": "{count, plural, =1{1 record battu} other{{count} records battus}}",
+  "@activityRecordsBroken": {
+    "description": "Meilleurs temps du détail : nombre de records battus par la sortie.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activitySplitsBars": "plus lent · plus rapide",
+  "@activitySplitsBars": {
+    "description": "Tableau des kilomètres : sens des barres."
+  },
+  "activitySplitsNote": "{measure, select, speed{Barres : écart à la vitesse moyenne, {value}.} other{Barres : écart à l'allure moyenne, {value}.}}",
+  "@activitySplitsNote": {
+    "description": "Tableau des kilomètres : ce que mesurent les barres.",
+    "placeholders": {
+      "measure": {
+        "type": "String"
+      },
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "activityRange": "{from} à {to} {unit}",
+  "@activityRange": {
+    "description": "Courbes du détail : bornes d'une courbe.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "activityCurvesNote": "{measure, select, speed{Vitesse lissée} other{Allure lissée}} sur {seconds} s ; pointillé : moyenne.",
+  "@activityCurvesNote": {
+    "description": "Courbes du détail : lissage annoncé.",
+    "placeholders": {
+      "measure": {
+        "type": "String"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "activityCurvesWatchNote": "Cadence et puissance : moyenne sur {seconds} s.",
+  "@activityCurvesWatchNote": {
+    "description": "Courbes du détail : lissage de la cadence et de la puissance.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "activityMaxNote": "meilleure moyenne sur {seconds} s",
+  "@activityMaxNote": {
+    "description": "Autres chiffres : définition de la vitesse ou de l'allure max.",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "progressAverage": "moyenne {value}",
+  "@progressAverage": {
+    "description": "Graphique de volume : moyenne des périodes affichées.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "progressHours": "{hours} h {minutes}",
+  "@progressHours": {
+    "description": "Graphique de volume : durée courte, minutes sur deux chiffres.",
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "String"
+      }
+    }
+  },
+  "progressInYear": "en {year}",
+  "@progressInYear": {
+    "description": "Menu de Progrès, après la distance de l'année.",
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "progressRecordIn": "{distance} en",
+  "@progressRecordIn": {
+    "description": "Menu de Progrès, avant le temps du record.",
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "progressSegmentCount": "{count, plural, =0{aucun} other{{count}}}",
+  "@progressSegmentCount": {
+    "description": "Menu de Progrès : nombre de segments.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "progressNone": "aucun",
+  "@progressNone": {
+    "description": "Menu de Progrès : aucun record."
+  },
+  "circuitPathsShort": "{percent} % chemins",
+  "@circuitPathsShort": {
+    "description": "Fiche d'un circuit : part sur chemin.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
       }
     }
   }

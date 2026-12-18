@@ -3,14 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../domain/domain.dart';
-import '../heat/heat_screen.dart';
 import '../l10n/app_text.dart';
-import '../progress/overview_screen.dart';
-import '../progress/records_screen.dart';
+import '../progress/progress_menu.dart';
 import '../progress/sport_filter.dart';
-import '../progress/trends_screen.dart';
 import '../progress/volume_chart.dart';
-import '../segments/segments_screen.dart';
 import '../services.dart';
 import '../settings/import_screen.dart';
 import '../tokens.dart';
@@ -22,8 +18,8 @@ import '../widgets/settings_button.dart';
 /// Nombre de semaines, ou de mois, du graphique de volume.
 const progressPeriods = 12;
 
-/// Onglet Progrès : volume par semaine ou par mois (12 périodes, filtrable par sport), puis les
-/// entrées Bilan, Tendances, Records, Segments et Carte de chaleur. Réglages par l'icône en haut.
+/// Onglet Progrès : volume par semaine ou par mois (12 périodes, filtrable par sport), puis le
+/// menu ([ProgressMenu]). Réglages par l'icône en haut.
 class ProgressScreen extends StatefulWidget {
   /// Crée l'écran ; [mapTiles] faux dans les tests (cartes sans tuiles).
   const ProgressScreen({super.key, this.mapTiles = true, this.clock = DateTime.now});
@@ -72,7 +68,7 @@ class _ProgressScreenState extends State<ProgressScreen> with ReloadOnChanges, D
     final t = AppText.of(context);
     final all = _all;
     return Scaffold(
-      appBar: AppBar(title: Text(t.tabProgress), actions: const [SettingsButton()]),
+      appBar: TabAppBar(title: t.tabProgress),
       body: switch (all) {
         null => const SizedBox.shrink(),
         [] => _empty(t),
@@ -107,88 +103,29 @@ class _ProgressScreenState extends State<ProgressScreen> with ReloadOnChanges, D
         : weeklyTotals(shown, weeks: progressPeriods, now: now());
     final selected = (_selected ?? periods.length - 1).clamp(0, periods.length - 1);
     return ListView(
-      padding: const EdgeInsets.symmetric(vertical: SillageSizes.gap),
+      padding: const EdgeInsets.only(bottom: SillageSizes.page),
       children: [
         SportFilter(
           sports: presentSports(all.map((a) => a.sport)),
           selected: sport,
           onChanged: (s) => setState(() => _sport = s),
         ),
-        Padding(
-          padding: const EdgeInsets.all(SillageSizes.page),
-          child: PeriodVolume(
-            periods: periods,
-            months: _months,
-            selected: selected,
-            metric: _metric,
-            onSelect: (i) => setState(() => _selected = i),
-            onMetric: (m) => setState(() => _metric = m),
-          ),
+        const SizedBox(height: SillageSizes.gap),
+        PeriodVolume(
+          periods: periods,
+          months: _months,
+          selected: selected,
+          metric: _metric,
+          onSelect: (i) => setState(() => _selected = i),
+          onMetric: (m) => setState(() => _metric = m),
+          onMonths: (months) => setState(() {
+            _months = months;
+            _selected = null;
+          }),
         ),
-        Center(
-          child: SegmentedButton<bool>(
-            segments: [
-              ButtonSegment(value: false, label: Text(t.progressWeeks)),
-              ButtonSegment(value: true, label: Text(t.progressMonths)),
-            ],
-            selected: {_months},
-            showSelectedIcon: false,
-            style: const ButtonStyle(visualDensity: VisualDensity.compact),
-            onSelectionChanged: (s) => setState(() {
-              _months = s.single;
-              _selected = null;
-            }),
-          ),
-        ),
-        const SizedBox(height: SillageSizes.page),
-        const Divider(),
-        _Entry(
-          icon: Icons.functions,
-          title: t.overviewTitle,
-          onTap: () => _open(OverviewScreen(mapTiles: widget.mapTiles, clock: widget.clock)),
-        ),
-        _Entry(
-          icon: Icons.show_chart,
-          title: t.trendsTitle,
-          onTap: () => _open(TrendsScreen(clock: widget.clock)),
-        ),
-        _Entry(
-          icon: Icons.emoji_events_outlined,
-          title: t.recordsTitle,
-          onTap: () => _open(const RecordsScreen()),
-        ),
-        _Entry(
-          icon: Icons.flag_outlined,
-          title: t.segmentsTitle,
-          onTap: () => _open(SegmentsScreen(mapTiles: widget.mapTiles)),
-        ),
-        _Entry(
-          icon: Icons.blur_on,
-          title: t.heatTitle,
-          onTap: () => _open(HeatScreen(mapTiles: widget.mapTiles)),
-        ),
+        const SizedBox(height: SillageSizes.gap),
+        ProgressMenu(all: all, sport: sport, mapTiles: widget.mapTiles, clock: widget.clock),
       ],
-    );
-  }
-}
-
-/// Une entrée vers un écran du Progrès.
-class _Entry extends StatelessWidget {
-  const _Entry({required this.icon, required this.title, required this.onTap});
-
-  final IconData icon;
-  final String title;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = SillageColors.of(context);
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: SillageSizes.page),
-      leading: Icon(icon, color: colors.primary),
-      title: Text(title),
-      trailing: Icon(Icons.chevron_right, color: colors.muted),
-      onTap: onTap,
     );
   }
 }

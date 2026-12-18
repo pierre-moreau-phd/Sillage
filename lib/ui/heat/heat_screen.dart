@@ -135,15 +135,9 @@ class _HeatScreenState extends State<HeatScreen> {
         onMapReady: () => _mapReady = true,
       ),
       children: [
-        if (_tiles case final tiles?)
-          TileLayer(
-            urlTemplate: osmTileUrl,
-            userAgentPackageName: osmUserAgentPackage,
-            tileProvider: tiles.provider,
-            maxZoom: heatMaxZoom,
-          ),
+        if (_tiles case final tiles?) OsmLayer(tiles: tiles, maxZoom: heatMaxZoom),
         HeatLayer(cells: cells),
-        SimpleAttributionLayer.singleLink(text: AppText.of(context).mapAttribution),
+        const OsmCredit(),
       ],
     );
   }

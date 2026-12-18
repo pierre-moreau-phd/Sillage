@@ -1,8 +1,6 @@
 /// Volume par semaine ou par mois : la période choisie en chiffres, puis une barre par période.
 library;
 
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -11,6 +9,7 @@ import '../format.dart';
 import '../l10n/app_text.dart';
 import '../record/figure.dart';
 import '../tokens.dart';
+import 'bars_painter.dart';
 
 /// Mesure dessinée en barres.
 enum VolumeMetric {
@@ -37,6 +36,7 @@ class PeriodVolume extends StatelessWidget {
     required this.metric,
     required this.onSelect,
     required this.onMetric,
+    required this.onMonths,
   });
 
   /// Totaux par période, la dernière contient aujourd'hui.
@@ -57,6 +57,9 @@ class PeriodVolume extends StatelessWidget {
   /// Appelé avec la mesure touchée.
   final ValueChanged<VolumeMetric> onMetric;
 
+  /// Appelé avec vrai pour des mois, faux pour des semaines.
+  final ValueChanged<bool> onMonths;
+
   double _value(PeriodTotal p) => switch (metric) {
     VolumeMetric.distance => p.distance,
     VolumeMetric.time => p.moving,
@@ -69,146 +72,152 @@ class PeriodVolume extends StatelessWidget {
     return current ? t.progressThisWeek : t.progressWeekOf(p.start);
   }
 
+  /// Valeur courte posée sur le graphique : km, « 5 h 12 » ou mètres.
+  String _short(AppText t, double v) => switch (metric) {
+    VolumeMetric.distance => formatDecimal(v / 1000),
+    VolumeMetric.time => t.progressHours(v ~/ 3600, '${v ~/ 60 % 60}'.padLeft(2, '0')),
+    VolumeMetric.climb => formatMeters(v),
+  };
+
+  /// Dates sous les barres : la première en entier, puis chaque nouveau mois.
+  List<String?> _ticks() {
+    final month = DateFormat.MMM('fr');
+    return [
+      for (final (i, p) in periods.indexed)
+        if (i == 0)
+          (months ? DateFormat.yMMM('fr') : DateFormat.MMMd('fr')).format(p.start)
+        else
+          p.start.month == periods[i - 1].start.month ? null : month.format(p.start),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = AppText.of(context);
     final colors = SillageColors.of(context);
     final text = Theme.of(context).textTheme;
     final period = periods[selected];
-    final muted = text.titleSmall?.copyWith(color: colors.muted);
-    String edge(DateTime d) => months ? DateFormat.yMMM('fr').format(d) : t.progressDateShort(d);
     Widget choice(VolumeMetric m, String label, String value, String unit) => Expanded(
-      child: InkWell(
-        onTap: () => onMetric(m),
-        borderRadius: BorderRadius.circular(SillageSizes.radius),
-        child: Container(
-          padding: const EdgeInsets.all(SillageSizes.gap),
-          decoration: BoxDecoration(
-            color: m == metric ? colors.primarySoft : null,
-            borderRadius: BorderRadius.circular(SillageSizes.radius),
-          ),
-          child: Semantics(
-            button: true,
-            selected: m == metric,
-            child: Figure(label: label, value: value, unit: unit, size: SillageSizes.figureSmall),
+      child: Semantics(
+        button: true,
+        selected: m == metric,
+        child: Material(
+          color: m == metric ? colors.primarySoft : colors.background,
+          borderRadius: BorderRadius.circular(SillageSizes.radius),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => onMetric(m),
+            child: Padding(
+              padding: const EdgeInsets.all(SillageSizes.gap * 1.5),
+              child: Figure(label: label, value: value, unit: unit, size: SillageSizes.figureRow),
+            ),
           ),
         ),
       ),
     );
+    final values = [for (final p in periods) _value(p)];
+    final small = text.bodySmall!.copyWith(color: colors.muted);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('${_title(t, period)} · ${t.progressCount(period.count)}', style: muted),
-        const SizedBox(height: SillageSizes.gap),
-        Row(
-          children: [
-            choice(VolumeMetric.distance, t.figureDistance, formatKm(period.distance), t.unitKm),
-            choice(VolumeMetric.time, t.figureDuration, formatSeconds(period.moving), ''),
-            choice(
-              VolumeMetric.climb,
-              period.elevationPartial ? t.figureElevationPartial : t.figureClimb,
-              formatMeters(period.elevationGain),
-              t.unitMeters,
-            ),
-          ],
-        ),
-        const SizedBox(height: SillageSizes.gapLarge),
-        LayoutBuilder(
-          builder: (context, constraints) => GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapDown: (d) {
-              final i = (d.localPosition.dx / constraints.maxWidth * periods.length).floor();
-              onSelect(i.clamp(0, periods.length - 1));
-            },
-            child: CustomPaint(
-              size: Size(constraints.maxWidth, SillageSizes.chartHeight),
-              painter: BarsPainter(
-                values: [for (final p in periods) _value(p)],
-                selected: selected,
-                color: colors.primary,
-                emptyColor: colors.line,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: SillageSizes.page),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${_title(t, period)} · ${t.progressCount(period.count)}',
+                  style: text.bodyMedium?.copyWith(color: colors.muted),
+                ),
               ),
-            ),
+              _PeriodSwitch(months: months, onMonths: onMonths),
+            ],
+          ),
+        ),
+        // Les textes des trois chiffres tombent sur la marge de l'écran, pas leur fond.
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: SillageSizes.gap / 2),
+          child: Row(
+            children: [
+              choice(VolumeMetric.distance, t.figureDistance, formatKm(period.distance), t.unitKm),
+              choice(VolumeMetric.time, t.figureDuration, formatSeconds(period.moving), ''),
+              choice(
+                VolumeMetric.climb,
+                period.elevationPartial ? t.figureElevationPartial : t.figureClimb,
+                formatMeters(period.elevationGain),
+                t.unitMeters,
+              ),
+            ],
           ),
         ),
         const SizedBox(height: SillageSizes.gap),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(edge(periods.first.start), style: text.labelSmall),
-            Text(edge(periods.last.start), style: text.labelSmall),
-          ],
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: SillageSizes.page),
+          child: LayoutBuilder(
+            builder: (context, constraints) => GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (d) {
+                final i = (d.localPosition.dx / constraints.maxWidth * periods.length).floor();
+                onSelect(i.clamp(0, periods.length - 1));
+              },
+              child: CustomPaint(
+                size: Size(constraints.maxWidth, SillageSizes.volumeChart),
+                painter: BarsPainter(
+                  values: values,
+                  selected: selected,
+                  color: colors.primary,
+                  emptyColor: colors.line,
+                  notes: BarNotes(
+                    value: (v) => _short(t, v),
+                    average: (v) => t.progressAverage(_short(t, v)),
+                    ticks: _ticks(),
+                    style: small,
+                    ink: colors.ink,
+                    background: colors.background,
+                    scaler: MediaQuery.textScalerOf(context),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ],
     );
   }
 }
 
-/// Une barre par période, hauteur proportionnelle à sa valeur (la plus grande touche le haut).
-/// Période vide : un petit repère. La période choisie est pleine, les autres pâles.
-class BarsPainter extends CustomPainter {
-  /// Crée le dessin.
-  const BarsPainter({
-    required this.values,
-    required this.selected,
-    required this.color,
-    required this.emptyColor,
-  });
+/// « Semaines · Mois » : la période choisie en couleur.
+class _PeriodSwitch extends StatelessWidget {
+  const _PeriodSwitch({required this.months, required this.onMonths});
 
-  /// Valeur de chaque période.
-  final List<double> values;
-
-  /// Indice de la barre choisie.
-  final int selected;
-
-  /// Couleur des barres.
-  final Color color;
-
-  /// Couleur du repère d'une période vide.
-  final Color emptyColor;
+  final bool months;
+  final ValueChanged<bool> onMonths;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    if (values.isEmpty) return;
-    final top = values.fold(0.0, math.max);
-    final slot = size.width / values.length;
-    final width = slot * 0.6;
-    for (var i = 0; i < values.length; i++) {
-      final d = values[i];
-      final left = i * slot + (slot - width) / 2;
-      if (d <= 0 || top <= 0) {
-        final rect = Rect.fromLTWH(
-          left,
-          size.height - SillageSizes.barEmpty,
-          width,
-          SillageSizes.barEmpty,
-        );
-        canvas.drawRect(rect, Paint()..color = emptyColor);
-        continue;
-      }
-      final h = math.max(d / top * size.height, SillageSizes.barEmpty);
-      final rect = RRect.fromRectAndCorners(
-        Rect.fromLTWH(left, size.height - h, width, h),
-        topLeft: const Radius.circular(SillageSizes.barRadius),
-        topRight: const Radius.circular(SillageSizes.barRadius),
-      );
-      final alpha = i == selected ? 1.0 : SillageOpacity.bar;
-      canvas.drawRRect(rect, Paint()..color = color.withValues(alpha: alpha));
-    }
-  }
-
-  @override
-  bool shouldRepaint(BarsPainter old) =>
-      old.selected != selected ||
-      old.color != color ||
-      old.emptyColor != emptyColor ||
-      !_same(old.values, values);
-
-  static bool _same(List<double> a, List<double> b) {
-    if (a.length != b.length) return false;
-    for (var i = 0; i < a.length; i++) {
-      if (a[i] != b[i]) return false;
-    }
-    return true;
+  Widget build(BuildContext context) {
+    final t = AppText.of(context);
+    final colors = SillageColors.of(context);
+    Widget option(String label, {required bool value}) => Semantics(
+      selected: value == months,
+      child: TextButton(
+        onPressed: () => onMonths(value),
+        style: TextButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: SillageSizes.gap),
+          minimumSize: const Size(0, SillageSizes.mapButton),
+          foregroundColor: value == months ? colors.primary : colors.muted,
+          textStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
+            fontWeight: value == months ? FontWeight.w600 : FontWeight.w400,
+          ),
+        ),
+        child: Text(label),
+      ),
+    );
+    return Transform.translate(
+      offset: const Offset(SillageSizes.gap, 0), // le texte, pas sa marge, au bord de l'écran
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [option(t.progressWeeks, value: false), option(t.progressMonths, value: true)],
+      ),
+    );
   }
 }

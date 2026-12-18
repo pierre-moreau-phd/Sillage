@@ -1,4 +1,4 @@
-/// Une ligne de la liste des activités et l'en-tête des totaux de la semaine.
+/// Lignes de la liste des activités : total de la semaine, mois, sortie.
 library;
 
 import 'package:flutter/material.dart';
@@ -6,22 +6,72 @@ import 'package:flutter/material.dart';
 import '../../domain/domain.dart';
 import '../format.dart';
 import '../l10n/app_text.dart';
+import '../record/figure.dart';
 import '../sport_text.dart';
 import '../tokens.dart';
+import '../widgets/shape_paint.dart';
 import 'activity_text.dart';
 
-/// Ligne d'une activité : sport, nom, date, puis distance · durée · allure (ou vitesse).
+/// Ligne d'une activité : forme du tracé, nom et sport, date · durée · allure, distance.
 ///
-/// Ne lit que le résumé (aucun tracé) : la liste reste légère avec 1 000 activités.
+/// Ne lit que le résumé et la forme déjà en mémoire : la liste reste légère avec 1 000 activités.
 class ActivityTile extends StatelessWidget {
   /// Crée la ligne.
-  const ActivityTile({super.key, required this.summary, required this.onTap});
+  const ActivityTile({
+    super.key,
+    required this.summary,
+    required this.onTap,
+    this.shape,
+    this.ready = true,
+  });
 
   /// Résumé affiché.
   final ActivitySummary summary;
 
+  /// Forme du tracé ; null : pas encore lue, ou illisible.
+  final TrackShape? shape;
+
+  /// Vrai quand les formes ont été lues.
+  final bool ready;
+
   /// Ouvre le détail.
   final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: SillageSizes.page,
+        vertical: SillageSizes.gap * 1.25,
+      ),
+      child: Row(
+        children: [
+          ShapeThumb(shape: shape, sport: summary.sport, ready: ready),
+          const SizedBox(width: SillageSizes.gap * 1.75),
+          Expanded(child: ActivityCaption(summary: summary)),
+          const SizedBox(width: SillageSizes.gap),
+          ValueText(
+            value: formatKm(summary.distance),
+            unit: AppText.of(context).unitKm,
+            size: SillageSizes.figureRow,
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Nom de la sortie et icône du sport ; dessous, date · durée · allure (ou vitesse).
+class ActivityCaption extends StatelessWidget {
+  /// Crée la légende ; [large] : pour la carte de la dernière sortie.
+  const ActivityCaption({super.key, required this.summary, this.large = false});
+
+  /// Résumé affiché.
+  final ActivitySummary summary;
+
+  /// Nom plus gros.
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
@@ -29,65 +79,73 @@ class ActivityTile extends StatelessWidget {
     final colors = SillageColors.of(context);
     final text = Theme.of(context).textTheme;
     final s = summary;
-    final figures = [
-      '${formatKm(s.distance)} ${t.unitKm}',
-      formatSeconds(s.moving),
-      '${speedOrPace(s.sport, s.avgSpeed)} ${speedOrPaceUnit(t, s.sport)}',
-    ].join('  ·  ');
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: SillageSizes.page,
-          vertical: SillageSizes.gap * 1.5,
-        ),
-        child: Row(
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
           children: [
-            CircleAvatar(
-              radius: SillageSizes.sportBadge / 2,
-              backgroundColor: colors.primarySoft,
-              child: Icon(
-                sportIcon(s.sport),
-                color: colors.primary,
-                semanticLabel: sportLabel(t, s.sport),
+            Flexible(
+              child: Text(
+                s.name.isEmpty ? sportLabel(t, s.sport) : s.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: (large ? text.titleLarge : text.titleMedium)?.copyWith(
+                  fontSize: large ? SillageSizes.blockTitle : null,
+                  color: colors.ink,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
-            const SizedBox(width: SillageSizes.gap * 1.5),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    s.name.isEmpty ? sportLabel(t, s.sport) : s.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.titleMedium?.copyWith(
-                      color: colors.ink,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  Text(listDate(s.start), style: text.bodySmall?.copyWith(color: colors.muted)),
-                  const SizedBox(height: SillageSizes.gap / 2),
-                  Text(
-                    figures,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: figureStyle.copyWith(
-                      fontSize: text.bodyMedium?.fontSize,
-                      color: colors.ink,
-                    ),
-                  ),
-                ],
-              ),
+            const SizedBox(width: SillageSizes.gap * 0.75),
+            Icon(
+              sportIcon(s.sport),
+              size: SillageSizes.page,
+              color: colors.muted,
+              semanticLabel: sportLabel(t, s.sport),
             ),
           ],
         ),
-      ),
+        const SizedBox(height: SillageSizes.gap / 4),
+        Text(
+          [listDay(s.start), formatSeconds(s.moving), measure(t, s.sport, s.avgSpeed)].join(' · '),
+          maxLines: 2, // grands caractères : l'allure passe à la ligne plutôt que d'être coupée
+          overflow: TextOverflow.ellipsis,
+          style: text.bodySmall?.copyWith(fontSize: SillageSizes.unitMin, color: colors.muted),
+        ),
+      ],
     );
   }
 }
 
-/// Totaux de la semaine en cours (lundi à dimanche, heure locale), d'après `weeklyTotals`.
+/// Titre d'un mois dans la liste.
+class MonthHeader extends StatelessWidget {
+  /// Crée le titre de [title] (« Décembre »).
+  const MonthHeader({super.key, required this.title});
+
+  /// Mois, avec l'année si ce n'est pas celle en cours.
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      SillageSizes.page,
+      SillageSizes.page,
+      SillageSizes.page,
+      SillageSizes.gap / 2,
+    ),
+    child: Text(
+      title,
+      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+        color: SillageColors.of(context).muted,
+        fontWeight: FontWeight.w500,
+      ),
+    ),
+  );
+}
+
+/// Totaux de la semaine en cours (lundi à dimanche, heure locale), d'après `weeklyTotals` : la
+/// distance en grand, la durée et le dénivelé à droite.
 ///
 /// Dénivelé : affiché seulement si au moins une sortie de la semaine en a un (sinon inconnu),
 /// marqué « partiel » si certaines n'en ont pas.
@@ -103,62 +161,48 @@ class WeekHeader extends StatelessWidget {
     final t = AppText.of(context);
     final colors = SillageColors.of(context);
     final text = Theme.of(context).textTheme;
-    Widget cell(String label, String value) => Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: text.labelMedium?.copyWith(color: colors.muted)),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              value,
-              style: figureStyle.copyWith(fontSize: SillageSizes.figureSmall, color: colors.ink),
-            ),
-          ),
-        ],
-      ),
+    Widget side(String label, String value, [String unit = '']) => Padding(
+      padding: const EdgeInsets.only(left: SillageSizes.page),
+      child: Figure(label: label, value: value, unit: unit, size: SillageSizes.chipIcon),
     );
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         SillageSizes.page,
-        SillageSizes.gap,
+        0,
         SillageSizes.page,
-        SillageSizes.gap,
+        SillageSizes.page,
       ),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(SillageSizes.radius),
-          border: Border.all(color: colors.line),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(SillageSizes.gap * 2),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '${t.activitiesWeekTitle} · ${t.activitiesWeekCount(total.count)}',
-                style: text.titleSmall?.copyWith(color: colors.ink, fontWeight: FontWeight.w600),
-              ),
-              // Semaine sans sortie : le titre suffit (pas de rangée de zéros).
-              if (total.count > 0) ...[
-                const SizedBox(height: SillageSizes.gap),
-                Row(
-                  children: [
-                    cell(t.figureDistance, '${formatKm(total.distance)} ${t.unitKm}'),
-                    cell(t.figureDuration, formatSeconds(total.moving)),
-                    if (total.elevationGain case final gain?)
-                      cell(
-                        total.elevationPartial ? t.figureElevationPartial : t.figureClimb,
-                        '${formatMeters(gain)} ${t.unitMeters}',
-                      ),
-                  ],
-                ),
-              ],
-            ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${t.activitiesWeekTitle} · ${t.activitiesWeekCount(total.count)}',
+            style: text.bodyMedium?.copyWith(color: colors.muted),
           ),
-        ),
+          // Semaine sans sortie : le titre suffit (pas de rangée de zéros).
+          if (total.count > 0) ...[
+            const SizedBox(height: SillageSizes.gap),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: ValueText(
+                    value: formatKm(total.distance),
+                    unit: t.unitKm,
+                    size: SillageSizes.figureHero,
+                  ),
+                ),
+                side(t.figureDuration, formatSeconds(total.moving)),
+                if (total.elevationGain case final gain?)
+                  side(
+                    total.elevationPartial ? t.figureElevationPartial : t.figureClimb,
+                    formatMeters(gain),
+                    t.unitMeters,
+                  ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }

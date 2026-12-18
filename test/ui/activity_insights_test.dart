@@ -8,6 +8,8 @@ import 'package:sillage/domain/domain.dart';
 import 'package:sillage/ui/activities/activity_detail_screen.dart';
 import 'package:sillage/ui/activities/detail_sections.dart';
 import 'package:sillage/ui/activities/speed_track.dart';
+import 'package:sillage/ui/activities/splits_table.dart';
+import 'package:sillage/ui/activities/track_curve.dart';
 import 'package:sillage/ui/l10n/app_text.dart';
 import 'package:sillage/ui/services.dart';
 import 'package:sillage/ui/tokens.dart';
@@ -92,7 +94,8 @@ void main() {
     expect(find.text('Zone 2 · 122–144'), findsOneWidget);
     expect(find.text('56 %'), findsOneWidget); // 1204 s sur 2155 s
     expect(find.text("Répartition de l'allure"), findsOneWidget);
-    expect(find.text('Temps en mouvement, en min/km.'), findsOneWidget);
+    expect(find.text('temps en mouvement'), findsOneWidget);
+    expect(find.text('à 10 % près'), findsOneWidget);
     expect(find.text('Meilleurs temps'), findsOneWidget);
     expect(find.text('1er sur 2'), findsWidgets);
     expect(find.text('Sorties de distance proche'), findsOneWidget);
@@ -105,7 +108,8 @@ void main() {
     expect(find.text('Allure équivalente à plat'), findsOneWidget);
     expect(find.text('Dérive cardiaque'), findsOneWidget);
     expect(find.text('Courbes'), findsOneWidget);
-    expect(find.textContaining('Puissance · moyenne'), findsOneWidget);
+    // Courbes : mêmes bornes pour toute la largeur, puissance et cadence comprises.
+    expect(find.byType(TrackCurve), findsNWidgets(5));
     expect(tester.takeException(), isNull);
   });
 
@@ -137,7 +141,59 @@ void main() {
     expect(find.text('Zones cardio'), findsNothing);
     expect(find.text("D'après la montre"), findsNothing);
     expect(find.text('Sorties de distance proche'), findsNothing);
-    expect(find.textContaining('de la plus lente à la plus rapide'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('de la plus lente à la plus rapide')), findsOneWidget);
+    expect(find.byType(TrackCurve), findsNWidgets(2)); // altitude et allure
+  });
+
+  testWidgets('carte repliée : le nom passe dans la barre, les boutons restent', (tester) async {
+    final a = watchRun();
+    await services.activities.save(a);
+    await show(tester, a.id);
+    tester.view.physicalSize = const Size(400, 800);
+    await tester.pumpAndSettle();
+    expect(find.text('Amiens'), findsOneWidget);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -700));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: find.byType(SliverAppBar), matching: find.text('Amiens')),
+      findsOneWidget,
+    );
+    expect(find.byTooltip('Actions').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('petit écran, grands caractères : rien ne déborde', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final a = watchRun();
+    await services.activities.save(a);
+    await show(tester, a.id);
+    tester.view.physicalSize = const Size(340, 12000);
+    await tester.pumpAndSettle();
+    expect(find.text('Autres chiffres'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  group('kilomètres autour de la moyenne', () {
+    test('plus rapide à droite, plus lent à gauche, sur le plus grand écart', () {
+      // 5:00, 5:30 et 4:45 /km autour de 5:00.
+      final gaps = splitGaps([1000 / 300, 1000 / 330, 1000 / 285], 1000 / 300, pace: true);
+      expect(gaps[0], closeTo(0, 1e-9));
+      expect(gaps[1], closeTo(-1, 1e-9));
+      expect(gaps[2], closeTo(0.5, 1e-9));
+    });
+
+    test('écarts minuscules : barres courtes ; kilomètre sans temps : aucune barre', () {
+      final gaps = splitGaps([1000 / 301, 0], 1000 / 300, pace: true);
+      expect(gaps, [closeTo(-0.1, 1e-9), null]); // 1 s sur 10
+      expect(splitGaps([7 + 0.5 / 3.6], 7, pace: false).single, closeTo(0.5, 1e-9));
+    });
+
+    test('graduations : six au plus, sur un pas rond', () {
+      expect(
+        [tickStep(1.2), tickStep(5), tickStep(12), tickStep(42.2), tickStep(130)],
+        [closeTo(0.2, 1e-9), 1, 2, 10, 50],
+      );
+    });
   });
 
   group('tracé coloré', () {

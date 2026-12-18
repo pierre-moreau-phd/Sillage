@@ -1,5 +1,5 @@
-/// Détail d'une activité : tracé coloré selon la vitesse, chiffres clés, records, segments ; le
-/// reste (kilomètres, courbes, zones, montre…) en liste. Menu : renommer, exporter en GPX, créer un segment, supprimer.
+/// Détail d'une activité : lecture, menu (renommer, exporter en GPX, créer un segment, supprimer)
+/// et tracés illisibles. Mise en page : `detail_page.dart`.
 library;
 
 import 'dart:async';
@@ -9,19 +9,13 @@ import 'package:flutter/material.dart';
 import '../error_text.dart';
 import '../l10n/app_text.dart';
 import '../services.dart';
-import '../sport_text.dart';
 import '../tokens.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/guarded.dart';
 import 'activity_actions.dart';
 import 'activity_detail_data.dart';
-import 'activity_text.dart';
-import 'detail_sections.dart';
-import 'insight_sections.dart';
+import 'detail_page.dart';
 import 'segment_create_screen.dart';
-import 'speed_track.dart';
-import 'stat_sections.dart';
-import 'track_map.dart';
 
 enum _Action { rename, export, save, segment, delete }
 
@@ -170,71 +164,22 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
         body: EmptyState(icon: Icons.route_outlined, title: t.activityGone, body: ''),
       );
     }
-    final colors = SillageColors.of(context);
-    final text = Theme.of(context).textTheme;
-    final a = d.activity, s = d.stats;
-    final title = a.name.isEmpty ? sportLabel(t, a.sport) : a.name;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-        actions: [
-          PopupMenuButton<_Action>(
-            tooltip: t.activityMenu,
-            onSelected: (action) => runGuarded(context, () => _act(action, d)),
-            itemBuilder: (_) => [
-              PopupMenuItem(value: _Action.rename, child: Text(t.activityRename)),
-              PopupMenuItem(value: _Action.export, child: Text(t.activityExport)),
-              PopupMenuItem(value: _Action.save, child: Text(t.activitySaveGpx)),
-              PopupMenuItem(value: _Action.segment, child: Text(t.activityCreateSegment)),
-              PopupMenuItem(
-                value: _Action.delete,
-                child: Text(t.activityDelete, style: TextStyle(color: colors.alert)),
-              ),
-            ],
+    return DetailPage(
+      detail: d,
+      mapTiles: widget.mapTiles,
+      onOpenSegment: widget.onOpenSegment,
+      menu: PopupMenuButton<_Action>(
+        tooltip: t.activityMenu,
+        onSelected: (action) => runGuarded(context, () => _act(action, d)),
+        itemBuilder: (_) => [
+          PopupMenuItem(value: _Action.rename, child: Text(t.activityRename)),
+          PopupMenuItem(value: _Action.export, child: Text(t.activityExport)),
+          PopupMenuItem(value: _Action.save, child: Text(t.activitySaveGpx)),
+          PopupMenuItem(value: _Action.segment, child: Text(t.activityCreateSegment)),
+          PopupMenuItem(
+            value: _Action.delete,
+            child: Text(t.activityDelete, style: TextStyle(color: SillageColors.of(context).alert)),
           ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          SillageSizes.page,
-          0,
-          SillageSizes.page,
-          SillageSizes.gapLarge,
-        ),
-        children: [
-          SizedBox(
-            height: SillageSizes.detailMap,
-            child: TrackMap(points: a.points, levels: d.insights.levels, tiles: widget.mapTiles),
-          ),
-          if (d.insights.speedRange case final range?) ...[
-            const SizedBox(height: SillageSizes.gap),
-            SpeedLegend(range: range, sport: a.sport),
-          ],
-          const SizedBox(height: SillageSizes.gap * 1.5),
-          Row(
-            children: [
-              Icon(sportIcon(a.sport), size: SillageSizes.chipIcon, color: colors.muted),
-              const SizedBox(width: SillageSizes.gap),
-              Expanded(
-                child: Text(
-                  '${sportLabel(t, a.sport)} · ${detailDate(t, a.start)}',
-                  style: text.bodyMedium?.copyWith(color: colors.muted),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: SillageSizes.gapLarge),
-          KeyFigures(stats: s, sport: a.sport, watch: a.watch),
-          SecondaryFigures(detail: d),
-          if (d.records.isNotEmpty) ...[
-            SectionTitle(t.activityRecordsTitle),
-            ...recordLines(t, d.records),
-          ],
-          if (d.efforts.isNotEmpty) ...[
-            SectionTitle(t.activitySegmentsTitle),
-            ...effortLines(t, d.efforts, widget.onOpenSegment),
-          ],
-          ...statSections(context, d),
         ],
       ),
     );

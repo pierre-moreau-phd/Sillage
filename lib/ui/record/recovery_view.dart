@@ -41,7 +41,7 @@ class RecoveryView extends StatelessWidget {
     final material = MaterialLocalizations.of(context);
     final started = pending.startedAt.toLocal();
     return Scaffold(
-      appBar: AppBar(title: Text(t.tabRecord), actions: const [SettingsButton()]),
+      appBar: TabAppBar(title: t.tabRecord),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(SillageSizes.page),

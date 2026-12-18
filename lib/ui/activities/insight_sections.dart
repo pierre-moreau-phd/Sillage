@@ -1,5 +1,4 @@
-/// Blocs d'analyse du détail : chiffres secondaires, zones, répartition, meilleurs temps,
-/// comparaison, montre.
+/// Blocs d'analyse du détail : zones, répartition, comparaison, montre, autres chiffres.
 library;
 
 import 'package:flutter/material.dart';
@@ -7,71 +6,19 @@ import 'package:flutter/material.dart';
 import '../../domain/domain.dart';
 import '../format.dart';
 import '../l10n/app_text.dart';
-import '../record/figure.dart';
 import '../sport_text.dart';
 import '../tokens.dart';
 import 'activity_detail_data.dart';
 import 'activity_text.dart';
-import 'charts_block.dart' show chartSmoothingSeconds;
 import 'detail_sections.dart';
-
-/// Cardio, cadence, puissance, calories et charge, trois par rangée ; seulement ce qui est connu.
-class SecondaryFigures extends StatelessWidget {
-  /// Crée les chiffres.
-  const SecondaryFigures({super.key, required this.detail});
-
-  /// Sortie affichée.
-  final ActivityDetail detail;
-
-  static const _perRow = 3;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AppText.of(context);
-    final (s, i, w) = (detail.stats, detail.insights, detail.activity.watch);
-    final items = [
-      if (s.avgHr != null) (t.activityAvgHr, '${s.avgHr}', t.activityHrUnit),
-      if (s.maxHr != null) (t.activityMaxHr, '${s.maxHr}', t.activityHrUnit),
-      if (i.avgCadence != null)
-        (t.figureCadence, '${i.avgCadence}', cadenceUnit(t, detail.activity.sport)),
-      if (i.avgPower != null) (t.figurePower, '${i.avgPower}', t.unitWatts),
-      if (w?.calories != null) (t.figureCalories, '${w!.calories}', t.unitKcal),
-      if (w?.trainingLoad != null) (t.figureLoad, formatMeters(w!.trainingLoad), ''),
-    ];
-    return Column(
-      children: [
-        for (var from = 0; from < items.length; from += _perRow)
-          Padding(
-            padding: const EdgeInsets.only(top: SillageSizes.gap * 2),
-            child: Row(
-              children: [
-                for (final (label, value, unit) in items.skip(from).take(_perRow))
-                  Expanded(
-                    child: Figure(
-                      label: label,
-                      value: value,
-                      unit: unit,
-                      size: SillageSizes.figureSmall,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
-}
 
 /// Passages par tranche : libellé, barre, temps, part.
 class BandBars extends StatelessWidget {
-  /// Crée les barres ; [note] : unité ou origine des tranches.
-  const BandBars({super.key, required this.bands, required this.note});
+  /// Crée les barres.
+  const BandBars({super.key, required this.bands});
 
   /// Tranches : libellé, secondes, couleur de la barre.
   final List<(String label, double seconds, Color color)> bands;
-
-  /// Précision sous les barres.
-  final String note;
 
   @override
   Widget build(BuildContext context) {
@@ -85,55 +32,54 @@ class BandBars extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(left, SillageSizes.gap / 2, 0, SillageSizes.gap / 2),
       child: child,
     );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    return Table(
+      columnWidths: const {
+        0: IntrinsicColumnWidth(),
+        1: FlexColumnWidth(),
+        2: IntrinsicColumnWidth(),
+        3: IntrinsicColumnWidth(),
+      },
+      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
       children: [
-        Table(
-          columnWidths: const {
-            0: IntrinsicColumnWidth(),
-            1: FlexColumnWidth(),
-            2: IntrinsicColumnWidth(),
-            3: IntrinsicColumnWidth(),
-          },
-          defaultVerticalAlignment: TableCellVerticalAlignment.middle,
-          children: [
-            for (final (label, seconds, color) in bands)
-              TableRow(
-                children: [
-                  padded(Text(label, style: cell)),
-                  padded(
-                    left: SillageSizes.gap * 1.5,
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: FractionallySizedBox(
-                        widthFactor: seconds > 0 ? (seconds / top).clamp(0.02, 1.0) : 0,
-                        child: Container(
-                          height: SillageSizes.splitBar,
-                          decoration: BoxDecoration(
-                            color: color,
-                            borderRadius: BorderRadius.circular(SillageSizes.splitBar / 2),
-                          ),
-                        ),
+        for (final (label, seconds, color) in bands)
+          TableRow(
+            children: [
+              padded(
+                Text(
+                  label,
+                  style: cell.copyWith(color: colors.muted, fontWeight: FontWeight.w500),
+                ),
+              ),
+              padded(
+                left: SillageSizes.gap * 1.5,
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: FractionallySizedBox(
+                    widthFactor: seconds > 0 ? (seconds / top).clamp(0.02, 1.0) : 0,
+                    child: Container(
+                      height: SillageSizes.splitBar,
+                      decoration: BoxDecoration(
+                        color: color,
+                        borderRadius: BorderRadius.circular(SillageSizes.splitBar / 2),
                       ),
                     ),
                   ),
-                  padded(
-                    left: SillageSizes.gap * 1.5,
-                    Text(formatSeconds(seconds), style: cell, textAlign: TextAlign.end),
-                  ),
-                  padded(
-                    left: SillageSizes.gap * 1.5,
-                    Text(
-                      '${formatMeters(total > 0 ? seconds / total * 100 : 0)} ${t.unitPercent}',
-                      style: cell.copyWith(color: colors.muted),
-                      textAlign: TextAlign.end,
-                    ),
-                  ),
-                ],
+                ),
               ),
-          ],
-        ),
-        SectionNote(note),
+              padded(
+                left: SillageSizes.gap * 1.5,
+                Text(formatSeconds(seconds), style: cell, textAlign: TextAlign.end),
+              ),
+              padded(
+                left: SillageSizes.gap * 1.5,
+                Text(
+                  '${formatMeters(total > 0 ? seconds / total * 100 : 0)} ${t.unitPercent}',
+                  style: cell.copyWith(color: colors.muted, fontWeight: FontWeight.w500),
+                  textAlign: TextAlign.end,
+                ),
+              ),
+            ],
+          ),
       ],
     );
   }
@@ -162,24 +108,10 @@ class SectionNote extends StatelessWidget {
   );
 }
 
-/// Meilleur temps de la sortie sur chaque distance, avec son rang parmi les sorties du sport.
-List<Widget> bestEffortLines(AppText t, ActivityDetail d) => [
-  for (final target in d.stats.bestEfforts.keys.toList()..sort())
-    DetailLine(
-      label: recordTargetLabel(t, target),
-      value: formatSeconds(d.stats.bestEfforts[target]!),
-      note: switch (d.ranks[target]) {
-        (final rank, final count) => t.activitySegmentRank(rank, count),
-        null => null,
-      },
-    ),
-  SectionNote(t.recordsElapsed),
-];
-
 /// Allure (ou vitesse) et cardio, face aux sorties de distance proche.
 List<Widget> comparisonLines(AppText t, ActivityDetail d, Comparison c) {
   final sport = d.activity.sport;
-  return [
+  return divided([
     DetailLine(
       label: speedOrPaceLabel(t, sport),
       value: measure(t, sport, d.stats.avgSpeed),
@@ -191,15 +123,14 @@ List<Widget> comparisonLines(AppText t, ActivityDetail d, Comparison c) {
         value: '${d.stats.avgHr} ${t.activityHrUnit}',
         note: t.activityCompareMean('${formatMeters(c.meanHr)} ${t.activityHrUnit}'),
       ),
-    SectionNote(t.activityCompareNote),
-  ];
+  ]);
 }
 
 /// Écart (m) en deçà duquel la distance de la montre n'est pas répétée à côté de celle affichée.
 const double _sameDistance = 10;
 
 /// Chiffres calculés par la montre, tels quels ; vide si elle n'en donne aucun.
-List<Widget> watchLines(AppText t, WatchData w, Activity a, ActivityStats s) => [
+List<Widget> watchLines(AppText t, WatchData w, Activity a, ActivityStats s) => divided([
   if (w.distance case final v? when (v - s.distance).abs() >= _sameDistance)
     DetailLine(
       label: t.watchDistance,
@@ -224,11 +155,10 @@ List<Widget> watchLines(AppText t, WatchData w, Activity a, ActivityStats s) => 
       value: '${formatDecimal(v)} ${t.unitPercent}',
       note: t.watchVerticalRatioNote,
     ),
-  if (a.points.first.odometer != null) SectionNote(t.watchMeasures),
-];
+]);
 
 /// Chiffres secondaires : temps total, vitesse ou allure max, arrêts, altitudes, effort, origine.
-List<Widget> moreLines(AppText t, Activity a, ActivityStats s, ActivityInsights i) => [
+List<Widget> moreLines(AppText t, Activity a, ActivityStats s, ActivityInsights i) => divided([
   DetailLine(label: t.activityElapsed, value: formatSeconds(s.elapsed)),
   if (s.elapsed - s.moving >= 1)
     DetailLine(label: t.activityStopped, value: formatSeconds(s.elapsed - s.moving)),
@@ -241,12 +171,14 @@ List<Widget> moreLines(AppText t, Activity a, ActivityStats s, ActivityInsights 
     ),
   if (showsSpeed(a.sport))
     DetailLine(
-      label: t.activityMaxSpeed(chartSmoothingSeconds),
+      label: t.activityMaxSpeed,
+      note: t.activityMaxNote(maxSpeedWindowSeconds.round()),
       value: '${s.maxSpeed > 0 ? formatKmh(s.maxSpeed) : unknownValue} ${t.unitKmh}',
     )
   else
     DetailLine(
-      label: t.activityMaxPace(chartSmoothingSeconds),
+      label: t.activityMaxPace,
+      note: t.activityMaxNote(maxSpeedWindowSeconds.round()),
       value: '${formatPace(s.maxSpeed > 0 ? 1000 / s.maxSpeed : null)} ${t.unitPace}',
     ),
   DetailLine(
@@ -279,5 +211,4 @@ List<Widget> moreLines(AppText t, Activity a, ActivityStats s, ActivityInsights 
     DetailLine(label: t.activityMaxCadence, value: '${i.maxCadence} ${cadenceUnit(t, a.sport)}'),
   if (i.maxPower != null)
     DetailLine(label: t.activityMaxPower, value: '${i.maxPower} ${t.unitWatts}'),
-  DetailLine(label: t.activitySource(a.source), value: ''),
-];
+]);

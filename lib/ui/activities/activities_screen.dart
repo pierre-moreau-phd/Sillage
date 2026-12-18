@@ -1,5 +1,5 @@
-/// Onglet Activités : totaux de la semaine, puis les sorties de la plus récente à la plus
-/// ancienne ; un toucher ouvre le détail ; tirer vers le bas synchronise Garmin.
+/// Onglet Activités : totaux de la semaine, dernière sortie avec sa carte, puis les autres par
+/// mois ; un toucher ouvre le détail ; tirer vers le bas synchronise Garmin.
 library;
 
 import 'dart:async';
@@ -12,13 +12,16 @@ import '../l10n/app_text.dart';
 import '../services.dart';
 import '../settings/garmin_text.dart';
 import '../sport_text.dart';
+import '../tokens.dart';
 import '../widgets/day_watch.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/guarded.dart';
 import '../widgets/settings_button.dart';
 import 'activity_actions.dart';
 import 'activity_detail_screen.dart';
+import 'activity_text.dart';
 import 'activity_tile.dart';
+import 'latest_card.dart';
 
 /// Liste des activités, relue à chaque changement (`ActivityRepository.changes`).
 class ActivitiesScreen extends StatefulWidget {
@@ -51,6 +54,7 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> with DayWatch {
   StreamSubscription<void>? _changes;
   late AppServices _services;
   _ListState? _state;
+  Map<String, TrackShape>? _shapes;
   Object? _error;
   int _generation = 0;
 
@@ -90,6 +94,9 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> with DayWatch {
         _state = _ListState.of(items, now());
         _error = null;
       });
+      // Après la liste : les chiffres n'attendent pas la lecture des tracés.
+      final shapes = await _services.shapes.of([for (final s in items) s.id]);
+      if (mounted && generation == _generation) setState(() => _shapes = shapes);
     } on Object catch (e) {
       if (!mounted || generation != _generation) return;
       setState(() => _error = e);
@@ -150,16 +157,29 @@ class _ActivitiesScreenState extends State<ActivitiesScreen> with DayWatch {
       // Construction paresseuse : seules les lignes visibles existent (critère 6).
       body = ListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
-        itemCount: state.items.length + 1,
+        padding: const EdgeInsets.only(bottom: SillageSizes.gapLarge),
+        itemCount: state.rows.length + 2,
         itemBuilder: (context, i) {
           if (i == 0) return WeekHeader(total: state.week);
-          final s = state.items[i - 1];
-          return ActivityTile(key: ValueKey(s.id), summary: s, onTap: () => _open(s));
+          if (i == 1) {
+            final s = state.items.first;
+            return LatestCard(summary: s, mapTiles: widget.mapTiles, onTap: () => _open(s));
+          }
+          return switch (state.rows[i - 2]) {
+            (final String month, _) => MonthHeader(title: month),
+            (_, final s) => ActivityTile(
+              key: ValueKey(s.id),
+              summary: s,
+              shape: _shapes?[s.id],
+              ready: _shapes != null,
+              onTap: () => _open(s),
+            ),
+          };
         },
       );
     }
     return Scaffold(
-      appBar: AppBar(title: Text(t.tabActivities), actions: const [SettingsButton()]),
+      appBar: TabAppBar(title: t.tabActivities),
       body: RefreshIndicator(onRefresh: _refresh, child: body),
     );
   }
@@ -183,14 +203,27 @@ class _Scrollable extends StatelessWidget {
   );
 }
 
-/// Résumés et totaux de la semaine, calculés une fois par lecture (pas à chaque image).
+/// Résumés, lignes et totaux de la semaine, calculés une fois par lecture (pas à chaque image).
 class _ListState {
-  const _ListState(this.items, this.week);
+  const _ListState(this.items, this.rows, this.week);
 
   factory _ListState.of(List<ActivitySummary> items, DateTime now) {
-    return _ListState(items, weeklyTotals(items, weeks: 1, now: now).single);
+    final rows = <(String?, ActivitySummary)>[];
+    (int, int)? month;
+    for (final s in items.skip(1)) {
+      final local = s.start.toLocal();
+      if ((local.year, local.month) != month) rows.add((monthTitle(local, now), s));
+      month = (local.year, local.month);
+      rows.add((null, s));
+    }
+    return _ListState(items, rows, weeklyTotals(items, weeks: 1, now: now).single);
   }
 
+  /// De la plus récente (la carte du haut) à la plus ancienne.
   final List<ActivitySummary> items;
+
+  /// Lignes sous la carte : titre du mois (texte non nul) avant sa première sortie, puis sorties.
+  final List<(String?, ActivitySummary)> rows;
+
   final PeriodTotal week;
 }

@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../l10n/app_text.dart';
 import '../map_tiles.dart';
 import '../tokens.dart';
 
@@ -36,9 +35,11 @@ class _SegmentMapState extends State<SegmentMap> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = SillageColors.of(context);
+    // Fond de carte clair dans les deux thèmes : couleurs du thème clair par-dessus.
+    const colors = SillageColors.light;
+    final empty = SillageColors.of(context).line;
     final line = [for (final (lat, lon) in widget.path) LatLng(lat, lon)];
-    if (line.isEmpty) return ColoredBox(color: colors.line);
+    if (line.isEmpty) return ColoredBox(color: empty);
     return ClipRRect(
       borderRadius: BorderRadius.circular(SillageSizes.radius),
       child: FlutterMap(
@@ -48,16 +49,11 @@ class _SegmentMapState extends State<SegmentMap> {
             padding: const EdgeInsets.all(SillageSizes.mapFitPadding),
             maxZoom: SillageSizes.segmentMapMaxZoom,
           ),
-          backgroundColor: colors.line,
+          backgroundColor: empty,
           interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
         ),
         children: [
-          if (_tiles case final tiles?)
-            TileLayer(
-              urlTemplate: osmTileUrl,
-              userAgentPackageName: osmUserAgentPackage,
-              tileProvider: tiles.provider,
-            ),
+          if (_tiles case final tiles?) OsmLayer(tiles: tiles),
           PolylineLayer(
             polylines: [
               Polyline(points: line, color: colors.track, strokeWidth: SillageSizes.trackWidth),
@@ -81,7 +77,7 @@ class _SegmentMapState extends State<SegmentMap> {
               ),
             ],
           ),
-          SimpleAttributionLayer.singleLink(text: AppText.of(context).mapAttribution),
+          const OsmCredit(),
         ],
       ),
     );
