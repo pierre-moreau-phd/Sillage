@@ -7,7 +7,7 @@ développeurs sous-agents dans des worktrees, relecteur indépendant.
 
 - **0.6.0 (S12) finie** : « Envoyer à la montre » ouvre le circuit dans Garmin Connect (décision 009 ; montre de
   Pierre : vívoactive 6). 397 tests. Remise du fichier essayée sur l'émulateur avec une appli réceptrice d'essai, pas
-  avec le vrai Garmin Connect. À installer sur le Pixel à l'accord de Pierre.
+  avec le vrai Garmin Connect. Installée sur le Pixel 8a le 18-12 avec son accord ; premier envoi réel attendu.
 - **0.5.0 (S9 à S11) finie** : onglets Activités, Enregistrer, Progrès ; Réglages depuis chaque onglet ; circuits
   proposés (décision 008) ; statistiques en liste. 396 tests. Installée sur le Pixel 8a le 18-12 avec son accord.
 - **0.4.0 (S8) finie** : dénivelé de Garmin Connect (décision 007), 376 tests. Installée sur le Pixel 8a le
@@ -30,7 +30,7 @@ Réglages › Garmin, champ touché, puis
 
 ## Suite
 
-1. Sur le Pixel 8a : 0.5.0 depuis le 18-12. Toute nouvelle installation : accord de Pierre. Retour de Pierre sur
+1. Sur le Pixel 8a : 0.6.0 depuis le 18-12. Toute nouvelle installation : accord de Pierre. Retour de Pierre sur
    les nouveaux écrans. Sortie réelle avec Sillage et la montre en même temps
    (distance, durée, D+ ; l'émulateur fige l'altitude).
 2. Importer la vraie archive Strava de Pierre (format des dates et en-têtes à confirmer).
