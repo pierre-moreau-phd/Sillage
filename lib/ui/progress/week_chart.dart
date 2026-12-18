@@ -23,7 +23,7 @@ class WeekVolume extends StatelessWidget {
   });
 
   /// Totaux par semaine, la dernière contient aujourd'hui.
-  final List<WeekTotal> weeks;
+  final List<PeriodTotal> weeks;
 
   /// Indice de la semaine choisie dans [weeks].
   final int selected;
@@ -42,7 +42,7 @@ class WeekVolume extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          selected == weeks.length - 1 ? t.progressThisWeek : t.progressWeekOf(week.weekStart),
+          selected == weeks.length - 1 ? t.progressThisWeek : t.progressWeekOf(week.start),
           style: text.titleSmall?.copyWith(color: colors.muted),
         ),
         Text.rich(
@@ -80,8 +80,8 @@ class WeekVolume extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(t.progressDateShort(weeks.first.weekStart), style: text.labelSmall),
-            Text(t.progressDateShort(weeks.last.weekStart), style: text.labelSmall),
+            Text(t.progressDateShort(weeks.first.start), style: text.labelSmall),
+            Text(t.progressDateShort(weeks.last.start), style: text.labelSmall),
           ],
         ),
       ],

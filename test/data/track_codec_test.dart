@@ -17,6 +17,8 @@ void main() {
         ele: -12.345,
         accuracy: 3.5,
         hr: 152,
+        cadence: 172,
+        power: 0,
       ),
       TrackPoint(time: DateTime.utc(2026, 12, 1, 9, 0, 2), lat: 0, lon: 179.9999999, ele: 8848.86),
     ];
@@ -27,6 +29,8 @@ void main() {
       expect(back[i].lat, closeTo(points[i].lat, 1e-7));
       expect(back[i].lon, closeTo(points[i].lon, 1e-7));
       expect(back[i].hr, points[i].hr);
+      expect(back[i].cadence, points[i].cadence);
+      expect(back[i].power, points[i].power);
       expect(back[i].ele == null, points[i].ele == null);
       expect(back[i].accuracy == null, points[i].accuracy == null);
     }
@@ -34,6 +38,30 @@ void main() {
     expect(back[2].ele, closeTo(8848.86, 0.005));
     expect(back[1].accuracy, 3.5);
     expect(back.first.time.isUtc, isTrue);
+  });
+
+  test('version 1 (sans cadence ni puissance) : toujours lisible', () {
+    final points = sampleActivity().points;
+    final bytes = encodeTrack(points);
+    expect(bytes[4], 2);
+    bytes[4] = 1; // mêmes octets : la version 1 ignorait seulement les deux nouveaux drapeaux
+    expect(decodeTrack(bytes), hasLength(points.length));
+    expect(decodeTrackPath(bytes), hasLength(points.length));
+  });
+
+  test('chemin seul : cadence et puissance sautées', () {
+    final points = [
+      for (var i = 0; i < 3; i++)
+        TrackPoint(
+          time: DateTime.utc(2026, 12, 1, 9, 0, i),
+          lat: 48.0 + i,
+          lon: 2,
+          hr: 140,
+          cadence: 170,
+          power: 300,
+        ),
+    ];
+    expect(decodeTrackPath(encodeTrack(points)), [(48.0, 2.0), (49.0, 2.0), (50.0, 2.0)]);
   });
 
   test('coordonnées à 7 décimales relues à l’identique (cas des fichiers GPX)', () {

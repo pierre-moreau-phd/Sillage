@@ -174,6 +174,7 @@ class GarminSyncResult {
   const GarminSyncResult(
     this.outcome, {
     this.added = 0,
+    this.completed = 0,
     this.skipped = 0,
     this.noTrack = 0,
     this.issues = const [],
@@ -185,6 +186,9 @@ class GarminSyncResult {
 
   /// Sorties ajoutées ; doublons ignorés (déjà dans Sillage) ; séances sans tracé ignorées.
   final int added, skipped, noTrack;
+
+  /// Sorties déjà rangées, relues pour y ajouter les chiffres de la montre.
+  final int completed;
 
   /// Sorties refusées (fichier illisible, sans position, absent), avec leur raison.
   final List<ImportIssue> issues;

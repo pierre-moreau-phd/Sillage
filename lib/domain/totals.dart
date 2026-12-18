@@ -97,11 +97,11 @@ class ActivitySummary {
       Object.hash(id, sport, name, start, distance, moving, elevationGain, avgSpeed);
 }
 
-/// Totaux d'une semaine (du lundi au dimanche).
-class WeekTotal {
+/// Totaux d'une période : semaine (du lundi au dimanche), mois, année…
+class PeriodTotal {
   /// Crée un total.
-  const WeekTotal({
-    required this.weekStart,
+  const PeriodTotal({
+    required this.start,
     required this.distance,
     required this.moving,
     required this.elevationGain,
@@ -109,8 +109,8 @@ class WeekTotal {
     this.elevationPartial = false,
   });
 
-  /// Lundi 00:00, en heure locale.
-  final DateTime weekStart;
+  /// Début de la période (00:00, heure locale) : le lundi, le 1er du mois…
+  final DateTime start;
 
   /// Distance totale, en mètres.
   final double distance;
@@ -122,7 +122,7 @@ class WeekTotal {
   /// (inconnu, pas 0 : relecture S4 4.3).
   final double? elevationGain;
 
-  /// Vrai si certaines activités de la semaine, pas toutes, ont une altitude : la somme est
+  /// Vrai si certaines activités de la période, pas toutes, ont une altitude : la somme est
   /// partielle.
   final bool elevationPartial;
 
@@ -131,8 +131,8 @@ class WeekTotal {
 
   @override
   bool operator ==(Object other) =>
-      other is WeekTotal &&
-      other.weekStart == weekStart &&
+      other is PeriodTotal &&
+      other.start == start &&
       other.distance == distance &&
       other.moving == moving &&
       other.elevationGain == elevationGain &&
@@ -140,55 +140,81 @@ class WeekTotal {
       other.count == count;
 
   @override
-  int get hashCode => Object.hash(weekStart, distance, moving, elevationGain, count);
+  int get hashCode => Object.hash(start, distance, moving, elevationGain, count);
 }
 
 /// Totaux des [weeks] dernières semaines, la plus ancienne d'abord ; la dernière est celle qui
 /// contient [now]. Semaines du lundi au dimanche en heure locale, d'après le départ de chaque
 /// activité. Les semaines vides sont présentes (totaux à 0) : la liste a toujours [weeks]
 /// éléments.
-List<WeekTotal> weeklyTotals(
+List<PeriodTotal> weeklyTotals(
   Iterable<ActivitySummary> all, {
   int weeks = 12,
   required DateTime now,
 }) {
-  if (weeks <= 0) return const [];
-  final monday = _mondayOf(now);
-  final starts = [
+  final monday = mondayOf(now);
+  return _byPeriod(all, mondayOf, [
     for (var k = weeks - 1; k >= 0; k--) DateTime(monday.year, monday.month, monday.day - 7 * k),
-  ];
-  final index = {for (var i = 0; i < weeks; i++) starts[i]: i};
-  final distance = List<double>.filled(weeks, 0), moving = List<double>.filled(weeks, 0);
-  final gain = List<double?>.filled(weeks, null), count = List<int>.filled(weeks, 0);
-  final withoutGain = List<int>.filled(weeks, 0);
-  for (final s in all) {
-    final i = index[_mondayOf(s.start)];
-    if (i == null) continue;
-    distance[i] += s.distance;
-    moving[i] += s.moving;
-    final g = s.elevationGain;
-    if (g == null) {
-      withoutGain[i]++;
-    } else {
-      gain[i] = (gain[i] ?? 0) + g;
-    }
-    count[i]++;
+  ]);
+}
+
+/// Totaux des [months] derniers mois civils (heure locale), mêmes règles que [weeklyTotals].
+List<PeriodTotal> monthlyTotals(
+  Iterable<ActivitySummary> all, {
+  int months = 12,
+  required DateTime now,
+}) {
+  final local = now.toLocal();
+  return _byPeriod(all, _monthOf, [
+    for (var k = months - 1; k >= 0; k--) DateTime(local.year, local.month - k),
+  ]);
+}
+
+/// Total de [all], rangé au début [start].
+PeriodTotal totalOf(Iterable<ActivitySummary> all, DateTime start) =>
+    _byPeriod(all, (_) => start, [start]).single;
+
+/// Somme de chaque période qui commence à l'un des [starts] ; [startOf] donne celle d'un départ.
+List<PeriodTotal> _byPeriod(
+  Iterable<ActivitySummary> all,
+  DateTime Function(DateTime) startOf,
+  List<DateTime> starts,
+) {
+  final groups = {for (final s in starts) s: <ActivitySummary>[]};
+  for (final a in all) {
+    groups[startOf(a.start)]?.add(a);
   }
-  return [
-    for (var i = 0; i < weeks; i++)
-      WeekTotal(
-        weekStart: starts[i],
-        distance: distance[i],
-        moving: moving[i],
-        elevationGain: gain[i],
-        count: count[i],
-        elevationPartial: gain[i] != null && withoutGain[i] > 0,
-      ),
-  ];
+  return [for (final MapEntry(key: start, value: group) in groups.entries) _sum(start, group)];
+}
+
+PeriodTotal _sum(DateTime start, List<ActivitySummary> group) {
+  var distance = 0.0, moving = 0.0, known = 0;
+  double? gain;
+  for (final a in group) {
+    distance += a.distance;
+    moving += a.moving;
+    if (a.elevationGain case final g?) {
+      gain = (gain ?? 0) + g;
+      known++;
+    }
+  }
+  return PeriodTotal(
+    start: start,
+    distance: distance,
+    moving: moving,
+    elevationGain: gain,
+    count: group.length,
+    elevationPartial: gain != null && known < group.length,
+  );
 }
 
 /// Lundi 00:00, heure locale, de la semaine de [t].
-DateTime _mondayOf(DateTime t) {
+DateTime mondayOf(DateTime t) {
   final local = t.toLocal();
   return DateTime(local.year, local.month, local.day - (local.weekday - 1));
+}
+
+DateTime _monthOf(DateTime t) {
+  final local = t.toLocal();
+  return DateTime(local.year, local.month);
 }

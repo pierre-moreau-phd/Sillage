@@ -80,6 +80,7 @@ PreparedActivity prepareActivity(
     points: points,
     pauses: a.pauses,
     source: a.source,
+    watch: a.watch,
   );
   return PreparedActivity(stored, stats(stored, autoPause: autoPause), track, [
     for (final s in segments)

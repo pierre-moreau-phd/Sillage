@@ -7,6 +7,7 @@ import 'dart:math';
 
 import 'equality.dart';
 import 'sport.dart';
+import 'watch.dart';
 
 /// Un point GPS.
 class TrackPoint {
@@ -18,6 +19,8 @@ class TrackPoint {
     this.ele,
     this.accuracy,
     this.hr,
+    this.cadence,
+    this.power,
   });
 
   /// Instant du point, en UTC.
@@ -38,6 +41,13 @@ class TrackPoint {
   /// Fréquence cardiaque en battements par minute, si le fichier en contient.
   final int? hr;
 
+  /// Cadence : pas par minute (les deux pieds) à pied, tours par minute à vélo ; null si le
+  /// fichier n'en a pas ou à l'arrêt.
+  final int? cadence;
+
+  /// Puissance en watts (mesurée par la montre ou un capteur), si le fichier en contient.
+  final int? power;
+
   @override
   bool operator ==(Object other) =>
       other is TrackPoint &&
@@ -46,10 +56,12 @@ class TrackPoint {
       other.lon == lon &&
       other.ele == ele &&
       other.accuracy == accuracy &&
-      other.hr == hr;
+      other.hr == hr &&
+      other.cadence == cadence &&
+      other.power == power;
 
   @override
-  int get hashCode => Object.hash(time, lat, lon, ele, accuracy, hr);
+  int get hashCode => Object.hash(time, lat, lon, ele, accuracy, hr, cadence, power);
 
   @override
   String toString() => 'TrackPoint(${time.toIso8601String()}, $lat, $lon, ele: $ele)';
@@ -108,6 +120,7 @@ class Activity {
     required this.points,
     this.pauses = const [],
     required this.source,
+    this.watch,
   });
 
   /// Identifiant aléatoire de 16 caractères hexadécimaux (voir [newId]).
@@ -134,16 +147,21 @@ class Activity {
   /// Origine : une des valeurs de [ActivitySource] (`record`, `gpx`, `tcx`, `fit`).
   final String source;
 
+  /// Chiffres calculés par la montre ; null si la sortie n'en vient pas (ou n'a pas été relue).
+  final WatchData? watch;
+
   /// Copie avec un autre nom ou un autre sport (renommer, corriger le sport).
-  Activity copyWith({String? name, Sport? sport, String? source}) => Activity(
-    id: id,
-    sport: sport ?? this.sport,
-    name: name ?? this.name,
-    start: start,
-    points: points,
-    pauses: pauses,
-    source: source ?? this.source,
-  );
+  Activity copyWith({String? id, String? name, Sport? sport, String? source, WatchData? watch}) =>
+      Activity(
+        id: id ?? this.id,
+        sport: sport ?? this.sport,
+        name: name ?? this.name,
+        start: start,
+        points: points,
+        pauses: pauses,
+        source: source ?? this.source,
+        watch: watch ?? this.watch,
+      );
 
   @override
   bool operator ==(Object other) =>
@@ -153,12 +171,21 @@ class Activity {
       other.name == name &&
       other.start == start &&
       other.source == source &&
+      other.watch == watch &&
       sameItems(other.pauses, pauses) &&
       sameItems(other.points, points);
 
   @override
-  int get hashCode =>
-      Object.hash(id, sport, name, start, source, Object.hashAll(pauses), Object.hashAll(points));
+  int get hashCode => Object.hash(
+    id,
+    sport,
+    name,
+    start,
+    source,
+    watch,
+    Object.hashAll(pauses),
+    Object.hashAll(points),
+  );
 
   @override
   String toString() => 'Activity($id, ${sport.name}, "$name", ${points.length} points)';

@@ -1,0 +1,82 @@
+/// Relecture des sorties Garmin rangées avant S6 : leur fichier est téléchargé une fois de plus
+/// pour y prendre cadence, puissance et chiffres de la montre.
+library;
+
+import '../../domain/domain.dart' show FileFormatException;
+import '../activity_repository.dart' show duplicateTolerance;
+import '../garmin_outings.dart';
+import '../importer.dart';
+import 'garmin_activity.dart';
+import 'garmin_api.dart';
+import 'garmin_session.dart';
+
+/// Complète au plus [limit] sorties ; rend leur nombre. [keepGoing] faux : arrêt avant la
+/// suivante (clé retirée).
+///
+/// Une sortie absente de la liste Garmin, ou au fichier illisible, n'est plus redemandée. Une
+/// coupure réseau laisse le reste pour la synchro suivante ; seul un 429 remonte
+/// (`GarminException`), pour que la synchro attende.
+Future<int> completeGarminOutings(
+  GarminSession session,
+  ActivityImporter importer,
+  String key, {
+  required int pageSize,
+  required int maxPages,
+  required int limit,
+  required bool Function() keepGoing,
+}) async {
+  final activities = importer.activities;
+  final old = await activities.withoutWatchData();
+  if (old.isEmpty) return 0;
+  var completed = 0;
+  try {
+    final listed = await session.listSince(
+      key,
+      old.first.start.subtract(const Duration(days: 1)).toLocal(),
+      pageSize: pageSize,
+      maxPages: maxPages,
+    );
+    final whole = listed.length < pageSize * maxPages;
+    for (final outing in old.take(limit)) {
+      if (!keepGoing()) break;
+      final match = listed
+          .where((a) => a.start.difference(outing.start).abs() <= duplicateTolerance)
+          .firstOrNull;
+      if (match == null) {
+        if (whole) await activities.markWatchDataRead(outing.id);
+        continue;
+      }
+      if (await _complete(session, importer, key, outing, match)) {
+        completed++;
+      } else {
+        await activities.markWatchDataRead(outing.id);
+      }
+    }
+  } on GarminException catch (e) {
+    if (e.error == GarminError.rateLimited) rethrow;
+  } finally {
+    if (completed > 0) activities.notifyChanged();
+  }
+  return completed;
+}
+
+Future<bool> _complete(
+  GarminSession session,
+  ActivityImporter importer,
+  String key,
+  StoredOuting outing,
+  GarminActivity a,
+) async {
+  try {
+    final file = garminActivityFile(
+      a.id,
+      await session.call(key, (t) => session.api.download(t, a.id)),
+    );
+    return await importer.reimport(outing, file.name, file.bytes, vo2max: a.vo2max);
+  } on FileFormatException {
+    return false;
+  } on GarminException catch (e) {
+    if (e.error != GarminError.notFound) rethrow;
+    return false;
+  }
+}

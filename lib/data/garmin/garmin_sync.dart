@@ -4,11 +4,11 @@ library;
 
 import 'dart:async';
 
-import '../../domain/domain.dart' show ActivitySource, FileFormatException;
 import '../import_report.dart';
 import '../importer.dart';
-import 'garmin_activity.dart';
 import 'garmin_api.dart';
+import 'garmin_complete.dart';
+import 'garmin_import.dart';
 import 'garmin_session.dart';
 import 'garmin_status.dart';
 import 'key_vault.dart';
@@ -182,11 +182,12 @@ class GarminSync {
     if (retryAt != null && now.isBefore(retryAt)) {
       return const GarminSyncResult(GarminSyncOutcome.waiting, error: GarminError.rateLimited);
     }
-    var added = 0, skipped = 0, noTrack = 0;
+    var added = 0, completed = 0, skipped = 0, noTrack = 0;
     final issues = <ImportIssue>[];
     GarminSyncResult result(GarminSyncOutcome outcome, [GarminError? e]) => GarminSyncResult(
       outcome,
       added: added,
+      completed: completed,
       skipped: skipped,
       noTrack: noTrack,
       issues: issues,
@@ -230,7 +231,7 @@ class GarminSync {
         if (a.hasTrack == false) {
           noTrack++; // `hasPolyline` faux : rien à télécharger
         } else {
-          final report = await _importOne(key, a, defaultName);
+          final report = await importGarminOuting(_session, importer, key, a, defaultName);
           added += report.imported.length;
           skipped += report.skipped.length;
           for (final issue in report.issues) {
@@ -250,6 +251,15 @@ class GarminSync {
         await status.setSeen(seen, from.millisecondsSinceEpoch);
       }
       await status.setSeen(seen, from.millisecondsSinceEpoch);
+      completed = await completeGarminOutings(
+        _session,
+        importer,
+        key,
+        pageSize: pageSize,
+        maxPages: maxPages,
+        limit: maxDownloads,
+        keepGoing: () => _keyGeneration == generation,
+      );
       if (_keyGeneration != generation) return result(GarminSyncOutcome.noKey);
       await status.succeeded(_now(), added: added, noTrack: noTrack, failed: issues.length);
       return result(GarminSyncOutcome.done);
@@ -269,32 +279,6 @@ class GarminSync {
     } on Object {
       await status.failed(GarminError.local, _now()).catchError((Object _) {});
       return const GarminSyncResult(GarminSyncOutcome.failed, error: GarminError.local);
-    }
-  }
-
-  /// Télécharge et importe une activité ; un fichier absent ou illisible devient une erreur du
-  /// rapport (le curseur avance quand même : on ne bute pas sur elle à chaque synchro).
-  Future<ImportReport> _importOne(String key, GarminActivity a, DefaultName defaultName) async {
-    final label = a.name ?? ''; // sans nom : l'écran la nomme (relecture S4 6.1)
-    ImportReport refused(ImportIssue issue) =>
-        ImportReport(imported: const [], skipped: const [], issues: [issue]);
-    try {
-      final download = await _session.call(key, (t) => _session.api.download(t, a.id));
-      final file = garminActivityFile(a.id, download);
-      return await importer.importBytes(
-        file.name,
-        file.bytes,
-        label: label,
-        name: a.name,
-        sport: a.sport,
-        source: ActivitySource.garmin,
-        defaultName: defaultName,
-      );
-    } on FileFormatException catch (e) {
-      return refused(ImportIssue(label, ImportIssueKind.invalid, e.message, e.error));
-    } on GarminException catch (e) {
-      if (e.error != GarminError.notFound) rethrow;
-      return refused(ImportIssue(label, ImportIssueKind.unavailable));
     }
   }
 }

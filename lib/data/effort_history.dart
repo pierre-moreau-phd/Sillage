@@ -32,6 +32,20 @@ extension EffortHistory on ActivityRepository {
     return best;
   }
 
+  /// Rang (1 = le plus rapide) de la sortie [id] sur chaque distance qu'elle atteint, et nombre
+  /// de sorties de [sport] qui l'ont atteinte, toutes dates confondues.
+  Future<Map<int, (int rank, int count)>> bestEffortRanks(Sport sport, String id) async {
+    final rows = await _bestEffortRows('WHERE sport = ?', [sport.name]);
+    final mine = rows.where((r) => r.id == id).firstOrNull?.efforts ?? const <int, double>{};
+    return {
+      for (final MapEntry(key: target, value: seconds) in mine.entries)
+        target: (
+          1 + rows.where((r) => (r.efforts[target] ?? double.infinity) < seconds).length,
+          rows.where((r) => r.efforts.containsKey(target)).length,
+        ),
+    };
+  }
+
   /// Records personnels (`personalRecords` du domaine) sur toutes les activités, d'après les
   /// mêmes morceaux `bestEfforts` (lot S3b, écran Records).
   ///

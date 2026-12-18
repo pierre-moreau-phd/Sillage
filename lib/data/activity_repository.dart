@@ -80,6 +80,19 @@ class ActivityRepository {
     return rows.isEmpty ? null : statsFromRow(rows.first);
   }
 
+  /// Analyse détaillée de [a], calculée hors du fil de l'interface avec la pause automatique de
+  /// ses statistiques (le réglage, pour une sortie rangée avant qu'elle soit retenue).
+  Future<ActivityInsights> insights(Activity a) async {
+    final rows = await store.db.query(
+      'activities',
+      columns: ['auto_pause'],
+      where: 'id = ?',
+      whereArgs: [a.id],
+    );
+    final stored = rows.firstOrNull?['auto_pause'] as int?;
+    return _insightsTask(_worker, a, stored == null ? await settings.autoPause() : stored == 1);
+  }
+
   /// Passages de l'activité [id] sur les segments, dans l'ordre du temps.
   Future<List<SegmentEffort>> efforts(String id) async {
     final rows = await store.db.query(
@@ -181,6 +194,9 @@ class PreparationContext {
   /// Segments existants (tous sports).
   final List<Segment> segments;
 }
+
+Future<ActivityInsights> _insightsTask(Worker worker, Activity a, bool autoPause) =>
+    worker(() => computeInsights(a, autoPause: autoPause));
 
 /// Construit la tâche hors de toute instance : la fermeture ne capture que des données
 /// transmissibles à un autre isolat.

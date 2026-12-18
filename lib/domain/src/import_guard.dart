@@ -6,6 +6,7 @@ library;
 import '../file_error.dart';
 import '../models.dart';
 import '../sport.dart';
+import '../watch.dart';
 import 'track_filter.dart';
 
 /// Exécute une lecture [read] : toute erreur autre qu'une `FileFormatException` (XML ou FIT
@@ -33,6 +34,7 @@ Activity importedActivity({
   required String name,
   required List<TrackPoint> raw,
   List<TimeRange> pauses = const [],
+  WatchData? watch,
 }) {
   final cleaned = cleanWithGaps(raw, sport, pauses: pauses);
   final points = cleaned.points;
@@ -46,5 +48,6 @@ Activity importedActivity({
     points: List.unmodifiable(points),
     pauses: List.unmodifiable(cleaned.pauses),
     source: source,
+    watch: watch,
   );
 }

@@ -7,6 +7,7 @@ import '../file_error.dart';
 import '../models.dart';
 import '../sport.dart';
 import '../src/fit_decoder.dart';
+import '../src/fit_watch.dart';
 import '../src/import_guard.dart';
 
 /// Lit une activité FIT : messages `record` (position en semicercles, altitude, fréquence
@@ -28,6 +29,8 @@ import '../src/import_guard.dart';
 /// - pauses : chaque arrêt du chrono (`event` 21, `timer`, type `stop`, `stop_all`…) suivi d'un
 ///   `start` devient une pause, que l'arrêt soit manuel ou automatique sur la montre (le chrono
 ///   ne tournait pas) ; les points pendant une pause sont retirés ;
+/// - cadence : `cadence` (4) et sa fraction (53), pas par minute des deux pieds à pied, tours par
+///   minute à vélo ; puissance : `power` (7) ; chiffres de la montre : `src/fit_watch.dart` ;
 /// - un fichier sans aucune position (sortie sur tapis) est refusé : en V1, une activité Sillage
 ///   a toujours un tracé (S3c : par une `NoTrackException`).
 ///
@@ -36,15 +39,12 @@ import '../src/import_guard.dart';
 Activity parseFit(Uint8List bytes, {Sport? sport}) => guardImport(() {
   final messages = decodeFit(bytes);
   Sport? sessionSport, profileSport;
-  final raw = <TrackPoint>[];
+  final records = <FitMessage>[];
   final timer = <(int, int)>[]; // (horodatage, type d'événement)
-  var records = 0;
   for (final m in messages) {
     switch (m.global) {
       case 20:
-        records++;
-        final p = _point(m);
-        if (p != null) raw.add(p);
+        records.add(m);
       case 18:
         sessionSport ??= _fitSport(m.number(5), m.number(6));
       case 12:
@@ -54,9 +54,14 @@ Activity parseFit(Uint8List bytes, {Sport? sport}) => guardImport(() {
         if (m.number(0) == 0 && ts != null && type != null) timer.add((ts.toInt(), type.toInt()));
     }
   }
-  if (raw.isEmpty && records > 0) throw NoTrackException('$records record sans position');
-  if (raw.isEmpty) throw const FileFormatException(FileError.noPoints, 'aucun message record');
   final chosen = sport ?? sessionSport ?? profileSport ?? Sport.other;
+  // La montre compte les foulées d'un pied : cadence doublée à pied, telle quelle à vélo.
+  final strides = chosen == Sport.ride ? 1 : 2;
+  final raw = [for (final m in records) ?_point(m, strides)];
+  if (raw.isEmpty && records.isNotEmpty) {
+    throw NoTrackException('${records.length} record sans position');
+  }
+  if (raw.isEmpty) throw const FileFormatException(FileError.noPoints, 'aucun message record');
   final pauses = _pauses(timer);
   final kept = [
     for (final p in raw)
@@ -68,6 +73,7 @@ Activity parseFit(Uint8List bytes, {Sport? sport}) => guardImport(() {
     name: '',
     raw: kept,
     pauses: pauses,
+    watch: readWatchData(messages),
   );
 });
 
@@ -78,18 +84,21 @@ DateTime _fitTime(num seconds) =>
 /// Degrés d'une valeur en semicercles (2^31 semicercles = 180°).
 double _degrees(num semicircles) => semicircles * (180 / 2147483648);
 
-TrackPoint? _point(FitMessage m) {
+TrackPoint? _point(FitMessage m, int strides) {
   final ts = m.number(fitTimestampField), lat = m.number(0), lon = m.number(1);
   if (ts == null || lat == null || lon == null) return null;
   final enhanced = m.number(78), plain = m.number(2);
   final ele = enhanced != null ? enhanced / 5 - 500 : (plain != null ? plain / 5 - 500 : null);
-  final hr = m.number(3);
+  final hr = m.number(3), power = m.number(7);
+  final cadence = ((m.number(4) ?? 0) + (m.number(53) ?? 0) / 128) * strides;
   return TrackPoint(
     time: _fitTime(ts),
     lat: _degrees(lat),
     lon: _degrees(lon),
     ele: ele?.toDouble(),
     hr: hr != null && hr > 0 ? hr.toInt() : null,
+    cadence: cadence > 0 ? cadence.round() : null,
+    power: power?.toInt(),
   );
 }
 

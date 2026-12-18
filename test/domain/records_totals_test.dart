@@ -94,12 +94,12 @@ void main() {
     test('12 semaines, la plus ancienne d\'abord, semaines vides présentes', () {
       final weeks = weeklyTotals(const [], now: now);
       expect(weeks, hasLength(12));
-      expect(weeks.last.weekStart, DateTime(2026, 12, 7));
-      expect(weeks.first.weekStart, DateTime(2026, 9, 21));
+      expect(weeks.last.start, DateTime(2026, 12, 7));
+      expect(weeks.first.start, DateTime(2026, 9, 21));
       expect(weeks.every((w) => w.count == 0 && w.distance == 0), isTrue);
       for (var i = 1; i < weeks.length; i++) {
-        expect(weeks[i].weekStart.weekday, DateTime.monday);
-        expect(weeks[i].weekStart.isAfter(weeks[i - 1].weekStart), isTrue);
+        expect(weeks[i].start.weekday, DateTime.monday);
+        expect(weeks[i].start.isAfter(weeks[i - 1].start), isTrue);
       }
     });
 

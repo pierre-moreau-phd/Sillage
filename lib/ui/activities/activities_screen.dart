@@ -191,5 +191,5 @@ class _ListState {
   }
 
   final List<ActivitySummary> items;
-  final WeekTotal week;
+  final PeriodTotal week;
 }
