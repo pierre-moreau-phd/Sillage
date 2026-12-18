@@ -100,7 +100,7 @@ void main() {
       expect(await activities.toReread(), isEmpty);
       final watch = (await activities.load(old.id))!.watch!;
       expect(watch.calories, 394);
-    expect(watch.hrZoneBounds, [100, 120]);
+      expect(watch.hrZoneBounds, [100, 120]);
     },
   );
 

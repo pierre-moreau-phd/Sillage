@@ -72,7 +72,7 @@ Activity parseFit(Uint8List bytes, {Sport? sport}) => guardImport(() {
       if (!pauses.any((r) => p.time.isAfter(r.start) && p.time.isBefore(r.end))) p,
   ];
   final measured = _odometerUsable(kept);
-  if (!measured) kept = [for (final p in kept) p.withoutOdometer()];
+  kept = measured ? _afterCatchUp(kept) : [for (final p in kept) p.withoutOdometer()];
   final activity = importedActivity(
     source: ActivitySource.fit,
     sport: chosen,
@@ -97,6 +97,24 @@ bool _odometerUsable(List<TrackPoint> points) {
     last = v;
   }
   return points.isNotEmpty;
+}
+
+/// Tracé sans ses premiers points si la montre y rattrape son retard : quand le signal arrive, sa
+/// distance peut bondir (76 m en 4 s sur une vraie course), ce qui ferait un faux record. Un pas
+/// plus de deux fois plus rapide que la moyenne, dans les 10 premières secondes, est donc rendu au
+/// départ d'avant le signal : ses mètres et ses secondes comptent toujours.
+List<TrackPoint> _afterCatchUp(List<TrackPoint> points) {
+  final track = sortedByTime(points);
+  final first = track.first, last = track.last;
+  final span = secondsBetween(first.time, last.time);
+  if (span <= 20) return track;
+  final limit = 2 * (last.odometer! - first.odometer!) / span;
+  var cut = 0;
+  for (var i = 1; i < track.length && secondsBetween(first.time, track[i].time) <= 10; i++) {
+    final dt = secondsBetween(track[i - 1].time, track[i].time);
+    if (track[i].odometer! - track[i - 1].odometer! > limit * dt) cut = i;
+  }
+  return track.sublist(cut);
 }
 
 int? _firstStamp(List<FitMessage> records) =>

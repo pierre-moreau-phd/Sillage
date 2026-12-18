@@ -64,6 +64,16 @@ void main() {
     expect((s.distance, s.elapsed, s.moving), (1500, 680, 600));
   });
 
+  test('distance qui bondit à l’arrivée du signal : rendue au départ, pas de faux record', () {
+    final a = parseFit(_fit(odometer: (t, cm) => t < 84 ? cm - 7000 : cm));
+    expect(a.points.first.odometer, 210); // 84 s à 2,5 m/s
+    expect(a.watch!.leadSeconds, 84);
+    final s = computeStats(a);
+    expect((s.distance, s.elapsed), (1700, 680));
+    expect(s.maxSpeed, closeTo(2.5, 0.01));
+    expect(s.bestEfforts[400], closeTo(160, 0.1));
+  });
+
   test('distance trouée ou qui repart de zéro : celle du GPS, sans rien avant', () {
     for (final odometer in <int? Function(int, int)>[
       (t, cm) => t == 300 ? null : cm,
