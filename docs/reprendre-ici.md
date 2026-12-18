@@ -5,6 +5,9 @@ développeurs sous-agents dans des worktrees, relecteur indépendant.
 
 ## État (18-12)
 
+- **0.6.0 (S12) finie** : « Envoyer à la montre » ouvre le circuit dans Garmin Connect (décision 009 ; montre de
+  Pierre : vívoactive 6). 397 tests. Remise du fichier essayée sur l'émulateur avec une appli réceptrice d'essai, pas
+  avec le vrai Garmin Connect. À installer sur le Pixel à l'accord de Pierre.
 - **0.5.0 (S9 à S11) finie** : onglets Activités, Enregistrer, Progrès ; Réglages depuis chaque onglet ; circuits
   proposés (décision 008) ; statistiques en liste. 396 tests. Installée sur le Pixel 8a le 18-12 avec son accord.
 - **0.4.0 (S8) finie** : dénivelé de Garmin Connect (décision 007), 376 tests. Installée sur le Pixel 8a le

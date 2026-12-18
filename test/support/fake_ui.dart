@@ -85,6 +85,18 @@ class FakeFileActions implements FileActions {
     return shareHangs ? Completer<void>().future : Future.value();
   }
 
+  /// Circuits ouverts dans Garmin Connect.
+  final List<File> toGarmin = [];
+
+  /// Faux : Garmin Connect n'est pas sur le téléphone.
+  bool garminConnect = true;
+
+  @override
+  Future<bool> openInGarminConnect(File file) async {
+    if (garminConnect) toGarmin.add(file);
+    return garminConnect;
+  }
+
   @override
   Future<bool> saveAs(File file, {required String mimeType}) async {
     if (!saveAccepted) return false;

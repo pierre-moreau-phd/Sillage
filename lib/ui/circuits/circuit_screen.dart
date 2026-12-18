@@ -164,9 +164,18 @@ class _CircuitScreenState extends State<CircuitScreen> {
                   child: Text(t.circuitSearch),
                 )
               else
-                TextButton(
-                  onPressed: searching ? null : () => _find(services.circuits),
-                  child: Text(t.circuitMore),
+                Wrap(
+                  alignment: WrapAlignment.spaceEvenly,
+                  children: [
+                    TextButton(
+                      onPressed: () => sendToWatch(context, services.files, chosen),
+                      child: Text(t.circuitToWatch),
+                    ),
+                    TextButton(
+                      onPressed: searching ? null : () => _find(services.circuits),
+                      child: Text(t.circuitMore),
+                    ),
+                  ],
                 ),
             ];
             const padding = EdgeInsets.fromLTRB(

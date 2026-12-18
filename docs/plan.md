@@ -16,6 +16,7 @@
 | S9 | Onglets : Activités, Enregistrer, Progrès ; ouverture sur Activités ; Réglages depuis chaque onglet | S8 | fait |
 | S10 | Circuits proposés selon la distance et le type (décision 008) | S9 | fait (0.5.0) |
 | S11 | Statistiques d'une sortie en liste, sans repli | S9 | fait (0.5.0) |
+| S12 | Circuit envoyé à la montre par Garmin Connect (décision 009) | S10 | fait (0.6.0) |
 | S5b | Derniers restes de la relecture (décision 004, vitesse max, codes d'erreur, tests) | S5 | fait (3929847) |
 
 S1 et S2 en parallèle, puis S3a et S3b en parallèle, puis S3c (a besoin de la clé Garmin de Pierre pour l'essai réel).

@@ -1900,6 +1900,14 @@
   "@circuitShare": {
     "description": "Envoie le circuit vers une autre application."
   },
+  "circuitToWatch": "Envoyer à la montre",
+  "@circuitToWatch": {
+    "description": "Ouvre le circuit dans Garmin Connect, qui l'envoie à la montre."
+  },
+  "circuitNoGarmin": "Garmin Connect n'est pas sur ce téléphone : c'est lui qui envoie le circuit à la montre.",
+  "@circuitNoGarmin": {
+    "description": "Envoi à la montre impossible : application absente."
+  },
   "circuitChosen": "Circuit · {km} km",
   "@circuitChosen": {
     "description": "Écran Enregistrer : circuit choisi.",

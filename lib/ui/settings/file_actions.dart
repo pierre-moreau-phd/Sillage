@@ -2,11 +2,13 @@
 library;
 
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+
+import '../share/share_inbox.dart';
 
 /// Ce que les écrans Import et Sauvegarde demandent au système.
 abstract interface class FileActions {
@@ -19,6 +21,10 @@ abstract interface class FileActions {
   /// Propose [file] aux autres applications (Drive, courriel, Fichiers…). Le futur peut ne
   /// jamais finir (partage vers Sillage lui-même) : ne pas l'attendre pour rendre la main.
   Future<void> share(File file);
+
+  /// Ouvre le GPX [file] dans Garmin Connect, qui l'envoie à la montre ; faux si l'application
+  /// n'est pas là. Le partage ordinaire n'y mène pas (décision 009).
+  Future<bool> openInGarminConnect(File file);
 
   /// Enregistre une copie de [file] là où l'utilisateur choisit (document créé par Android) ;
   /// faux s'il annule.
@@ -57,6 +63,13 @@ class DeviceFileActions implements FileActions {
 
   @override
   Future<void> share(File file) => SharePlus.instance.share(ShareParams(files: [XFile(file.path)]));
+
+  @override
+  Future<bool> openInGarminConnect(File file) async =>
+      await const MethodChannel(
+        DeviceShareInbox.name,
+      ).invokeMethod<bool>('openInGarminConnect', file.path) ??
+      false;
 
   @override
   Future<bool> saveAs(File file, {required String mimeType}) async {

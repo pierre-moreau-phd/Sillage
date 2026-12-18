@@ -85,6 +85,16 @@
                 <data android:mimeType="application/x-gzip" />
             </intent-filter>
         </activity>
+        <!-- Circuit envoyé à Garmin Connect (décision 009) : lecture accordée fichier par fichier. -->
+        <provider
+            android:name=".CircuitFileProvider"
+            android:authorities="${applicationId}.circuits"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/circuit_paths" />
+        </provider>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data
@@ -101,5 +111,7 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- Envoi d'un circuit à la montre (décision 009). -->
+        <package android:name="com.garmin.android.apps.connectmobile" />
     </queries>
 </manifest>

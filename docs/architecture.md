@@ -675,3 +675,9 @@ Ce qui change dans le contrat et les règles ; le détail est dans les commentai
 ## S11 : statistiques en liste
 
 `ui/activities/stat_sections.dart` : un titre puis ses lignes, pour chaque bloc ; plus rien à déplier.
+
+## S12 : circuit envoyé à la montre (décision 009)
+
+- `FileActions.openInGarminConnect` → canal `sillage/share`, méthode `openInGarminConnect` → `GarminConnect.kt`
+  (`ACTION_VIEW` ciblé sur Garmin Connect ; faux s'il est absent).
+- `CircuitFileProvider` (autorité `<application>.circuits`) : ne donne que `cache/export`, en lecture, au destinataire.
