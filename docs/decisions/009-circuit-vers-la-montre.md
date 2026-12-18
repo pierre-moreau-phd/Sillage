@@ -19,4 +19,8 @@ Conséquences :
 - Sans Garmin Connect sur le téléphone, un message le dit.
 - Si Garmin ferme cette porte : partage du GPX, puis import sur le site Garmin Connect.
 
-Sur la montre (manuel vívoactive 6, p. 71) : activité GPS, défiler, Navigation › Parcours, choisir, puis suivre.
+Dans Garmin Connect : « Entraînement et planif. » › Parcours, le circuit, icône d'envoi, vívoactive 6, puis synchro.
+Sur la montre (manuel français, p. 80) : activité GPS, défiler, Naviguer › Parcours, choisir, puis suivre.
+
+Essai réel (Pierre, 18-12-2026) : circuit importé dans Garmin Connect, puis arrivé sur la montre. L'import seul ne
+l'y envoie pas. Pas encore suivi dehors.
