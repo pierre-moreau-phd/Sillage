@@ -1,6 +1,7 @@
 /// Lecture et écriture GPX 1.1.
 library;
 
+import '../circuits.dart';
 import '../file_error.dart';
 import '../models.dart';
 import '../sport.dart';
@@ -114,6 +115,25 @@ String toGpx(Activity a) {
     ..writeln('    </trkseg>')
     ..writeln('  </trk>')
     ..writeln('</gpx>');
+  return b.toString();
+}
+
+/// Écrit le circuit [c] en GPX 1.1 sous le nom [name] : un tracé sans heures, qu'une montre ou
+/// une autre application lit comme un parcours à suivre.
+String circuitToGpx(Circuit c, String name) {
+  final b = StringBuffer()
+    ..writeln('<?xml version="1.0" encoding="UTF-8"?>')
+    ..writeln('<gpx version="1.1" creator="Sillage" xmlns="http://www.topografix.com/GPX/1/1">')
+    ..writeln('  <trk>')
+    ..writeln('    <name>${escapeXml(name)}</name>')
+    ..writeln('    <type>${_gpxType(c.kind.sport)}</type>')
+    ..writeln('    <trkseg>');
+  for (final p in c.points) {
+    b.write('      <trkpt lat="${_num(p.lat)}" lon="${_num(p.lon)}">');
+    if (p.ele case final ele?) b.write('<ele>${_num(ele)}</ele>');
+    b.writeln('</trkpt>');
+  }
+  b.writeln('    </trkseg>\n  </trk>\n</gpx>');
   return b.toString();
 }
 

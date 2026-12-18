@@ -73,6 +73,7 @@ class _ShellState extends State<Shell> {
               permissions: services.permissions,
               location: services.location,
               save: services.activities.save,
+              followed: services.followed,
               onSaved: _onSaved,
               active: _tab == Shell.record,
               mapTiles: widget.mapTiles,

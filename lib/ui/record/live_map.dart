@@ -6,6 +6,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../domain/domain.dart';
+import '../circuits/circuit_text.dart';
 import '../l10n/app_text.dart';
 import '../map_tiles.dart';
 import '../tokens.dart';
@@ -15,10 +16,13 @@ import '../tokens.dart';
 /// Sans interaction (pas de geste parasite en courant). [tiles] faux : fond uni (tests).
 class LiveMap extends StatefulWidget {
   /// Crée la carte.
-  const LiveMap({super.key, required this.points, this.tiles = true});
+  const LiveMap({super.key, required this.points, this.circuit, this.tiles = true});
 
   /// Points gardés de la sortie.
   final List<TrackPoint> points;
+
+  /// Circuit à suivre, dessiné sous le tracé ; null : aucun.
+  final Circuit? circuit;
 
   /// Charger les tuiles OSM.
   final bool tiles;
@@ -30,11 +34,18 @@ class LiveMap extends StatefulWidget {
 class _LiveMapState extends State<LiveMap> {
   final _controller = MapController();
   late final OsmTiles? _tiles = widget.tiles ? OsmTiles() : null;
+  late List<LatLng>? _route = _toRoute();
   bool _ready = false;
+
+  List<LatLng>? _toRoute() => switch (widget.circuit) {
+    final circuit? => circuitLine(circuit),
+    null => null,
+  };
 
   @override
   void didUpdateWidget(LiveMap oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.circuit, widget.circuit)) _route = _toRoute();
     final last = widget.points.lastOrNull;
     if (_ready && last != null) {
       _controller.move(LatLng(last.lat, last.lon), _controller.camera.zoom);
@@ -74,6 +85,12 @@ class _LiveMapState extends State<LiveMap> {
             ),
           PolylineLayer(
             polylines: [
+              if (_route case final route?)
+                Polyline(
+                  points: route,
+                  color: SillageColors.circuit,
+                  strokeWidth: SillageSizes.circuitWidth,
+                ),
               Polyline(points: line, color: colors.track, strokeWidth: SillageSizes.trackWidth),
             ],
           ),

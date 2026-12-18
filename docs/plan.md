@@ -14,6 +14,8 @@
 | S7 | Distance de la montre, import de l'historique Garmin (décision 006) | S6 | fait (0.3.0) |
 | S8 | Dénivelé de Garmin Connect (décision 007) | S7 | fait (0.4.0) |
 | S9 | Onglets : Activités, Enregistrer, Progrès ; ouverture sur Activités ; Réglages depuis chaque onglet | S8 | fait |
+| S10 | Circuits proposés selon la distance et le type (décision 008) | S9 | fait (0.5.0) |
+| S11 | Statistiques d'une sortie en liste, sans repli | S9 | fait (0.5.0) |
 | S5b | Derniers restes de la relecture (décision 004, vitesse max, codes d'erreur, tests) | S5 | fait (3929847) |
 
 S1 et S2 en parallèle, puis S3a et S3b en parallèle, puis S3c (a besoin de la clé Garmin de Pierre pour l'essai réel).

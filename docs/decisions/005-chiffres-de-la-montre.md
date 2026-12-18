@@ -13,7 +13,7 @@ Décision :
   cardio, 2e moitié contre 1re), mètres par battement, comparaison à 10 % près de la distance.
 - Tracé coloré : échelle propre à chaque sortie, du 5e au 95e centile du temps de déplacement, écartée d'au moins
   10 % de la vitesse médiane (une sortie régulière ne doit pas colorer le bruit du GPS). Bornes en légende.
-- Un bloc sans donnée n'apparaît pas. Le détail reste replié (écrans épurés).
+- Un bloc sans donnée n'apparaît pas. Le détail était replié ; depuis le 18-12, tout est en liste (Pierre).
 
 Conséquences :
 - L'analyse (`computeInsights`) est calculée à l'affichage, jamais rangée : une formule corrigée vaut aussitôt

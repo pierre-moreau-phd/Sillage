@@ -105,7 +105,7 @@ void main() {
     expect(find.text('Tour du lac'), findsOneWidget);
   });
 
-  testWidgets('détail : chiffres clés, records battus, kilomètres repliés', (tester) async {
+  testWidgets('détail : chiffres clés, records battus, kilomètres en liste', (tester) async {
     final saved = await services.activities.save(
       fixtureActivity('course_boucle_5km.gpx', 'Boucle du bois'),
     );
@@ -119,18 +119,16 @@ void main() {
     expect(figure('${formatKm(stats.distance)} km'), findsOneWidget);
     expect(figure('${formatSeconds(stats.moving)} '), findsOneWidget);
     expect(figure('${formatPace(1000 / stats.avgSpeed)} /km'), findsOneWidget);
-    expect(figure('${formatMeters(stats.elevationGain)} m'), findsOneWidget);
+    expect(figure('${formatMeters(stats.elevationGain)} m'), findsWidgets);
     // Première sortie : chaque distance atteinte est un record, sans ancien temps.
     expect(find.text('Records battus · temps écoulé'), findsOneWidget);
-    expect(find.text('5 km'), findsOneWidget);
-    expect(find.text(formatSeconds(stats.bestEfforts[5000]!)), findsOneWidget);
+    expect(find.text('5 km'), findsWidgets);
+    expect(find.text(formatSeconds(stats.bestEfforts[5000]!)), findsWidgets);
     expect(find.text('premier temps'), findsNWidgets(stats.bestEfforts.length));
 
-    // Kilomètres repliés : visibles après un toucher.
-    expect(find.text('Dénivelé (GPS)'), findsNothing);
-    await tester.tap(find.text('Kilomètres'));
-    await tester.pumpAndSettle();
-    expect(find.text('Dénivelé (GPS)'), findsOneWidget);
+    // Kilomètres : visibles sans rien déplier.
+    await tester.scrollUntilVisible(find.text('Dénivelé (GPS)'), 200);
+    expect(find.byType(ExpansionTile), findsNothing);
     final split = stats.splits.first;
     expect(find.text('${formatPace(split.seconds / split.meters * 1000)} /km'), findsWidgets);
   });
@@ -155,7 +153,7 @@ void main() {
     await openDetail(tester, 'A rapide');
     expect(find.text('Records battus · temps écoulé'), findsOneWidget);
     for (final (label, target) in [('400 m', 400), ('1 km', 1000), ('1 mile', 1609)]) {
-      expect(find.text(label), findsOneWidget);
+      expect(find.text(label), findsWidgets);
       expect(find.text('avant : ${formatSeconds(before[target]!)}'), findsOneWidget);
     }
     expect(find.text('premier temps'), findsNothing);

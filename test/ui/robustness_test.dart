@@ -207,11 +207,9 @@ void main() {
       activityApp(services, ActivityDetailScreen(activityId: saved.id, mapTiles: false)),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Courbes'));
-    await tester.pumpAndSettle();
     // Pas de courbe vide sous un titre, pas de « pas d'altitude » quand le point en a une.
     expect(find.textContaining("Pas d'altitude"), findsNothing);
-    expect(find.textContaining('moyenne sur'), findsNothing);
+    expect(find.textContaining('moyenne sur ~'), findsNothing);
     expect(find.text('Trop peu de points pour tracer une courbe.'), findsOneWidget);
     final a = (await services.activities.load(saved.id))!;
     await tester.pumpWidget(

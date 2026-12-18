@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sillage/data/activity_repository.dart';
+import 'package:sillage/data/circuits/circuit_finder.dart';
 import 'package:sillage/data/garmin/garmin_api.dart';
 import 'package:sillage/data/garmin/key_vault.dart';
 import 'package:sillage/data/heat_data.dart';
@@ -116,7 +117,11 @@ class UiHarness {
 
   /// Ouvre une base neuve dans un dossier temporaire ; [garminKey] et [garminApi] : coffre et
   /// client Garmin (sans clé par défaut : aucun appel).
-  static Future<UiHarness> open({KeyVault? garminKey, GarminApi? garminApi}) async {
+  static Future<UiHarness> open({
+    KeyVault? garminKey,
+    GarminApi? garminApi,
+    CircuitFinder? circuits,
+  }) async {
     sqfliteFfiInit();
     final dir = await Directory.systemTemp.createTemp('sillage_ui_');
     final store = await SillageStore.open(
@@ -144,6 +149,7 @@ class UiHarness {
       garminKey: garminKey,
       garminApi: garminApi,
       share: share,
+      circuits: circuits,
     );
     return UiHarness._(dir, store, files, services, share);
   }

@@ -1,5 +1,5 @@
 /// Détail d'une activité : tracé coloré selon la vitesse, chiffres clés, records, segments ; le
-/// reste (kilomètres, courbes, zones, montre…) replié. Menu : renommer, exporter en GPX, créer un segment, supprimer.
+/// reste (kilomètres, courbes, zones, montre…) en liste. Menu : renommer, exporter en GPX, créer un segment, supprimer.
 library;
 
 import 'dart:async';
@@ -17,10 +17,10 @@ import 'activity_actions.dart';
 import 'activity_detail_data.dart';
 import 'activity_text.dart';
 import 'detail_sections.dart';
-import 'folded_sections.dart';
 import 'insight_sections.dart';
 import 'segment_create_screen.dart';
 import 'speed_track.dart';
+import 'stat_sections.dart';
 import 'track_map.dart';
 
 enum _Action { rename, export, save, segment, delete }
@@ -234,9 +234,7 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
             SectionTitle(t.activitySegmentsTitle),
             ...effortLines(t, d.efforts, widget.onOpenSegment),
           ],
-          const SizedBox(height: SillageSizes.gap * 2),
-          const Divider(),
-          ...foldedSections(context, d),
+          ...statSections(context, d),
         ],
       ),
     );

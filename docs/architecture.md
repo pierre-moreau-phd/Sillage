@@ -602,7 +602,7 @@ Ce qui change dans le contrat et les règles ; le détail est dans les commentai
 - Police Space Grotesk (la même que Mollo), chiffres tabulaires pour le chrono et les mesures.
 - Fond blanc cassé `#F7F8F6`, encre `#13212A`, couleur principale vert d'eau profond `#0E7C74`, tracé magenta
   `#C2185B` (lisible sur la carte OSM), alerte `#B3261E`. Thème sombre : même idée de nuit.
-- Gros chiffres pendant l'enregistrement ; ailleurs, peu de blocs, détail replié.
+- Gros chiffres pendant l'enregistrement ; ailleurs, peu de blocs ; statistiques en liste, sans repli.
 - En code : `lib/ui/tokens.dart` — `SillageColors` (palettes claire et sombre, extension du thème :
   `SillageColors.of(context)`), `SillageSizes`, `figureStyle` (chiffres tabulaires), `sillageTheme(brightness)`.
   Thème sombre : fond `#0E1519`, encre `#E3EAE7`, principale `#4FB8AD`, tracé `#F06292`, alerte `#F2B8B5`.
@@ -661,3 +661,17 @@ Ce qui change dans le contrat et les règles ; le détail est dans les commentai
   `busy` pendant ce temps. `hasTrack` vient de `startLatitude` : l'API personnelle ne donne pas `hasPolyline`.
 - **Dénivelé (S8, décision 007)** : `SummaryFigures` (VO2 max, D+, D−) vient du résumé Garmin, jamais du fichier ;
   `completeGarminOutings` n'appelle `addSummary` (sans téléchargement) que si le fichier a déjà tout donné.
+
+## S10 : circuits (décision 008)
+
+- `domain/circuits.dart` : `CircuitKind` (sport, distances), `Circuit` (JSON), `repeatedShare` (part repassée à moins de
+  20 m, pas de 15 m) ; `circuitToGpx` dans `formats/gpx.dart`.
+- `data/circuits/` : `BrouterApi` (un appel, erreurs `CircuitError`), `CircuitFinder.propose` (flux de boucles ; le
+  rapport longueur / éloignement se corrige d'une réponse à l'autre), `FollowedCircuit` (circuit suivi, gardé dans les
+  réglages sous `circuit` ; oublié quand le journal de la sortie disparaît).
+- `ui/circuits/` : `CircuitSlot` (écran Enregistrer), `CircuitScreen`, `CircuitMap`. `LiveMap.circuit` : dessin
+  pendant la sortie.
+
+## S11 : statistiques en liste
+
+`ui/activities/stat_sections.dart` : un titre puis ses lignes, pour chaque bloc ; plus rien à déplier.

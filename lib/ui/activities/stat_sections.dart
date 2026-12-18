@@ -1,5 +1,5 @@
-/// Blocs repliés du détail, du plus consulté au plus technique ; un bloc sans donnée n'apparaît
-/// pas.
+/// Statistiques du détail, en liste, de la plus consultée à la plus technique ; un bloc sans
+/// donnée n'apparaît pas.
 library;
 
 import 'package:flutter/material.dart';
@@ -9,12 +9,13 @@ import '../sport_text.dart';
 import '../tokens.dart';
 import 'activity_detail_data.dart';
 import 'charts_block.dart';
+import 'detail_sections.dart';
 import 'insight_sections.dart';
 import 'speed_track.dart';
 import 'splits_table.dart';
 
-/// Blocs repliés de [d].
-List<Widget> foldedSections(BuildContext context, ActivityDetail d) {
+/// Statistiques de [d] : un titre, puis ses lignes, pour chaque bloc.
+List<Widget> statSections(BuildContext context, ActivityDetail d) {
   final t = AppText.of(context);
   final colors = SillageColors.of(context);
   final (a, s, i) = (d.activity, d.stats, d.insights);
@@ -62,19 +63,6 @@ List<Widget> foldedSections(BuildContext context, ActivityDetail d) {
     (t.activityMoreTitle, moreLines(t, a, s, i)),
   ];
   return [
-    for (final (title, children) in sections)
-      ExpansionTile(
-        title: Text(
-          title,
-          style: Theme.of(
-            context,
-          ).textTheme.titleSmall?.copyWith(color: colors.ink, fontWeight: FontWeight.w600),
-        ),
-        tilePadding: EdgeInsets.zero,
-        childrenPadding: const EdgeInsets.only(bottom: SillageSizes.gap * 2),
-        shape: const Border(),
-        collapsedShape: const Border(),
-        children: children,
-      ),
+    for (final (title, children) in sections) ...[SectionTitle(title), ...children],
   ];
 }

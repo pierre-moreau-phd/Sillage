@@ -467,7 +467,7 @@
   },
   "activitySplitsTitle": "Kilomètres",
   "@activitySplitsTitle": {
-    "description": "Bloc replié : tableau des kilomètres."
+    "description": "Bloc de statistiques : tableau des kilomètres."
   },
   "activitySplitsKm": "Km",
   "@activitySplitsKm": {
@@ -479,7 +479,7 @@
   },
   "activityChartsTitle": "Courbes",
   "@activityChartsTitle": {
-    "description": "Bloc replié : profil d'altitude et courbe d'allure ou de vitesse."
+    "description": "Bloc de statistiques : profil d'altitude et courbe d'allure ou de vitesse."
   },
   "activityElevationChart": "Altitude (GPS)",
   "@activityElevationChart": {
@@ -504,7 +504,7 @@
   },
   "activityMoreTitle": "Autres chiffres",
   "@activityMoreTitle": {
-    "description": "Bloc replié : chiffres secondaires."
+    "description": "Bloc de statistiques : chiffres secondaires."
   },
   "activityElapsed": "Temps total, pauses comprises",
   "@activityElapsed": {
@@ -1809,5 +1809,138 @@
   "activityElevationLossGarmin": "D− (Garmin)",
   "@activityElevationLossGarmin": {
     "description": "Dénivelé négatif d'une sortie, donné par Garmin Connect."
+  },
+  "circuitPropose": "Proposer un circuit",
+  "@circuitPropose": {
+    "description": "Écran Enregistrer : bouton vers les circuits."
+  },
+  "circuitsTitle": "Circuits",
+  "@circuitsTitle": {
+    "description": "Titre de l'écran des circuits."
+  },
+  "circuitKind": "{kind, select, run{Course} trail{Trail} road{Vélo route} gravel{Vélo chemins} walk{Marche} hike{Randonnée} other{Circuit}}",
+  "@circuitKind": {
+    "description": "Type de circuit (`CircuitKind`).",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "circuitDistance": "{km} km",
+  "@circuitDistance": {
+    "description": "Distance voulue, à côté du curseur.",
+    "placeholders": {
+      "km": {
+        "type": "int"
+      }
+    }
+  },
+  "circuitSearch": "Chercher des circuits",
+  "@circuitSearch": {
+    "description": "Lance la recherche."
+  },
+  "circuitSearching": "Calcul des circuits…",
+  "@circuitSearching": {
+    "description": "Pendant la recherche."
+  },
+  "circuitNote": "Des boucles au départ de ta position, tracées sur les routes et chemins d'OpenStreetMap. Le calcul se fait sur brouter.de : ta position de départ, la distance et le type lui sont envoyés. Tes sorties restent sur le téléphone.",
+  "@circuitNote": {
+    "description": "Avant la première recherche : d'où viennent les circuits, ce qui quitte le téléphone."
+  },
+  "circuitOption": "{km} km",
+  "@circuitOption": {
+    "description": "Une proposition : sa vraie distance.",
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "circuitGain": "D+ {meters} m",
+  "@circuitGain": {
+    "description": "Dénivelé du circuit.",
+    "placeholders": {
+      "meters": {
+        "type": "String"
+      }
+    }
+  },
+  "circuitPaths": "{percent} % de chemins",
+  "@circuitPaths": {
+    "description": "Part du circuit sur chemin ou sentier.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "circuitRepeated": "{percent} % parcouru deux fois",
+  "@circuitRepeated": {
+    "description": "Part du circuit repassée.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "circuitSource": "Estimations : relief par satellite, chemins d'OpenStreetMap.",
+  "@circuitSource": {
+    "description": "Sous les chiffres d'un circuit : d'où ils viennent."
+  },
+  "circuitMore": "D'autres circuits",
+  "@circuitMore": {
+    "description": "Nouvelle recherche dans d'autres directions."
+  },
+  "circuitFollow": "Suivre ce circuit",
+  "@circuitFollow": {
+    "description": "Choisit le circuit pour la sortie."
+  },
+  "circuitShare": "Partager le circuit (GPX)",
+  "@circuitShare": {
+    "description": "Envoie le circuit vers une autre application."
+  },
+  "circuitChosen": "Circuit · {km} km",
+  "@circuitChosen": {
+    "description": "Écran Enregistrer : circuit choisi.",
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "circuitRemove": "Retirer le circuit",
+  "@circuitRemove": {
+    "description": "Croix du circuit choisi."
+  },
+  "circuitName": "{kind} {km} km",
+  "@circuitName": {
+    "description": "Nom du circuit dans le fichier GPX.",
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      },
+      "km": {
+        "type": "String"
+      }
+    }
+  },
+  "circuitFailed": "Pas de circuit : {reason}.",
+  "@circuitFailed": {
+    "description": "Recherche sans résultat.",
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "circuitError": "{code, select, network{pas de connexion} busy{le service de calcul est chargé, réessaie dans une minute} noRoute{aucune boucle de cette distance ici, essaie une autre distance ou un autre type} other{réponse inattendue du service de calcul}}",
+  "@circuitError": {
+    "description": "Raison de l'échec (`CircuitError`).",
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
   }
 }
