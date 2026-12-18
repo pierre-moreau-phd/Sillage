@@ -5,6 +5,8 @@ développeurs sous-agents dans des worktrees, relecteur indépendant.
 
 ## État (18-12)
 
+- **Design à valider (19-12)** : maquettes avant / après de six écrans, tirées de la 0.6.0, privées :
+  https://claude.ai/artifact/GRmJDwUrXojdiYZVfPbgHj. Rien n'est codé ; attendre le retour de Pierre.
 - **0.6.0 (S12) finie** : « Envoyer à la montre » ouvre le circuit dans Garmin Connect (décision 009 ; montre de
   Pierre : vívoactive 6). 397 tests. Remise du fichier essayée sur l'émulateur avec une appli réceptrice d'essai, puis
   envoi réel réussi par Pierre jusqu'à la montre. Installée sur le Pixel 8a le 18-12 avec son accord.
