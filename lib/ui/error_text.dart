@@ -5,6 +5,7 @@ library;
 import 'dart:io';
 
 import '../data/backup.dart';
+import '../data/circuits/brouter_api.dart';
 import '../data/garmin/garmin_api.dart';
 import '../data/migrations.dart';
 import '../data/strava_zip.dart';
@@ -18,6 +19,7 @@ String errorText(AppText t, Object e) => switch (e) {
   BackupException(:final error) => t.backupError(error.name),
   StravaZipException(error: StravaZipError.notZip) => t.fileError(FileError.corrupt.name, ''),
   StravaZipException(error: StravaZipError.noCsv) => t.importIssueNoCsv,
+  CircuitException(:final error) => t.circuitError(error.name),
   GarminException(:final error) => garminErrorText(t, error),
   NewerDataException() => t.errorNewerData,
   FileSystemException() => t.errorStorage,

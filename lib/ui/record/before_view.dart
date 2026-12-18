@@ -24,6 +24,7 @@ class BeforeView extends StatelessWidget {
     required this.onAllow,
     required this.onAppSettings,
     required this.onLocationSettings,
+    this.circuit,
   });
 
   /// Sport choisi.
@@ -53,6 +54,9 @@ class BeforeView extends StatelessWidget {
   /// Ouverture des réglages de localisation.
   final VoidCallback onLocationSettings;
 
+  /// Place du circuit, sous le bouton Départ (position autorisée seulement).
+  final Widget? circuit;
+
   @override
   Widget build(BuildContext context) {
     final t = AppText.of(context);
@@ -60,52 +64,61 @@ class BeforeView extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(t.tabRecord), actions: const [SettingsButton()]),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(SillageSizes.page),
-          child: Column(
-            children: [
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: SillageSizes.gap,
-                runSpacing: SillageSizes.gap,
-                children: [
-                  for (final s in Sport.values)
-                    ChoiceChip(
-                      avatar: Icon(sportIcon(s), size: SillageSizes.chipIcon),
-                      label: Text(sportLabel(t, s)),
-                      selected: s == sport,
-                      showCheckmark: false,
-                      onSelected: busy ? null : (_) => onSport(s),
+        // Défile si l'écran est trop petit (grands caractères) ; sinon, le Départ est centré.
+        child: CustomScrollView(
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Padding(
+                padding: const EdgeInsets.all(SillageSizes.page),
+                child: Column(
+                  children: [
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: SillageSizes.gap,
+                      runSpacing: SillageSizes.gap,
+                      children: [
+                        for (final s in Sport.values)
+                          ChoiceChip(
+                            avatar: Icon(sportIcon(s), size: SillageSizes.chipIcon),
+                            label: Text(sportLabel(t, s)),
+                            selected: s == sport,
+                            showCheckmark: false,
+                            onSelected: busy ? null : (_) => onSport(s),
+                          ),
+                      ],
                     ),
-                ],
-              ),
-              const SizedBox(height: SillageSizes.gapLarge),
-              _GpsStatus(
-                access: access,
-                fix: fix,
-                onAllow: onAllow,
-                onAppSettings: onAppSettings,
-                onLocationSettings: onLocationSettings,
-              ),
-              const Spacer(),
-              SizedBox.square(
-                dimension: SillageSizes.startButton,
-                child: FilledButton(
-                  onPressed: busy || !_canStart ? null : onStart,
-                  style: FilledButton.styleFrom(
-                    shape: const CircleBorder(),
-                    backgroundColor: colors.primary,
-                    foregroundColor: colors.onPrimary,
-                    textStyle: figureStyle.copyWith(fontSize: SillageSizes.figure),
-                  ),
-                  child: busy
-                      ? CircularProgressIndicator(color: colors.onPrimary)
-                      : Text(t.recordStart),
+                    const SizedBox(height: SillageSizes.gapLarge),
+                    _GpsStatus(
+                      access: access,
+                      fix: fix,
+                      onAllow: onAllow,
+                      onAppSettings: onAppSettings,
+                      onLocationSettings: onLocationSettings,
+                    ),
+                    const Spacer(),
+                    SizedBox.square(
+                      dimension: SillageSizes.startButton,
+                      child: FilledButton(
+                        onPressed: busy || !_canStart ? null : onStart,
+                        style: FilledButton.styleFrom(
+                          shape: const CircleBorder(),
+                          backgroundColor: colors.primary,
+                          foregroundColor: colors.onPrimary,
+                          textStyle: figureStyle.copyWith(fontSize: SillageSizes.figure),
+                        ),
+                        child: busy
+                            ? CircularProgressIndicator(color: colors.onPrimary)
+                            : Text(t.recordStart),
+                      ),
+                    ),
+                    const Spacer(),
+                    if (access == LocationAccess.granted) ?circuit,
+                  ],
                 ),
               ),
-              const Spacer(),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -145,7 +158,9 @@ class _GpsStatus extends StatelessWidget {
           children: [
             Icon(Icons.location_off_outlined, color: colors.muted),
             const SizedBox(width: SillageSizes.gap),
-            Text(t.gpsNotAllowed, style: text.bodyLarge?.copyWith(color: colors.muted)),
+            Flexible(
+              child: Text(t.gpsNotAllowed, style: text.bodyLarge?.copyWith(color: colors.muted)),
+            ),
             const SizedBox(width: SillageSizes.gap),
             TextButton(onPressed: onAllow, child: Text(t.gpsAllow)),
           ],
@@ -182,7 +197,9 @@ class _GpsStatus extends StatelessWidget {
               color: accuracy == null || weak ? colors.muted : colors.primary,
             ),
             const SizedBox(width: SillageSizes.gap),
-            Text(label, style: text.bodyLarge?.copyWith(color: colors.ink)),
+            Flexible(
+              child: Text(label, style: text.bodyLarge?.copyWith(color: colors.ink)),
+            ),
           ],
         );
     }

@@ -7,6 +7,9 @@ import 'package:path_provider/path_provider.dart';
 
 import '../data/activity_repository.dart';
 import '../data/backup.dart';
+import '../data/circuits/brouter_api.dart';
+import '../data/circuits/circuit_finder.dart';
+import '../data/circuits/followed_circuit.dart';
 import '../data/garmin/garmin_api.dart';
 import '../data/garmin/garmin_status.dart';
 import '../data/garmin/garmin_sync.dart';
@@ -39,8 +42,11 @@ class AppServices {
     KeyVault? garminKey,
     GarminApi? garminApi,
     ShareInbox? share,
+    CircuitFinder? circuits,
   }) : heat = heat ?? HeatData(store),
        importer = ActivityImporter(activities),
+       circuits = circuits ?? CircuitFinder(BrouterApi()),
+       followed = FollowedCircuit(settings.kv, recorder),
        share = share ?? DeviceShareInbox(),
        backup = BackupService(
          store,
@@ -124,6 +130,12 @@ class AppServices {
 
   /// Enregistreur de sorties.
   final RecorderService recorder;
+
+  /// Recherche de circuits (seul le point de départ quitte le téléphone).
+  final CircuitFinder circuits;
+
+  /// Circuit choisi pour la sortie.
+  final FollowedCircuit followed;
 
   /// Autorisations.
   final PermissionGate permissions;

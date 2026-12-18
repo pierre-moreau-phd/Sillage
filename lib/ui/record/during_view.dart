@@ -22,6 +22,7 @@ class DuringView extends StatelessWidget {
     super.key,
     required this.recorder,
     required this.onFinish,
+    this.circuit,
     this.mapTiles = true,
   });
 
@@ -30,6 +31,9 @@ class DuringView extends StatelessWidget {
 
   /// Terminer (après l'appui long).
   final VoidCallback onFinish;
+
+  /// Circuit à suivre sur la carte ; null : aucun.
+  final Circuit? circuit;
 
   /// Charger les tuiles de la carte (faux dans les tests).
   final bool mapTiles;
@@ -86,7 +90,7 @@ class DuringView extends StatelessWidget {
                   ),
                   const SizedBox(height: SillageSizes.gapLarge),
                   Expanded(
-                    child: LiveMap(points: recorder.points, tiles: mapTiles),
+                    child: LiveMap(points: recorder.points, circuit: circuit, tiles: mapTiles),
                   ),
                   const SizedBox(height: SillageSizes.gapLarge),
                   _Controls(recorder: recorder, onFinish: onFinish),

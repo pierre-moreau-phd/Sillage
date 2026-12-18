@@ -62,6 +62,9 @@ class SillageColors extends ThemeExtension<SillageColors> {
     Color(0xFFD0142C),
   ];
 
+  /// Circuit à suivre, sous le tracé ; le même dans les deux thèmes, comme le fond OSM.
+  static const circuit = Color(0xFF0E7C74);
+
   /// Liseré sombre sous le tracé coloré : le jaune se détache des routes claires.
   static const trackCasing = Color(0xFF13212A);
 
@@ -198,6 +201,9 @@ abstract final class SillageSizes {
   /// Épaisseur du tracé coloré, et de son liseré (1 de chaque côté).
   static const double speedTrack = 5, trackCasing = 7;
 
+  /// Épaisseur du circuit à suivre, plus large que le tracé qui le recouvre.
+  static const double circuitWidth = 7;
+
   /// Chiffres secondaires pendant l'enregistrement (distance, allure, dénivelé).
   static const double figureMedium = 34;
 
@@ -224,6 +230,12 @@ abstract final class SillageSizes {
 
   /// Zoom de la mini-carte pendant l'enregistrement.
   static const double liveMapZoom = 16;
+
+  /// Zoom de la carte des circuits avant la première proposition (quelques kilomètres).
+  static const double circuitMapZoom = 13;
+
+  /// Hauteur sous laquelle l'écran des circuits défile (caractères de taille normale).
+  static const double circuitPage = 560;
 
   // Progrès, segments, carte de chaleur (S3b).
 

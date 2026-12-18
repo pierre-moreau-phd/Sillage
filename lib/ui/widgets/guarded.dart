@@ -27,3 +27,8 @@ Future<void> guarded(
       ..showSnackBar(SnackBar(content: Text(t.actionFailed(errorText(t, e)))));
   }
 }
+
+/// Remplace le message du bas d'écran par [text].
+void showMessage(BuildContext context, String text) => ScaffoldMessenger.of(context)
+  ..hideCurrentSnackBar()
+  ..showSnackBar(SnackBar(content: Text(text)));

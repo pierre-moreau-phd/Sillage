@@ -5,19 +5,23 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../data/circuits/followed_circuit.dart';
 import '../../data/settings_repository.dart';
 import '../../domain/domain.dart';
 import '../../record/location_source.dart';
 import '../../record/permissions.dart';
 import '../../record/recorder_service.dart';
+import '../circuits/circuit_slot.dart';
 import '../error_text.dart';
 import '../l10n/app_text.dart';
 import '../sport_text.dart';
+import '../widgets/guarded.dart';
 import 'before_view.dart';
 import 'during_view.dart';
 import 'finish_view.dart';
 import 'gps_preview.dart';
 import 'recovery_view.dart';
+import 'start_permissions.dart';
 
 enum _Phase { loading, recovery, before, during, finish }
 
@@ -31,6 +35,7 @@ class RecordScreen extends StatefulWidget {
     required this.permissions,
     required this.location,
     required this.save,
+    this.followed,
     this.onSaved,
     this.active = true,
     this.mapTiles = true,
@@ -50,6 +55,9 @@ class RecordScreen extends StatefulWidget {
 
   /// Range une activité terminée.
   final Future<void> Function(Activity a, {bool? autoPause}) save;
+
+  /// Circuit suivi ; null : pas de circuits (tests).
+  final FollowedCircuit? followed;
 
   /// Appelé après l'enregistrement, avec le nom de la sortie.
   final ValueChanged<String>? onSaved;
@@ -97,6 +105,7 @@ class _RecordScreenState extends State<RecordScreen> with WidgetsBindingObserver
   Future<void> _init() async {
     try {
       final sport = _storedSport = await widget.settings.lastSport();
+      await widget.followed?.load();
       final pending = _recorder.pending();
       final access = await widget.permissions.checkLocation();
       if (!mounted) return;
@@ -174,12 +183,6 @@ class _RecordScreenState extends State<RecordScreen> with WidgetsBindingObserver
     }
   }
 
-  void _snack(String message, {SnackBarAction? action}) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message), action: action));
-  }
-
   /// Lance [action] boutons inactifs ; une erreur s'affiche avec [error].
   Future<void> _run(Future<void> Function() action, String Function(String) error) async {
     setState(() => _busy = true);
@@ -187,30 +190,16 @@ class _RecordScreenState extends State<RecordScreen> with WidgetsBindingObserver
     try {
       await action();
     } on Object catch (e) {
-      if (mounted) _snack(error(errorText(AppText.of(context), e)));
+      if (mounted) showMessage(context, error(errorText(AppText.of(context), e)));
     } finally {
       if (mounted) setState(() => _busy = false);
       _syncPreview();
     }
   }
 
-  /// Localisation précise, puis notifications (Android 13+), au moment du départ.
-  Future<bool> _ensurePermissions() async {
-    final t = AppText.of(context);
-    final access = await widget.permissions.requestLocation();
+  Future<bool> _ensurePermissions() => askStartPermissions(context, widget.permissions, (access) {
     if (mounted) setState(() => _access = access);
-    if (access != LocationAccess.granted) return false;
-    if (!await widget.permissions.requestNotifications() && mounted) {
-      _snack(
-        t.notificationsDenied,
-        action: SnackBarAction(
-          label: t.openAppSettings,
-          onPressed: widget.permissions.openAppSettings,
-        ),
-      );
-    }
-    return true;
-  }
+  });
 
   Future<void> _start() => _run(() async {
     if (!await _ensurePermissions()) return;
@@ -281,10 +270,22 @@ class _RecordScreenState extends State<RecordScreen> with WidgetsBindingObserver
             onAllow: () => _run(_ensurePermissions, AppText.of(context).startError),
             onAppSettings: widget.permissions.openAppSettings,
             onLocationSettings: widget.permissions.openLocationSettings,
+            circuit: CircuitSlot(
+              followed: widget.followed,
+              fix: _preview.fix,
+              sport: _sport,
+              onSport: (s) => setState(() => _sport = s),
+              mapTiles: widget.mapTiles,
+            ),
           ),
         );
       case _Phase.during:
-        return DuringView(recorder: _recorder, onFinish: _finish, mapTiles: widget.mapTiles);
+        return DuringView(
+          recorder: _recorder,
+          onFinish: _finish,
+          circuit: widget.followed?.value,
+          mapTiles: widget.mapTiles,
+        );
       case _Phase.finish:
         return FinishView(
           activity: _finished,

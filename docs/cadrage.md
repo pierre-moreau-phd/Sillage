@@ -22,7 +22,8 @@ parcours. 100 % locale : pas de compte, pas de serveur, pas de réseau social.
 - **Identité propre** : nom, couleurs et écrans originaux, rien de Strava (ni orange, ni logo, ni textes).
 - **Rien d'inventé à l'écran** : chaque chiffre vient du GPS, d'un fichier importé ou d'une formule annoncée.
   Calories et charge : seulement celles de la montre, annoncées comme telles (décision 005). Le dénivelé dit d'où il vient : GPS, ou Garmin (décision 007).
-- **Style épuré** : peu de blocs par écran, le détail replié.
+- **Style épuré** : peu de blocs par écran. Les statistiques d'une sortie sont toutes visibles, en liste, sans
+  repli (demande de Pierre, 18-12).
 
 ## Périmètre V1
 
@@ -40,7 +41,8 @@ parcours. 100 % locale : pas de compte, pas de serveur, pas de réseau social.
 - Import de fichiers et de l'archive Strava ; sauvegarde et restauration complètes.
 - Réglages : pause automatique, sport par défaut, import, sauvegarde.
 
-Hors V1 : capteurs Bluetooth (cardio, puissance), montre, partage, comptes, social, itinéraires, cartes hors ligne.
+Hors V1 : capteurs Bluetooth (cardio, puissance), montre, partage, comptes, social, cartes hors ligne. (Circuits proposés : ajoutés en 0.5.0,
+décision 008, seule fonction qui envoie la position de départ à un service.)
 
 ## Critères de réussite
 
