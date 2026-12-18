@@ -55,7 +55,7 @@ void main() {
   });
 
   testWidgets('le sport choisi dans les Réglages est proposé au départ', (tester) async {
-    await show(tester, const Shell(initialTab: 2, mapTiles: false));
+    await show(tester, const Shell(initialTab: Shell.progress, mapTiles: false));
     await tester.tap(find.byTooltip('Réglages'));
     await settle(tester);
     await tester.tap(find.text('Course'));

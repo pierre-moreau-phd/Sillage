@@ -17,7 +17,7 @@ import '../tokens.dart';
 import '../widgets/day_watch.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/reload_on_changes.dart';
-import 'settings_screen.dart';
+import '../widgets/settings_button.dart';
 
 /// Nombre de semaines, ou de mois, du graphique de volume.
 const progressPeriods = 12;
@@ -72,16 +72,7 @@ class _ProgressScreenState extends State<ProgressScreen> with ReloadOnChanges, D
     final t = AppText.of(context);
     final all = _all;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(t.tabProgress),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.settings_outlined),
-            tooltip: t.settingsTitle,
-            onPressed: () => _open(const SettingsScreen()),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: Text(t.tabProgress), actions: const [SettingsButton()]),
       body: switch (all) {
         null => const SizedBox.shrink(),
         [] => _empty(t),

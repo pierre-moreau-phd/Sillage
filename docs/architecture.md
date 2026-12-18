@@ -403,7 +403,9 @@ Tout vit dans le dossier documents de l'application (`SillageStore`) : `sillage.
 
 ## Interface (`lib/ui/`)
 
-Barre du bas : **Enregistrer**, **Activités**, **Progrès**. Réglages depuis Progrès (icône en haut).
+Barre du bas : **Activités**, **Enregistrer**, **Progrès** (ordre choisi par Pierre le 18-12). L'appli s'ouvre sur
+Activités, ou sur Enregistrer si une sortie est en cours ou interrompue. Réglages : roue dentée en haut de
+chaque onglet (`ui/widgets/settings_button.dart`), sauf pendant une sortie et à la fin (rien à régler là).
 Coquille (S0) : `ui/app.dart` (thèmes, français), `ui/shell.dart` (onglets en `IndexedStack`), `ui/screens/`
 (un écran par onglet, plus Réglages), `ui/widgets/empty_state.dart`. Textes : `lib/ui/l10n/app_fr.arb`, classe
 `AppText` (`AppText.of(context)`) ; les fichiers générés `app_text*.dart` ne sont pas versionnés

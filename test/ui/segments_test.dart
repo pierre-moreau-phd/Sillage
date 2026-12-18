@@ -106,7 +106,7 @@ void main() {
     tester,
   ) async {
     await addSegment();
-    await show(tester, const Shell(initialTab: 1, mapTiles: false));
+    await show(tester, const Shell(initialTab: Shell.activities, mapTiles: false));
     await tester.tap(find.text('Rapide'));
     await settle(tester);
     await tester.scrollUntilVisible(find.text('Allée'), 200);

@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sillage/data/store.dart';
+import 'package:sillage/domain/domain.dart';
+import 'package:sillage/record/journal.dart';
 import 'package:sillage/ui/app.dart';
 import 'package:sillage/ui/services.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -34,26 +36,47 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('la coquille montre trois onglets et ouvre les réglages depuis Progrès', (
+  testWidgets('la coquille montre trois onglets, les réglages sont accessibles depuis chacun', (
     tester,
   ) async {
     await show(tester);
 
-    // Trois onglets ; Enregistrer est ouvert au départ, prêt pour le Départ.
-    expect(find.byType(NavigationDestination), findsNWidgets(3));
-    expect(find.text('Départ'), findsOneWidget);
-
-    await tester.tap(find.text('Activités'));
-    await tester.pumpAndSettle();
+    // Trois onglets, dans cet ordre ; Activités est ouvert au départ.
+    final tabs = tester.widgetList<NavigationDestination>(find.byType(NavigationDestination));
+    expect([for (final tab in tabs) tab.label], ['Activités', 'Enregistrer', 'Progrès']);
     expect(find.text('Aucune activité'), findsOneWidget);
+    expect(find.text('Départ'), findsNothing);
+
+    await tester.tap(find.text('Enregistrer'));
+    await tester.pumpAndSettle();
+    expect(find.text('Départ'), findsOneWidget);
 
     await tester.tap(find.text('Progrès'));
     await tester.pumpAndSettle();
     expect(find.text("Rien à mesurer pour l'instant"), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Réglages'));
-    await tester.pumpAndSettle();
-    expect(find.text('Pause automatique'), findsOneWidget);
+    for (final tab in ['Activités', 'Enregistrer', 'Progrès']) {
+      await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Réglages'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pause automatique'), findsOneWidget, reason: tab);
+      await tester.tap(find.byTooltip('Retour'));
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('sortie interrompue : ouverture sur Enregistrer, qui propose de la reprendre', (
+    tester,
+  ) async {
+    RecordingJournal.create(
+      services.recorder.journalFile,
+      JournalHeader(sport: Sport.run, autoPause: true, startedAt: DateTime.utc(2026, 12, 18, 10)),
+    ).close();
+    await show(tester);
+    expect(find.text('Reprendre la sortie interrompue'), findsOneWidget);
+    expect(find.text('Aucune activité'), findsNothing);
+    expect(find.byTooltip('Réglages'), findsOneWidget);
   });
 
   testWidgets('le thème sombre se construit', (tester) async {
