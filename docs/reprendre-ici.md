@@ -6,7 +6,7 @@ développeurs sous-agents dans des worktrees, relecteur indépendant.
 ## État (18-12)
 
 - **0.2.0 (S6) finie** : statistiques détaillées, tracé coloré, Bilan, Tendances (décision 005), 353 tests.
-  Le Pixel est encore en 0.1.0 : installation à l'accord de Pierre.
+  Installée sur le Pixel 8a le 18-12 avec son accord (mise à jour, données gardées).
 - **V1 finie** : lots S0 à S5b fusionnés dans `main`, 323 tests verts. Bilan : `docs/bilan.md` (critères 1 à 8
   tenus ; 9 : émulateur fait, Pixel en attente de l'accord de Pierre). Captures : `docs/captures/`.
 - Rapports : `docs/relecture-s4.md`, `docs/essai-s4.md`. Décisions : 001 à 004.
@@ -22,7 +22,9 @@ sur celle de la montre (décision 005). À reprendre dans la doc : `docs/archite
 
 ## Suite
 
-1. Installé sur le Pixel 8a le 10-12 (0.1.0, c48279f). Toute nouvelle installation : accord de Pierre. Sortie réelle avec Sillage et la montre en même temps
+1. Sur le Pixel 8a : 0.2.0 depuis le 18-12. Toute nouvelle installation : accord de Pierre. Retour de Pierre sur
+   les nouveaux écrans ; pas encore vus à l'écran : thème sombre, vue par mois, « Répartition de l'allure » et
+   « Sorties de distance proche » dépliés. Sortie réelle avec Sillage et la montre en même temps
    (distance, durée, D+ ; l'émulateur fige l'altitude).
 2. Importer la vraie archive Strava de Pierre (format des dates et en-têtes à confirmer).
 3. Limites et mineurs laissés : `docs/bilan.md`, `docs/plan.md`.
