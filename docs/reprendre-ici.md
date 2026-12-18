@@ -3,22 +3,22 @@
 Lancé le 09-12-2026 à la demande de Pierre (« Recréer un Strava à nous, de A à Z »). Claude chef de projet,
 développeurs sous-agents dans des worktrees, relecteur indépendant.
 
-## État (10-12)
+## État (18-12)
 
+- **0.2.0 (S6) finie** : statistiques détaillées, tracé coloré, Bilan, Tendances (décision 005), 353 tests.
+  Le Pixel est encore en 0.1.0 : installation à l'accord de Pierre.
 - **V1 finie** : lots S0 à S5b fusionnés dans `main`, 323 tests verts. Bilan : `docs/bilan.md` (critères 1 à 8
   tenus ; 9 : émulateur fait, Pixel en attente de l'accord de Pierre). Captures : `docs/captures/`.
 - Rapports : `docs/relecture-s4.md`, `docs/essai-s4.md`. Décisions : 001 à 004.
 - Clé Garmin de Pierre au trousseau du Mac, service `sillage-garmin` (jamais affichée ; saisie dans
   l'émulateur par `adb shell input text "$(security find-generic-password -s sillage-garmin -w)"`).
 
-## En pause (10-12)
-
-Pierre veut retravailler l'application plus tard (quoi : à préciser avec lui). D'ici là, rien en cours.
-Clé Garmin saisie sur le Pixel par Pierre le 18-12 ; sa course du 16-12 est bien arrivée. Pour la ressaisir :
+Clé Garmin saisie sur le Pixel par Pierre le 18-12 ; sa course du 16-12 est arrivée. Pour la ressaisir :
 Réglages › Garmin, champ touché, puis
 `adb -s <pixel> shell input text "$(security find-generic-password -s sillage-garmin -w)"` (avec son accord).
-À reprendre aussi dans la doc : `docs/architecture.md` empile des sections par lot (« précisions de S1 »,
-« Corrections de S5 », « Restes de S5 ») à fondre dans le contrat.
+
+À décider avec Pierre : historique Garmin au-delà de 30 jours (Tendances et Bilan en ont besoin) ; distance alignée
+sur celle de la montre (décision 005). À reprendre dans la doc : `docs/architecture.md` empile des sections par lot.
 
 ## Suite
 

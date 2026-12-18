@@ -8,6 +8,7 @@ import '../format.dart';
 import '../l10n/app_text.dart';
 import '../tokens.dart';
 import 'activity_text.dart';
+import 'speed_track.dart';
 
 /// Un rang par kilomètre (`ActivityStats.splits`), le dernier partiel.
 ///
@@ -16,7 +17,13 @@ import 'activity_text.dart';
 /// sans altitude.
 class SplitsTable extends StatelessWidget {
   /// Crée le tableau.
-  const SplitsTable({super.key, required this.splits, required this.sport, this.hr = const []});
+  const SplitsTable({
+    super.key,
+    required this.splits,
+    required this.sport,
+    this.hr = const [],
+    this.range,
+  });
 
   /// Kilomètres.
   final List<Split> splits;
@@ -26,6 +33,9 @@ class SplitsTable extends StatelessWidget {
 
   /// Cardio moyen de chaque kilomètre ; vide : pas de colonne.
   final List<int?> hr;
+
+  /// Échelle de couleur du tracé : chaque barre prend la teinte de son allure sur la carte.
+  final (double slow, double fast)? range;
 
   static double _speed(Split s) => s.seconds > 0 ? s.meters / s.seconds : 0;
 
@@ -86,7 +96,7 @@ class SplitsTable extends StatelessWidget {
                 child: Container(
                   height: SillageSizes.splitBar,
                   decoration: BoxDecoration(
-                    color: colors.primary,
+                    color: range == null ? colors.primary : speedColorIn(range!, _speed(s)),
                     borderRadius: BorderRadius.circular(SillageSizes.splitBar / 2),
                   ),
                 ),

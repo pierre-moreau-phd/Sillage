@@ -24,6 +24,10 @@ Color speedColor(double level) {
   return Color.lerp(ramp[i], ramp[i + 1], x - i)!;
 }
 
+/// Couleur de la vitesse [speed] (m/s) sur l'échelle [range] de la sortie.
+Color speedColorIn((double slow, double fast) range, double speed) =>
+    speedColor((speed - range.$1) / (range.$2 - range.$1));
+
 /// Lignes du tracé [line] coloré par [levels] (une valeur par point ; null : à l'arrêt, couleur
 /// [stopped]), sur un liseré sombre. Les segments voisins de même teinte font une seule ligne.
 List<Polyline> speedLines(List<LatLng> line, List<double?> levels, {required Color stopped}) {
@@ -34,7 +38,7 @@ List<Polyline> speedLines(List<LatLng> line, List<double?> levels, {required Col
   Polyline piece(int from, int to, int? tint) => Polyline(
     points: line.sublist(from, to + 1),
     color: tint == null ? stopped : speedColor(tint / (speedSteps - 1)),
-    strokeWidth: SillageSizes.trackWidth,
+    strokeWidth: SillageSizes.speedTrack,
   );
   final out = [
     Polyline(points: line, color: SillageColors.trackCasing, strokeWidth: SillageSizes.trackCasing),
@@ -121,5 +125,5 @@ Color _bandColor(SpeedBand b, (double, double) range, bool pace) {
   final from = b.from ?? b.to!, to = b.to ?? b.from!;
   final middle = (from + to) / 2;
   final speed = pace ? (middle > 0 ? 1000 / middle : double.maxFinite) : middle / 3.6;
-  return speedColor((speed - range.$1) / (range.$2 - range.$1));
+  return speedColorIn(range, speed);
 }

@@ -24,7 +24,10 @@ List<Widget> foldedSections(BuildContext context, ActivityDetail d) {
   final fromWatch = watch == null ? const <Widget>[] : watchLines(t, watch);
   final sections = <(String, List<Widget>)>[
     if (s.splits.isNotEmpty)
-      (t.activitySplitsTitle, [SplitsTable(splits: s.splits, sport: a.sport, hr: i.splitHr)]),
+      (
+        t.activitySplitsTitle,
+        [SplitsTable(splits: s.splits, sport: a.sport, hr: i.splitHr, range: i.speedRange)],
+      ),
     (t.activityChartsTitle, [ChartsBlock(stats: s, sport: a.sport, insights: i)]),
     if (zones.isNotEmpty)
       (

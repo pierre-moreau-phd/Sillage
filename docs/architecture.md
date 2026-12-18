@@ -629,3 +629,21 @@ Ce qui change dans le contrat et les règles ; le détail est dans les commentai
 - Émulateur : toujours `adb -s emulator-5554`.
 - Garmin (S3c) : `test/support/fake_garmin.dart` (faux serveur Garmin sur `MockClient` : échange, pages,
   zips, réponses imposées, journal des requêtes). Aucune vraie clé dans le dépôt.
+
+## Statistiques détaillées (S6, décision 005)
+
+- **Domaine** : `TrackPoint.cadence` (pas/min des deux pieds, tr/min à vélo) et `.power` ; `WatchData`
+  (`watch.dart`), lu par `src/fit_watch.dart` (messages 18 et 216) ; `computeInsights` (`insights.dart`, calculs
+  dans `src/insights_compute.dart`) : vitesse par point sur 30 s centrées, échelle de couleur, courbes, cardio par
+  kilomètre, allure à plat, moitiés, dérive ; `speedBands` ; `overviewOf` (bilan) ; `compareToSimilar`,
+  `weeklyLoads` (`trends.dart`) ; `weeklyTotals` et `monthlyTotals` rendent des `PeriodTotal`.
+- **Données** : tracé `.trk` version 2 (cadence, puissance ; la version 1 se lit toujours) ; schéma 3 : colonnes
+  `watch` (JSON ; null = fichier jamais relu), `avg_hr`, `avg_cadence`. `trends()` et `bestEffortRanks` ne
+  chargent aucun tracé. `bestEfforts` et `elevationProfile` doivent rester voisins dans le JSON des statistiques.
+- **Garmin** : `completeGarminOutings` relit les sorties dont `watch` est null ; rapprochement par
+  `matchingActivity` (la sortie part pendant l'activité : la montre démarre parfois bien avant le signal GPS).
+  La VO2 max vient du résumé (`vO2MaxValue`), le FIT ne l'a pas.
+- **Écrans** : `activities/speed_track.dart` (tracé coloré, légende), `folded_sections.dart` (ordre des blocs),
+  `insight_sections.dart`, `charts_block.dart` ; `progress/volume_chart.dart`, `overview_screen.dart`,
+  `trends_screen.dart`. Thème dans `ui/theme.dart`, couleurs toujours dans `tokens.dart`.
+

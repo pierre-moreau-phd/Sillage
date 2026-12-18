@@ -100,7 +100,8 @@ class ProfileChart extends StatelessWidget {
           dots: dots,
           style: style,
           line: colors.track,
-          fill: colors.track.withValues(alpha: SillageOpacity.chartFill),
+          // Tendance : pas d'aire sous la courbe, l'axe ne part pas de zéro.
+          fill: colors.track.withValues(alpha: dots ? 0 : SillageOpacity.chartFill),
           band: colors.primarySoft,
           grid: colors.line,
         ),

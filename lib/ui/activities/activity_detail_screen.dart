@@ -234,7 +234,7 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
             SectionTitle(t.activitySegmentsTitle),
             ...effortLines(t, d.efforts, widget.onOpenSegment),
           ],
-          const SizedBox(height: SillageSizes.gap),
+          const SizedBox(height: SillageSizes.gap * 2),
           const Divider(),
           ...foldedSections(context, d),
         ],

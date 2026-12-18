@@ -151,7 +151,7 @@ class _TotalsTable extends StatelessWidget {
       ],
     );
     return Table(
-      columnWidths: const {0: FlexColumnWidth(0.9)},
+      columnWidths: const {0: IntrinsicColumnWidth()},
       defaultVerticalAlignment: TableCellVerticalAlignment.middle,
       children: [
         TableRow(
@@ -162,7 +162,7 @@ class _TotalsTable extends StatelessWidget {
           ],
         ),
         row(
-          '${t.figureDistance} (${t.unitKm})',
+          '${t.figureDistance}, ${t.unitKm}',
           (p, weeks) => formatDecimal(p.distance / weeks / 1000),
         ),
         row(t.figureDuration, (p, weeks) => formatSeconds(p.moving / weeks)),

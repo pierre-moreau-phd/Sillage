@@ -140,10 +140,11 @@ void main() {
     });
 
     test('couleurs : bornes et milieu de l’échelle', () {
-      expect(speedColor(0), SillageColors.speedRamp[0]);
-      expect(speedColor(0.5), SillageColors.speedRamp[1]);
-      expect(speedColor(1), SillageColors.speedRamp[2]);
-      expect(speedColor(7), SillageColors.speedRamp[2]);
+      expect(speedColor(0), SillageColors.speedRamp.first);
+      expect(speedColor(0.5), SillageColors.speedRamp[2]);
+      expect(speedColor(1), SillageColors.speedRamp.last);
+      expect(speedColor(7), SillageColors.speedRamp.last);
+      expect(speedColorIn((2, 4), 3), SillageColors.speedRamp[2]);
     });
 
     test('tracé de deux points : une ligne', () {

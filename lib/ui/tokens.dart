@@ -50,9 +50,17 @@ class SillageColors extends ThemeExtension<SillageColors> {
     alert: Color(0xFFF2B8B5),
   );
 
-  /// Tracé coloré selon la vitesse : lent, moyen, rapide (bleu, jaune, rouge : lisible par un
-  /// daltonien). Les mêmes dans les deux thèmes, comme le fond OSM sur lequel ils se lisent.
-  static const speedRamp = [Color(0xFF2B6CB8), Color(0xFFF4C430), Color(0xFFC6183A)];
+  /// Tracé coloré selon la vitesse, du plus lent au plus rapide : bleu, vert d'eau, jaune,
+  /// orange, rouge (étapes assez proches pour que les teintes intermédiaires restent vives ;
+  /// bleu et rouge se distinguent sans voir le vert). Les mêmes dans les deux thèmes, comme le
+  /// fond OSM sur lequel elles se lisent.
+  static const speedRamp = [
+    Color(0xFF1F5FD0),
+    Color(0xFF17A99A),
+    Color(0xFFF6C927),
+    Color(0xFFF4792B),
+    Color(0xFFD0142C),
+  ];
 
   /// Liseré sombre sous le tracé coloré : le jaune se détache des routes claires.
   static const trackCasing = Color(0xFF13212A);
@@ -174,9 +182,9 @@ abstract final class SillageSizes {
   /// Rayon du point d'une sortie sur une courbe de tendance.
   static const double chartDot = 3;
 
-  /// Largeur minimale des graduations d'une courbe (« 12:34 /km », « 32,5 km/h », « 1 234 m ») :
+  /// Largeur minimale des graduations d'une courbe (« 12:34 /km », « 177 pas/min », « 1 234 m ») :
   /// les courbes empilées s'alignent.
-  static const double chartLabelWidth = 56;
+  static const double chartLabelWidth = 72;
 
   /// Hauteur d'une barre du tableau des kilomètres.
   static const double splitBar = 8;
@@ -187,8 +195,8 @@ abstract final class SillageSizes {
   /// Épaisseur du tracé sur la carte.
   static const double trackWidth = 4;
 
-  /// Épaisseur du liseré sous le tracé coloré.
-  static const double trackCasing = 6.5;
+  /// Épaisseur du tracé coloré, et de son liseré (1 de chaque côté).
+  static const double speedTrack = 5, trackCasing = 7;
 
   /// Chiffres secondaires pendant l'enregistrement (distance, allure, dénivelé).
   static const double figureMedium = 34;
