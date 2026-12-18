@@ -100,7 +100,7 @@ void main() {
     // Dans le détail de A : le passage, son temps et son rang (A est la plus rapide).
     expect(find.text('Segments'), findsOneWidget);
     expect(find.text('Allée de la portion'), findsOneWidget);
-    expect(find.text('1er sur 3'), findsOneWidget);
+    expect(find.text('1er sur 3'), findsWidgets); // aussi dans « Meilleurs temps »
     final mine = efforts.singleWhere((e) => e.activityId == ids['Course A']);
     expect(find.text(formatSeconds(mine.seconds)), findsWidgets);
     await tester.tap(find.text('Allée de la portion'));

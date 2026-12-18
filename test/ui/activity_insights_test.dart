@@ -29,17 +29,12 @@ void main() {
   });
 
   Future<void> show(WidgetTester tester, String id) async {
-    tester.view.physicalSize = const Size(400, 4000);
+    tester.view.physicalSize = const Size(400, 8000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
       activityApp(services, ActivityDetailScreen(activityId: id, mapTiles: false)),
     );
-    await tester.pumpAndSettle();
-  }
-
-  Future<void> open(WidgetTester tester, String section) async {
-    await tester.tap(find.text(section));
     await tester.pumpAndSettle();
   }
 
@@ -86,30 +81,30 @@ void main() {
     );
     await show(tester, a.id);
     Finder figure(String s) => find.text(s, findRichText: true);
-    expect(figure('172 pas/min'), findsOneWidget);
-    expect(figure('280 W'), findsOneWidget);
-    expect(figure('394 kcal'), findsOneWidget);
+    expect(figure('172 pas/min'), findsWidgets); // en haut, et dans les blocs
+    expect(figure('280 W'), findsWidgets);
+    expect(figure('394 kcal'), findsWidgets);
     // Légende : 2,5 m/s = 6:40 /km ; 3,5 m/s = 4:46 /km.
-    expect(find.text('6:40'), findsOneWidget);
-    expect(find.text('4:46 /km'), findsOneWidget);
+    expect(find.text('6:40'), findsWidgets);
+    expect(find.text('4:46 /km'), findsWidgets);
 
-    await open(tester, 'Zones cardio');
+    expect(find.text('Zones cardio'), findsOneWidget);
     expect(find.text('Zone 2 · 122–144'), findsOneWidget);
     expect(find.text('56 %'), findsOneWidget); // 1204 s sur 2155 s
-    await open(tester, "Répartition de l'allure");
+    expect(find.text("Répartition de l'allure"), findsOneWidget);
     expect(find.text('Temps en mouvement, en min/km.'), findsOneWidget);
-    await open(tester, 'Meilleurs temps');
+    expect(find.text('Meilleurs temps'), findsOneWidget);
     expect(find.text('1er sur 2'), findsWidgets);
-    await open(tester, 'Sorties de distance proche');
+    expect(find.text('Sorties de distance proche'), findsOneWidget);
     expect(find.textContaining('1re sur 2 · moyenne des autres'), findsOneWidget);
-    await open(tester, "D'après la montre");
+    expect(find.text("D'après la montre"), findsOneWidget);
     expect(find.text('5,01 km'), findsOneWidget);
     expect(find.text('0,80 m'), findsOneWidget);
     expect(find.text('2,5 sur 5'), findsOneWidget);
-    await open(tester, 'Autres chiffres');
+    expect(find.text('Autres chiffres'), findsOneWidget);
     expect(find.text('Allure équivalente à plat'), findsOneWidget);
     expect(find.text('Dérive cardiaque'), findsOneWidget);
-    await open(tester, 'Courbes');
+    expect(find.text('Courbes'), findsOneWidget);
     expect(find.textContaining('Puissance · moyenne'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
