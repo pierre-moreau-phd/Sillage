@@ -14,7 +14,8 @@ développeurs sous-agents dans des worktrees, relecteur indépendant.
 ## En pause (10-12)
 
 Pierre veut retravailler l'application plus tard (quoi : à préciser avec lui). D'ici là, rien en cours.
-Clé Garmin pas encore saisie sur le Pixel : Réglages › Garmin, champ touché par Pierre, puis
+Clé Garmin saisie sur le Pixel par Pierre le 18-12 ; sa course du 16-12 est bien arrivée. Pour la ressaisir :
+Réglages › Garmin, champ touché, puis
 `adb -s <pixel> shell input text "$(security find-generic-password -s sillage-garmin -w)"` (avec son accord).
 À reprendre aussi dans la doc : `docs/architecture.md` empile des sections par lot (« précisions de S1 »,
 « Corrections de S5 », « Restes de S5 ») à fondre dans le contrat.
