@@ -250,7 +250,7 @@ List<Widget> moreLines(AppText t, Activity a, ActivityStats s, ActivityInsights 
       value: '${formatPace(s.maxSpeed > 0 ? 1000 / s.maxSpeed : null)} ${t.unitPace}',
     ),
   DetailLine(
-    label: t.activityElevationLoss,
+    label: a.watch?.descent == null ? t.activityElevationLoss : t.activityElevationLossGarmin,
     value: '${formatMeters(s.elevationLoss)} ${t.unitMeters}',
   ),
   if (i.minElevation != null)

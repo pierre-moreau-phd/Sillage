@@ -123,8 +123,18 @@ void main() {
     expect([for (final k in s.splits) k.seconds.round()], [400, 400, 300]);
   });
 
+  test('dénivelé : celui de Garmin s’il est connu, sinon calculé', () {
+    final hill = activityOf(eastTrack(400, (_) => 2.5, ele: (m) => 50 + m / 20));
+    final own = computeStats(hill);
+    expect(own.elevationGain, closeTo(50, 4));
+    final garmin = computeStats(hill.copyWith(watch: const WatchData(ascent: 61, descent: 2)));
+    expect((garmin.elevationGain, garmin.elevationLoss), (61, 2));
+    expect(garmin, own.withElevation(gain: 61, loss: 2));
+    expect(own.withElevation(), own);
+  });
+
   test('égalité et JSON : départ avant le signal et version de lecture gardés', () {
-    const w = WatchData(calories: 3, leadSeconds: 83, reader: watchReaderVersion);
+    const w = WatchData(calories: 3, ascent: 0, leadSeconds: 83, reader: watchReaderVersion);
     expect(WatchData.fromJson(w.toJson()), w);
     expect(w.copyWith(leadSeconds: 1), isNot(w));
   });

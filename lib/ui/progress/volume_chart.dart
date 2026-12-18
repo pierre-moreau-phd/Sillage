@@ -106,7 +106,7 @@ class PeriodVolume extends StatelessWidget {
             choice(VolumeMetric.time, t.figureDuration, formatSeconds(period.moving), ''),
             choice(
               VolumeMetric.climb,
-              period.elevationPartial ? t.figureElevationPartial : t.figureElevation,
+              period.elevationPartial ? t.figureElevationPartial : t.figureClimb,
               formatMeters(period.elevationGain),
               t.unitMeters,
             ),

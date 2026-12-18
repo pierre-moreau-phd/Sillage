@@ -5,6 +5,8 @@ développeurs sous-agents dans des worktrees, relecteur indépendant.
 
 ## État (18-12)
 
+- **0.4.0 (S8) finie** : dénivelé de Garmin Connect (décision 007), 376 tests. À installer sur le Pixel à l'accord
+  de Pierre ; les sorties déjà là se complètent à la synchro.
 - **0.3.0 (S7) finie** : distance de la montre, import de tout l'historique Garmin (décision 006), après
   0.2.0 (S6 : statistiques détaillées, tracé coloré, Bilan, Tendances ; décision 005). 372 tests.
   Installée sur le Pixel 8a le 18-12 avec son accord ; à Pierre de toucher Réglages › Garmin ›
@@ -19,7 +21,7 @@ Clé Garmin saisie sur le Pixel par Pierre le 18-12 ; sa course du 16-12 est arr
 Réglages › Garmin, champ touché, puis
 `adb -s <pixel> shell input text "$(security find-generic-password -s sillage-garmin -w)"` (avec son accord).
 
-À décider avec Pierre : dénivelé (Sillage en compte moins que Garmin, décision 006). À reprendre dans la doc : `docs/architecture.md` empile des sections par lot.
+À reprendre dans la doc : `docs/architecture.md` empile des sections par lot.
 
 ## Suite
 

@@ -271,8 +271,8 @@ class GarminSync {
         _session,
         importer,
         key,
-        pageSize: pageSize,
-        maxPages: maxPages,
+        pageSize: GarminHistory.pageSize,
+        maxPages: GarminHistory.maxPages,
         limit: maxDownloads,
         keepGoing: () => _keyGeneration == generation,
       );

@@ -6,7 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:sillage/domain/domain.dart';
 import 'package:sillage/ui/activities/activity_detail_screen.dart';
+import 'package:sillage/ui/activities/detail_sections.dart';
 import 'package:sillage/ui/activities/speed_track.dart';
+import 'package:sillage/ui/l10n/app_text.dart';
 import 'package:sillage/ui/services.dart';
 import 'package:sillage/ui/tokens.dart';
 
@@ -57,6 +59,8 @@ void main() {
       strideMeters: 0.7975,
       hrZoneBounds: [103, 122, 144, 165, 185, 206],
       hrZoneSeconds: [135, 1204, 676, 140, 0],
+      ascent: 32.4,
+      descent: 42.1,
     ),
     points: [
       for (final p in eastTrack(1500, (t) => t <= 750 ? 2.5 : 3.5, ele: (_) => 50, start: start))
@@ -108,6 +112,25 @@ void main() {
     await open(tester, 'Courbes');
     expect(find.textContaining('Puissance · moyenne'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('dénivelé : dit s’il vient de Garmin ou du GPS', (tester) async {
+    final a = watchRun();
+    Future<void> show(WatchData? watch) => tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppText.localizationsDelegates,
+        supportedLocales: AppText.supportedLocales,
+        theme: sillageTheme(Brightness.light),
+        home: Scaffold(
+          body: KeyFigures(stats: computeStats(a), sport: a.sport, watch: watch),
+        ),
+      ),
+    );
+    await show(a.watch);
+    expect(find.text('D+ (Garmin)'), findsOneWidget);
+    expect(find.textContaining('32', findRichText: true), findsWidgets);
+    await show(null);
+    expect(find.text('D+ (GPS)'), findsOneWidget);
   });
 
   testWidgets('tracé sans cardio ni montre : aucun bloc vide', (tester) async {

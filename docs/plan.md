@@ -12,6 +12,7 @@
 | S5 | Corrections, captures, bilan | S4 | fait (cbf20ff) |
 | S6 | Statistiques détaillées, tracé coloré, Bilan, Tendances (décision 005) | S5 | fait (0.2.0) |
 | S7 | Distance de la montre, import de l'historique Garmin (décision 006) | S6 | fait (0.3.0) |
+| S8 | Dénivelé de Garmin Connect (décision 007) | S7 | fait (0.4.0) |
 | S5b | Derniers restes de la relecture (décision 004, vitesse max, codes d'erreur, tests) | S5 | fait (3929847) |
 
 S1 et S2 en parallèle, puis S3a et S3b en parallèle, puis S3c (a besoin de la clé Garmin de Pierre pour l'essai réel).

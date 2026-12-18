@@ -104,6 +104,40 @@ void main() {
     },
   );
 
+  test('sortie lue par la 0.3.0 : dénivelé de Garmin ajouté sans retélécharger', () async {
+    serve();
+    server.activities.single.addAll({'elevationGain': 32.4, 'elevationLoss': 42.1});
+    final old = sampleActivity(name: 'Mon tour', start: start);
+    await activities.save(
+      old.copyWith(
+        source: ActivitySource.garmin,
+        watch: const WatchData(calories: 394, leadSeconds: 83, reader: 2),
+      ),
+    );
+    final before = (await activities.stats(old.id))!;
+    expect(before.elevationGain, isNot(32.4));
+    final result = await run();
+    expect((result.completed, server.on('/download-service').length), (1, 0));
+    final a = (await activities.load(old.id))!, stats = (await activities.stats(old.id))!;
+    expect((a.name, a.points.length), ('Mon tour', old.points.length));
+    expect((a.watch!.calories, a.watch!.leadSeconds, a.watch!.vo2max), (394, 83, 49));
+    expect((stats.elevationGain, stats.elevationLoss), (32.4, 42.1));
+    expect(stats, computeStats(a)); // rien d'autre n'a bougé : comme une sortie recalculée
+    expect((await activities.list()).single.elevationGain, 32.4);
+    expect((await run()).completed, 0);
+  });
+
+  test('résumé sans dénivelé : celui de Sillage reste', () async {
+    serve();
+    final old = sampleActivity(start: start);
+    await activities.save(
+      old.copyWith(source: ActivitySource.garmin, watch: const WatchData(reader: 2)),
+    );
+    final before = (await activities.stats(old.id))!;
+    expect((await run()).completed, 1);
+    expect(await activities.stats(old.id), before);
+  });
+
   test('chrono lancé 83 s avant le signal GPS : sortie retrouvée quand même', () async {
     await addOld();
     serve(before: const Duration(seconds: 83));
@@ -142,11 +176,17 @@ void main() {
 
   test('nouvelle sortie Garmin : chiffres de la montre dès l’import', () async {
     final fresh = now.subtract(const Duration(days: 1));
-    server.activities.add({...summary(8, fresh, type: 'running'), 'vO2MaxValue': 50});
+    server.activities.add({
+      ...summary(8, fresh, type: 'running'),
+      'vO2MaxValue': 50,
+      'elevationGain': 0,
+      'elevationLoss': 12,
+    });
     server.files[8] = zipOf('course_portion_b.fit');
     expect((await run()).added, 1);
     final saved = (await activities.list()).single;
     expect((await activities.load(saved.id))!.watch!.vo2max, 50);
+    expect(saved.elevationGain, 0); // parcours plat : zéro donné par Garmin, pas « inconnu »
     expect(await activities.toReread(), isEmpty);
   });
 }

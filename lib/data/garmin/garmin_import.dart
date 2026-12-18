@@ -30,7 +30,7 @@ Future<ImportReport> importGarminOuting(
       name: a.name,
       sport: a.sport,
       source: ActivitySource.garmin,
-      vo2max: a.vo2max,
+      summary: a.figures,
       defaultName: defaultName,
     );
   } on FileFormatException catch (e) {

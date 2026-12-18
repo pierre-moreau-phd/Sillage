@@ -95,7 +95,7 @@ void main() {
     expect(w.hrZoneSeconds, [134.998, 1203.953, 675.983, 139.884, 0]);
     final back = WatchData.fromJson(jsonDecode(jsonEncode(w.toJson())) as Map<String, Object?>);
     expect(back, w);
-    expect(back.copyWith(vo2max: 49).vo2max, 49);
+    expect(back.copyWith(summary: (vo2max: 49, ascent: null, descent: null)).vo2max, 49);
     expect(back.copyWith(), back);
   });
 }

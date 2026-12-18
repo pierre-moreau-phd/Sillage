@@ -224,7 +224,7 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
             ],
           ),
           const SizedBox(height: SillageSizes.gapLarge),
-          KeyFigures(stats: s, sport: a.sport),
+          KeyFigures(stats: s, sport: a.sport, watch: a.watch),
           SecondaryFigures(detail: d),
           if (d.records.isNotEmpty) ...[
             SectionTitle(t.activityRecordsTitle),

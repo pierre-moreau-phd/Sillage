@@ -169,7 +169,7 @@ class _TotalsTable extends StatelessWidget {
         ),
         row(t.figureDuration, (p, weeks) => formatSeconds(p.moving / weeks)),
         row(
-          '${t.figureElevation}, ${t.unitMeters}',
+          '${t.figureClimb}, ${t.unitMeters}',
           (p, weeks) => formatMeters(p.elevationGain == null ? null : p.elevationGain! / weeks),
         ),
         row(

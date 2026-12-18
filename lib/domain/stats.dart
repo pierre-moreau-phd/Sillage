@@ -130,10 +130,11 @@ class ActivityStats {
   /// Vitesse maximale en m/s : meilleure moyenne sur `maxSpeedWindowSeconds` (30 s).
   final double maxSpeed;
 
-  /// Dénivelé positif en mètres, hystérésis de 3 m ; null sans altitude.
+  /// Dénivelé positif en mètres : celui de Garmin s'il est connu (`WatchData.ascent`), sinon
+  /// calculé, hystérésis de 3 m ; null sans altitude.
   final double? elevationGain;
 
-  /// Dénivelé négatif en mètres (valeur positive), hystérésis de 3 m ; null sans altitude.
+  /// Dénivelé négatif en mètres (valeur positive), de même origine ; null sans altitude.
   final double? elevationLoss;
 
   /// Fréquence cardiaque moyenne (battements/min) ; null si le fichier n'en a pas.
@@ -154,6 +155,23 @@ class ActivityStats {
 
   /// Profil de vitesse lissée : (distance en m, vitesse en m/s), au plus 300 points.
   final List<(double distance, double speed)> speedProfile;
+
+  /// Les mêmes avec le dénivelé du résumé Garmin ; null : inchangé.
+  ActivityStats withElevation({double? gain, double? loss}) => ActivityStats(
+    distance: distance,
+    elapsed: elapsed,
+    moving: moving,
+    avgSpeed: avgSpeed,
+    maxSpeed: maxSpeed,
+    elevationGain: gain ?? elevationGain,
+    elevationLoss: loss ?? elevationLoss,
+    avgHr: avgHr,
+    maxHr: maxHr,
+    splits: splits,
+    bestEfforts: bestEfforts,
+    elevationProfile: elevationProfile,
+    speedProfile: speedProfile,
+  );
 
   /// Forme JSON. `bestEfforts` a des clés texte (`"5000"`), les profils sont des paires `[a, b]`.
   Map<String, Object?> toJson() => {

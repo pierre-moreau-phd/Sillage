@@ -75,7 +75,7 @@ void main() {
     expect(find.textContaining('aucune sortie'), findsOneWidget);
 
     // Barres en dénivelé, puis par mois.
-    await tester.tap(find.text('D+ (GPS)'));
+    await tester.tap(find.text('D+'));
     await tester.tap(find.text('Mois'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Ce mois-ci'), findsOneWidget);

@@ -150,7 +150,7 @@ class WeekHeader extends StatelessWidget {
                     cell(t.figureDuration, formatSeconds(total.moving)),
                     if (total.elevationGain case final gain?)
                       cell(
-                        total.elevationPartial ? t.figureElevationPartial : t.figureElevation,
+                        total.elevationPartial ? t.figureElevationPartial : t.figureClimb,
                         '${formatMeters(gain)} ${t.unitMeters}',
                       ),
                   ],
