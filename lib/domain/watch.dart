@@ -5,6 +5,10 @@ library;
 import 'equality.dart';
 import 'json.dart';
 
+/// Version de la lecture des fichiers Garmin : une sortie rangée par une version plus ancienne
+/// est relue à la synchro. 1 : chiffres de la montre (S6) ; 2 : distance de la montre (S7).
+const int watchReaderVersion = 2;
+
 /// Ce que la montre dit d'une sortie, en plus du tracé. Tout champ absent est inconnu.
 class WatchData {
   /// Crée les données ; vide = fichier relu, sans aucun de ces chiffres.
@@ -22,6 +26,8 @@ class WatchData {
     this.strideMeters,
     this.hrZoneBounds = const [],
     this.hrZoneSeconds = const [],
+    this.leadSeconds = 0,
+    this.reader = 0,
   });
 
   /// Lit des données écrites par [toJson].
@@ -41,6 +47,8 @@ class WatchData {
     hrZoneSeconds: [
       for (final s in json['hrZoneSeconds'] as List<Object?>? ?? const []) readDouble(s),
     ],
+    leadSeconds: readDoubleOrNull(json['leadSeconds']) ?? 0,
+    reader: json['reader'] as int? ?? 0,
   );
 
   /// Distance totale (m) : la montre compte aussi les mètres courus avant le signal GPS.
@@ -82,24 +90,31 @@ class WatchData {
   /// Secondes passées dans chaque zone cardio (n valeurs) ; vide si inconnu.
   final List<double> hrZoneSeconds;
 
-  /// Copie avec la VO2 max du résumé Garmin (absente du FIT) ; null : inchangée.
-  WatchData withVo2max(double? value) => value == null
-      ? this
-      : WatchData(
-          distance: distance,
-          timer: timer,
-          calories: calories,
-          aerobicEffect: aerobicEffect,
-          anaerobicEffect: anaerobicEffect,
-          trainingLoad: trainingLoad,
-          vo2max: value,
-          stanceMs: stanceMs,
-          oscillationCm: oscillationCm,
-          verticalRatio: verticalRatio,
-          strideMeters: strideMeters,
-          hrZoneBounds: hrZoneBounds,
-          hrZoneSeconds: hrZoneSeconds,
-        );
+  /// Secondes de chrono avant le premier point GPS (les mètres : `TrackPoint.odometer` du
+  /// premier point) ; 0 si la distance de la montre n'est pas utilisée.
+  final double leadSeconds;
+
+  /// Version de lecture ([watchReaderVersion]) d'une sortie Garmin ; 0 si elle n'est pas connue.
+  final int reader;
+
+  /// Copie ; null : inchangé. La VO2 max vient du résumé Garmin (absente du FIT).
+  WatchData copyWith({double? vo2max, double? leadSeconds, int? reader}) => WatchData(
+    distance: distance,
+    timer: timer,
+    calories: calories,
+    aerobicEffect: aerobicEffect,
+    anaerobicEffect: anaerobicEffect,
+    trainingLoad: trainingLoad,
+    vo2max: vo2max ?? this.vo2max,
+    stanceMs: stanceMs,
+    oscillationCm: oscillationCm,
+    verticalRatio: verticalRatio,
+    strideMeters: strideMeters,
+    hrZoneBounds: hrZoneBounds,
+    hrZoneSeconds: hrZoneSeconds,
+    leadSeconds: leadSeconds ?? this.leadSeconds,
+    reader: reader ?? this.reader,
+  );
 
   /// Forme JSON, sans les champs inconnus.
   Map<String, Object?> toJson() => {
@@ -116,6 +131,8 @@ class WatchData {
     'strideMeters': ?strideMeters,
     if (hrZoneBounds.isNotEmpty) 'hrZoneBounds': hrZoneBounds,
     if (hrZoneSeconds.isNotEmpty) 'hrZoneSeconds': hrZoneSeconds,
+    if (leadSeconds > 0) 'leadSeconds': leadSeconds,
+    if (reader > 0) 'reader': reader,
   };
 
   List<Object?> get _scalars => [
@@ -130,6 +147,8 @@ class WatchData {
     oscillationCm,
     verticalRatio,
     strideMeters,
+    leadSeconds,
+    reader,
   ];
 
   @override

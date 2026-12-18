@@ -1735,5 +1735,67 @@
         "type": "int"
       }
     }
+  },
+  "garminHistory": "Importer tout l'historique",
+  "@garminHistory": {
+    "description": "Réglages > Garmin : lancer l'import de toutes les anciennes sorties."
+  },
+  "garminHistoryBody": "Toutes tes sorties GPS déjà sur Garmin Connect",
+  "@garminHistoryBody": {
+    "description": "Sous-titre avant le premier import."
+  },
+  "garminHistoryListing": "Lecture de la liste…",
+  "@garminHistoryListing": {
+    "description": "Import de l'historique : la liste n'est pas encore connue."
+  },
+  "garminHistoryProgress": "Historique : {done} sur {total}",
+  "@garminHistoryProgress": {
+    "description": "Import de l'historique en cours.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "garminHistoryKeepOpen": "Garde Sillage ouvert jusqu'à la fin.",
+  "@garminHistoryKeepOpen": {
+    "description": "Pendant l'import de l'historique."
+  },
+  "garminHistoryStop": "Arrêter",
+  "@garminHistoryStop": {
+    "description": "Arrêter l'import de l'historique."
+  },
+  "garminHistoryLeft": "{count, plural, =1{Interrompu : il reste 1 sortie} other{Interrompu : il reste {count} sorties}}",
+  "@garminHistoryLeft": {
+    "description": "Import de l'historique interrompu ; toucher pour reprendre.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "garminHistoryDone": "Fait le {date}",
+  "@garminHistoryDone": {
+    "description": "Import de l'historique terminé.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "activityLead": "Avant le signal GPS",
+  "@activityLead": {
+    "description": "Mètres et temps comptés par la montre avant le premier point GPS."
+  },
+  "activityLeadNote": "Comptés par la montre, absents du tracé.",
+  "@activityLeadNote": {
+    "description": "Précision sous la ligne Avant le signal GPS."
+  },
+  "watchMeasures": "Distance, allure et kilomètres de cette sortie : mesure de la montre.",
+  "@watchMeasures": {
+    "description": "Note du bloc D'après la montre."
   }
 }

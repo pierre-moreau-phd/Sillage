@@ -1,5 +1,7 @@
-/// Sorties Garmin rangées avant que Sillage lise les chiffres de la montre (S6).
+/// Sorties Garmin rangées : celles qu'une version plus ancienne a lues, à relire (S6, S7).
 library;
+
+import 'dart:convert';
 
 import '../domain/domain.dart';
 import 'activity_repository.dart';
@@ -34,13 +36,21 @@ class StoredOuting {
 
 /// Sorties à compléter.
 extension GarminOutings on ActivityRepository {
-  /// Sorties venues de Garmin jamais relues pour les chiffres de la montre, par départ.
-  Future<List<StoredOuting>> withoutWatchData() async {
+  /// Sorties venues de Garmin lues par une version d'avant [watchReaderVersion], par départ.
+  Future<List<StoredOuting>> toReread() => _outings(
+    'source = ? AND (watch IS NULL OR instr(watch, ?) = 0)',
+    [ActivitySource.garmin, '"reader":$watchReaderVersion'],
+  );
+
+  /// Toutes les sorties venues de Garmin, par départ.
+  Future<List<StoredOuting>> garminOutings() => _outings('source = ?', [ActivitySource.garmin]);
+
+  Future<List<StoredOuting>> _outings(String where, List<Object> args) async {
     final rows = await store.db.query(
       'activities',
       columns: const ['id', 'sport', 'start', 'name', 'auto_pause'],
-      where: 'source = ? AND watch IS NULL',
-      whereArgs: [ActivitySource.garmin],
+      where: where,
+      whereArgs: args,
       orderBy: 'start',
     );
     return [
@@ -58,8 +68,22 @@ extension GarminOutings on ActivityRepository {
     ];
   }
 
-  /// Retient que [id] n'a rien à relire (sortie disparue de Garmin, fichier illisible).
-  Future<void> markWatchDataRead(String id) => store.lock.run(
-    () => store.db.update('activities', {'watch': '{}'}, where: 'id = ?', whereArgs: [id]),
-  );
+  /// Retient que [id] n'a rien à relire (sortie disparue de Garmin, fichier illisible) ; ses
+  /// chiffres de la montre restent.
+  Future<void> markRead(String id) => store.lock.run(() async {
+    final rows = await store.db.query(
+      'activities',
+      columns: const ['watch'],
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    if (rows.isEmpty) return;
+    final watch = watchFromRow(rows.first) ?? const WatchData();
+    await store.db.update(
+      'activities',
+      {'watch': jsonEncode(watch.copyWith(reader: watchReaderVersion).toJson())},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  });
 }

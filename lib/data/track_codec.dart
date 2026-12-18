@@ -1,11 +1,11 @@
-/// Format binaire des tracés (`tracks/<id>.trk`), version 2 (la version 1 se lit toujours).
+/// Format binaire des tracés (`tracks/<id>.trk`), version 3 (les versions 1 et 2 se lisent toujours).
 ///
 /// Petit-boutiste. En-tête de 20 octets :
 ///
 /// | Octets | Contenu |
 /// | --- | --- |
 /// | 0–3 | `SLTK` (ASCII) |
-/// | 4 | version du format (1 ou 2) |
+/// | 4 | version du format (1 à 3) |
 /// | 5–7 | réservé (0) |
 /// | 8–11 | nombre de points (uint32) |
 /// | 12–19 | t0 : instant de référence, en ms depuis le 01-01-1970 UTC (int64) |
@@ -13,14 +13,17 @@
 /// Puis, pour chaque point, dans l'ordre du temps :
 ///
 /// 1. drapeaux (1 octet) : bit 0 altitude, bit 1 précision, bit 2 fréquence cardiaque ; depuis la
-///    version 2, bit 3 cadence, bit 4 puissance ;
+///    version 2, bit 3 cadence, bit 4 puissance ; depuis la version 3, bit 5 distance de la
+///    montre ;
 /// 2. Δt en ms depuis le point précédent (depuis t0 pour le premier) : varint non signé ;
 /// 3. Δlat puis Δlon en 1e-7 degré depuis le point précédent (depuis 0 pour le premier) :
 ///    varints zigzag ;
 /// 4. si bit 0 : altitude en cm, Δ depuis la dernière altitude écrite (depuis 0) : varint zigzag ;
 /// 5. si bit 1 : précision horizontale en cm : varint non signé ;
 /// 6. si bit 2 : fréquence cardiaque en battements/min : varint non signé ;
-/// 7. si bit 3 : cadence par minute ; si bit 4 : puissance en watts : varints non signés.
+/// 7. si bit 3 : cadence par minute ; si bit 4 : puissance en watts : varints non signés ;
+/// 8. si bit 5 : distance de la montre en cm, Δ depuis la dernière écrite (depuis 0) : varint
+///    zigzag.
 ///
 /// Varint : 7 bits par octet, bit de poids fort = « la suite continue » (comme Protocol Buffers).
 /// Quantification : temps à la milliseconde, position à 1e-7 degré (environ 1 cm), altitude et
@@ -32,11 +35,12 @@ import 'dart:typed_data';
 import '../domain/domain.dart';
 
 /// Version du format écrite par [encodeTrack].
-const int trackFormatVersion = 2;
+const int trackFormatVersion = 3;
 
 const List<int> _magic = [0x53, 0x4C, 0x54, 0x4B]; // « SLTK »
 const int _headerLength = 20;
 const int _flagEle = 1, _flagAccuracy = 2, _flagHr = 4, _flagCadence = 8, _flagPower = 16;
+const int _flagOdometer = 32;
 
 /// Encode [points] (dans l'ordre du temps) au format `.trk`.
 ///
@@ -53,7 +57,7 @@ Uint8List encodeTrack(List<TrackPoint> points) {
   header.setInt64(12, t0, Endian.little);
   out.bytes(header.buffer.asUint8List());
 
-  var time = t0, lat = 0, lon = 0, ele = 0;
+  var time = t0, lat = 0, lon = 0, ele = 0, odometer = 0;
   for (final p in points) {
     final t = p.time.millisecondsSinceEpoch;
     if (t < time) throw ArgumentError('Points dans le désordre : ${p.time.toIso8601String()}');
@@ -63,7 +67,8 @@ Uint8List encodeTrack(List<TrackPoint> points) {
         (p.accuracy != null ? _flagAccuracy : 0) |
         (p.hr != null ? _flagHr : 0) |
         (p.cadence != null ? _flagCadence : 0) |
-        (p.power != null ? _flagPower : 0);
+        (p.power != null ? _flagPower : 0) |
+        (p.odometer != null ? _flagOdometer : 0);
     out.byte(flags);
     out.unsigned(t - time);
     out.signed(qLat - lat);
@@ -77,6 +82,11 @@ Uint8List encodeTrack(List<TrackPoint> points) {
     if (p.hr != null) out.unsigned(p.hr!);
     if (p.cadence != null) out.unsigned(p.cadence!);
     if (p.power != null) out.unsigned(p.power!);
+    if (p.odometer != null) {
+      final q = (p.odometer! * 100).round();
+      out.signed(q - odometer);
+      odometer = q;
+    }
     time = t;
     lat = qLat;
     lon = qLon;
@@ -92,14 +102,14 @@ List<TrackPoint> decodeTrack(Uint8List bytes) {
   final (count, t0) = _header(bytes);
   var time = t0;
   final r = _Reader(bytes, _headerLength);
-  var lat = 0, lon = 0, ele = 0;
+  var lat = 0, lon = 0, ele = 0, odometer = 0;
   final points = <TrackPoint>[];
   for (var i = 0; i < count; i++) {
     final flags = r.byte();
     time += r.unsigned();
     lat += r.signed();
     lon += r.signed();
-    double? pointEle, accuracy;
+    double? pointEle, accuracy, pointOdometer;
     int? hr, cadence, power;
     if (flags & _flagEle != 0) {
       ele += r.signed();
@@ -109,6 +119,10 @@ List<TrackPoint> decodeTrack(Uint8List bytes) {
     if (flags & _flagHr != 0) hr = r.unsigned();
     if (flags & _flagCadence != 0) cadence = r.unsigned();
     if (flags & _flagPower != 0) power = r.unsigned();
+    if (flags & _flagOdometer != 0) {
+      odometer += r.signed();
+      pointOdometer = odometer / 100;
+    }
     points.add(
       TrackPoint(
         time: DateTime.fromMillisecondsSinceEpoch(time, isUtc: true),
@@ -119,6 +133,7 @@ List<TrackPoint> decodeTrack(Uint8List bytes) {
         hr: hr,
         cadence: cadence,
         power: power,
+        odometer: pointOdometer,
       ),
     );
   }
@@ -143,6 +158,7 @@ List<(double lat, double lon)> decodeTrackPath(Uint8List bytes) {
     if (flags & _flagHr != 0) r.unsigned();
     if (flags & _flagCadence != 0) r.unsigned();
     if (flags & _flagPower != 0) r.unsigned();
+    if (flags & _flagOdometer != 0) r.signed();
     path.add((lat / 1e7, lon / 1e7));
   }
   if (!r.atEnd) throw const FormatException('Octets en trop à la fin du tracé.');

@@ -21,6 +21,8 @@ class GarminStatus {
     this.retryAt,
     this.keyExpiry,
     this.keyExpiryFromApi = false,
+    this.historyAt,
+    this.historyLeft = 0,
   });
 
   /// Fin de la dernière synchro réussie.
@@ -44,6 +46,12 @@ class GarminStatus {
 
   /// Vrai si [keyExpiry] vient de l'API (jeton plus court que 24 h).
   final bool keyExpiryFromApi;
+
+  /// Dernière avancée de l'import de l'historique ; null s'il n'a jamais été lancé.
+  final DateTime? historyAt;
+
+  /// Sorties de l'historique encore à importer (import interrompu).
+  final int historyLeft;
 }
 
 /// Lecture et écriture de l'état dans [kv].
@@ -64,6 +72,8 @@ class GarminStatusStore {
   static const _expirySource = 'garmin_key_expiry_source';
   static const _warned = 'garmin_expiry_warned';
   static const _seen = 'garmin_seen';
+  static const _historyAt = 'garmin_history_at';
+  static const _historyLeft = 'garmin_history_left';
 
   /// Départ (ms UTC) de la dernière activité Garmin traitée ; null avant la première synchro.
   Future<int?> cursor() async => int.tryParse(await kv.read(_cursor) ?? '');
@@ -108,6 +118,8 @@ class GarminStatusStore {
       retryAt: await _date(_retryAt),
       keyExpiry: await _date(_expiry),
       keyExpiryFromApi: await kv.read(_expirySource) == 'api',
+      historyAt: await _date(_historyAt),
+      historyLeft: int.tryParse(await kv.read(_historyLeft) ?? '') ?? 0,
     );
   }
 
@@ -123,6 +135,12 @@ class GarminStatusStore {
     await kv.write(_error, error.name);
     await kv.write(_errorAt, '${at.millisecondsSinceEpoch}');
     await kv.write(_retryAt, retryAt == null ? '' : '${retryAt.millisecondsSinceEpoch}');
+  }
+
+  /// Retient l'avancée de l'import de l'historique : [left] sorties restent.
+  Future<void> setHistory(DateTime at, {required int left}) async {
+    await kv.write(_historyAt, '${at.millisecondsSinceEpoch}');
+    await kv.write(_historyLeft, '$left');
   }
 
   /// Efface erreur et délai (nouvelle clé, clé retirée).

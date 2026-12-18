@@ -13,7 +13,11 @@ import 'track_filter.dart';
 
 /// Statistiques de [a] (voir `computeStats`).
 ActivityStats computeActivityStats(Activity a, {required bool autoPause}) {
-  final acc = TrackAccumulator(a.sport, autoPause: autoPause);
+  final acc = TrackAccumulator(
+    a.sport,
+    autoPause: autoPause,
+    leadSeconds: a.watch?.leadSeconds ?? 0,
+  );
   final breaks = pauseBreaks(a.points, a.pauses);
   for (var i = 0; i < a.points.length; i++) {
     acc.add(a.points[i], afterPause: breaks[i]);
@@ -22,7 +26,7 @@ ActivityStats computeActivityStats(Activity a, {required bool autoPause}) {
   if (n == 0) {
     return const ActivityStats(distance: 0, elapsed: 0, moving: 0, avgSpeed: 0, maxSpeed: 0);
   }
-  final cumMoving = List<double>.filled(n, 0);
+  final cumMoving = List<double>.filled(n, acc.leadMoving);
   for (var i = 1; i < n; i++) {
     cumMoving[i] = cumMoving[i - 1] + (acc.autoPaused[i] ? 0 : acc.segDt[i]);
   }
@@ -37,6 +41,10 @@ ActivityStats computeActivityStats(Activity a, {required bool autoPause}) {
     if (hr > hrMax) hrMax = hr;
   }
   final eles = filledElevations(acc.smoothEle);
+  // Départ avant le signal GPS : les cumuls commencent à (0 m, 0 s), pas au premier point.
+  final lead = acc.clock.first > 0 || acc.cumDist.first > 0;
+  List<T> fromStart<T>(T zero, List<T> values) => lead ? [zero, ...values] : values;
+  final cumDist = fromStart(0.0, acc.cumDist);
   return ActivityStats(
     distance: distance,
     elapsed: acc.clock.last,
@@ -47,8 +55,13 @@ ActivityStats computeActivityStats(Activity a, {required bool autoPause}) {
     elevationLoss: acc.loss,
     avgHr: hrCount > 0 ? (hrSum / hrCount).round() : null,
     maxHr: hrCount > 0 ? hrMax : null,
-    splits: kilometerSplits(acc.cumDist, cumMoving, eles, known: acc.smoothEle),
-    bestEfforts: bestEfforts(acc.cumDist, acc.clock, bestEffortTargets(a.sport)),
+    splits: kilometerSplits(
+      cumDist,
+      fromStart(0.0, cumMoving),
+      eles == null ? null : fromStart(eles.first, eles),
+      known: fromStart(null, acc.smoothEle),
+    ),
+    bestEfforts: bestEfforts(cumDist, fromStart(0.0, acc.clock), bestEffortTargets(a.sport)),
     elevationProfile: eles == null ? const [] : _elevationProfile(acc),
     speedProfile: resample(acc.cumDist, acc.speed),
   );

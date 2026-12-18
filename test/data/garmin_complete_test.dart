@@ -85,6 +85,25 @@ void main() {
     expect(server.on('/download-service').length, downloads);
   });
 
+  test(
+    'sortie lue par la 0.2.0 : relue pour la distance, chiffres gardés si elle a disparu',
+    () async {
+      final old = sampleActivity(start: start);
+      await activities.save(
+        old.copyWith(
+          source: ActivitySource.garmin,
+          watch: const WatchData(calories: 394, hrZoneBounds: [100, 120], hrZoneSeconds: [60]),
+        ),
+      );
+      expect(await activities.toReread(), hasLength(1));
+      await run(); // absente de la liste Garmin
+      expect(await activities.toReread(), isEmpty);
+      final watch = (await activities.load(old.id))!.watch!;
+      expect(watch.calories, 394);
+    expect(watch.hrZoneBounds, [100, 120]);
+    },
+  );
+
   test('chrono lancé 83 s avant le signal GPS : sortie retrouvée quand même', () async {
     await addOld();
     serve(before: const Duration(seconds: 83));
@@ -107,7 +126,7 @@ void main() {
   test('sortie disparue de Garmin : laissée telle quelle, plus redemandée', () async {
     final id = await addOld();
     await run();
-    expect(await activities.withoutWatchData(), isEmpty);
+    expect(await activities.toReread(), isEmpty);
     expect((await activities.load(id))!.points.length, lessThan(200));
   });
 
@@ -117,7 +136,7 @@ void main() {
     server.script.add(('/download-service', () => throw http.ClientException('coupé')));
     final result = await run();
     expect((result.outcome, result.completed), (GarminSyncOutcome.done, 0));
-    expect(await activities.withoutWatchData(), hasLength(1));
+    expect(await activities.toReread(), hasLength(1));
     expect((await run()).completed, 1);
   });
 
@@ -128,6 +147,6 @@ void main() {
     expect((await run()).added, 1);
     final saved = (await activities.list()).single;
     expect((await activities.load(saved.id))!.watch!.vo2max, 50);
-    expect(await activities.withoutWatchData(), isEmpty);
+    expect(await activities.toReread(), isEmpty);
   });
 }

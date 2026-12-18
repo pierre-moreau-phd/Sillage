@@ -43,10 +43,22 @@ void main() {
   test('version 1 (sans cadence ni puissance) : toujours lisible', () {
     final points = sampleActivity().points;
     final bytes = encodeTrack(points);
-    expect(bytes[4], 2);
-    bytes[4] = 1; // mêmes octets : la version 1 ignorait seulement les deux nouveaux drapeaux
-    expect(decodeTrack(bytes), hasLength(points.length));
-    expect(decodeTrackPath(bytes), hasLength(points.length));
+    expect(bytes[4], 3);
+    for (final version in [1, 2]) {
+      bytes[4] = version; // mêmes octets : ces versions n'avaient seulement pas tous les drapeaux
+      expect(decodeTrack(bytes), hasLength(points.length));
+      expect(decodeTrackPath(bytes), hasLength(points.length));
+    }
+  });
+
+  test('distance de la montre : au centimètre, aussi après un point sans elle', () {
+    final points = [
+      for (final (i, m) in [187.04, 189.5, null, 5012.62].indexed)
+        TrackPoint(time: DateTime.utc(2026, 12, 1, 9, 0, i), lat: 48, lon: 2, odometer: m),
+    ];
+    final bytes = encodeTrack(points);
+    expect([for (final p in decodeTrack(bytes)) p.odometer], [187.04, 189.5, null, 5012.62]);
+    expect(decodeTrackPath(bytes), hasLength(4));
   });
 
   test('chemin seul : cadence et puissance sautées', () {

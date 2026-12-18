@@ -1,5 +1,6 @@
-/// Relecture des sorties Garmin rangées avant S6 : leur fichier est téléchargé une fois de plus
-/// pour y prendre cadence, puissance et chiffres de la montre.
+/// Relecture des sorties Garmin rangées par une version plus ancienne (`watchReaderVersion`) :
+/// leur fichier est téléchargé une fois de plus pour y prendre cadence, puissance, chiffres et
+/// distance de la montre.
 library;
 
 import '../../domain/domain.dart' show FileFormatException;
@@ -26,7 +27,7 @@ Future<int> completeGarminOutings(
   required bool Function() keepGoing,
 }) async {
   final activities = importer.activities;
-  final old = await activities.withoutWatchData();
+  final old = await activities.toReread();
   if (old.isEmpty) return 0;
   var completed = 0;
   try {
@@ -41,13 +42,13 @@ Future<int> completeGarminOutings(
       if (!keepGoing()) break;
       final match = matchingActivity(outing.start, listed);
       if (match == null) {
-        if (whole) await activities.markWatchDataRead(outing.id);
+        if (whole) await activities.markRead(outing.id);
         continue;
       }
       if (await _complete(session, importer, key, outing, match)) {
         completed++;
       } else {
-        await activities.markWatchDataRead(outing.id);
+        await activities.markRead(outing.id);
       }
     }
   } on GarminException catch (e) {

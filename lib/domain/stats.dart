@@ -117,7 +117,8 @@ class ActivityStats {
   /// Distance, en mètres.
   final double distance;
 
-  /// Temps total du premier au dernier point, en secondes.
+  /// Temps total du premier au dernier point, en secondes ; avec la distance de la montre, depuis
+  /// le départ du chrono.
   final double elapsed;
 
   /// Temps de déplacement en secondes : hors pauses manuelles et hors pause automatique.
@@ -222,8 +223,8 @@ List<TrackPoint> cleanTrack(List<TrackPoint> raw, Sport sport) => cleanPoints(ra
 
 /// Calcule les statistiques de [a].
 ///
-/// Distances : `distanceMeters` (haversine) entre points consécutifs, sauf à travers une pause
-/// manuelle. Avec [autoPause], tout passage sous `sport.autoPauseSpeed` pendant au moins
+/// Distances : celles de la montre si le tracé les porte (`TrackPoint.odometer`, décision 006),
+/// sinon `distanceMeters` (haversine) entre points consécutifs, sauf à travers une pause manuelle. Avec [autoPause], tout passage sous `sport.autoPauseSpeed` pendant au moins
 /// [autoPauseMinSeconds] (5 s) est retiré du temps de déplacement.
 ///
 /// Précisions (S1) :
