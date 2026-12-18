@@ -1,6 +1,6 @@
 // Courbe d'allure moins bruitée (décision S5) : moyenne glissante centrée sur la distance.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sillage/ui/activities/detail_sections.dart';
+import 'package:sillage/ui/activities/charts_block.dart';
 
 void main() {
   test('bruit alterné 2,5 / 3,5 m/s lissé sur 90 m : environ 3 m/s partout', () {

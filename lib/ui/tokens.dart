@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+export 'theme.dart';
+
 /// Couleurs de l'identité Sillage, et seulement ici.
 ///
 /// Blanc cassé, encre bleu nuit, vert d'eau profond ; tracé magenta, lisible sur la carte OSM.
@@ -47,6 +49,13 @@ class SillageColors extends ThemeExtension<SillageColors> {
     track: Color(0xFFF06292),
     alert: Color(0xFFF2B8B5),
   );
+
+  /// Tracé coloré selon la vitesse : lent, moyen, rapide (bleu, jaune, rouge : lisible par un
+  /// daltonien). Les mêmes dans les deux thèmes, comme le fond OSM sur lequel ils se lisent.
+  static const speedRamp = [Color(0xFF2B6CB8), Color(0xFFF4C430), Color(0xFFC6183A)];
+
+  /// Liseré sombre sous le tracé coloré : le jaune se détache des routes claires.
+  static const trackCasing = Color(0xFF13212A);
 
   /// Fond des écrans.
   final Color background;
@@ -162,6 +171,9 @@ abstract final class SillageSizes {
   /// Épaisseur de la ligne d'une courbe.
   static const double chartLine = 2;
 
+  /// Rayon du point d'une sortie sur une courbe de tendance.
+  static const double chartDot = 3;
+
   /// Largeur minimale des graduations d'une courbe (« 12:34 /km », « 32,5 km/h », « 1 234 m ») :
   /// les courbes empilées s'alignent.
   static const double chartLabelWidth = 56;
@@ -174,6 +186,9 @@ abstract final class SillageSizes {
 
   /// Épaisseur du tracé sur la carte.
   static const double trackWidth = 4;
+
+  /// Épaisseur du liseré sous le tracé coloré.
+  static const double trackCasing = 6.5;
 
   /// Chiffres secondaires pendant l'enregistrement (distance, allure, dénivelé).
   static const double figureMedium = 34;
@@ -260,40 +275,3 @@ const TextStyle figureStyle = TextStyle(
   fontWeight: FontWeight.w600,
   height: 1.1,
 );
-
-/// Thème clair ou sombre de Sillage.
-ThemeData sillageTheme(Brightness brightness) {
-  final c = brightness == Brightness.dark ? SillageColors.dark : SillageColors.light;
-  final scheme = ColorScheme.fromSeed(seedColor: c.primary, brightness: brightness).copyWith(
-    primary: c.primary,
-    onPrimary: c.onPrimary,
-    secondaryContainer: c.primarySoft,
-    surface: c.surface,
-    onSurface: c.ink,
-    onSurfaceVariant: c.muted,
-    outline: c.line,
-    outlineVariant: c.line,
-    error: c.alert,
-  );
-  return ThemeData(
-    brightness: brightness,
-    colorScheme: scheme,
-    fontFamily: sillageFont,
-    scaffoldBackgroundColor: c.background,
-    extensions: [c],
-    appBarTheme: AppBarTheme(
-      backgroundColor: c.background,
-      foregroundColor: c.ink,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      centerTitle: false,
-    ),
-    navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: c.surface,
-      indicatorColor: c.primarySoft,
-      surfaceTintColor: c.surface,
-      elevation: 0,
-    ),
-    dividerTheme: DividerThemeData(color: c.line, thickness: 1, space: 1),
-  );
-}

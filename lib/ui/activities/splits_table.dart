@@ -16,13 +16,16 @@ import 'activity_text.dart';
 /// sans altitude.
 class SplitsTable extends StatelessWidget {
   /// Crée le tableau.
-  const SplitsTable({super.key, required this.splits, required this.sport});
+  const SplitsTable({super.key, required this.splits, required this.sport, this.hr = const []});
 
   /// Kilomètres.
   final List<Split> splits;
 
   /// Sport (allure ou vitesse).
   final Sport sport;
+
+  /// Cardio moyen de chaque kilomètre ; vide : pas de colonne.
+  final List<int?> hr;
 
   static double _speed(Split s) => s.seconds > 0 ? s.meters / s.seconds : 0;
 
@@ -49,6 +52,7 @@ class SplitsTable extends StatelessWidget {
         1: IntrinsicColumnWidth(),
         2: FlexColumnWidth(),
         3: IntrinsicColumnWidth(),
+        4: IntrinsicColumnWidth(),
       },
       defaultVerticalAlignment: TableCellVerticalAlignment.middle,
       children: [
@@ -57,8 +61,9 @@ class SplitsTable extends StatelessWidget {
           Text(speedOrPaceLabel(t, sport), style: head),
           const SizedBox.shrink(),
           Text(t.activitySplitsElevation, style: head, textAlign: TextAlign.end),
+          if (hr.isNotEmpty) Text(t.activitySplitsHr, style: head, textAlign: TextAlign.end),
         ]),
-        for (final s in splits)
+        for (final (i, s) in splits.indexed)
           row([
             Padding(
               padding: const EdgeInsets.only(right: SillageSizes.gapLarge),
@@ -91,6 +96,15 @@ class SplitsTable extends StatelessWidget {
               padding: const EdgeInsets.only(left: SillageSizes.gap * 1.5),
               child: Text(_delta(s.eleDelta, t), style: cell, textAlign: TextAlign.end),
             ),
+            if (hr.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(left: SillageSizes.gap * 1.5),
+                child: Text(
+                  '${hr.elementAtOrNull(i) ?? unknownValue}',
+                  style: cell,
+                  textAlign: TextAlign.end,
+                ),
+              ),
           ]),
       ],
     );

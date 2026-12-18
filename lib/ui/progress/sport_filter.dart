@@ -13,6 +13,7 @@ class SportFilter extends StatelessWidget {
     required this.sports,
     required this.selected,
     required this.onChanged,
+    this.showAll = true,
   });
 
   /// Sports proposés (ceux qui ont au moins une activité), dans l'ordre de `Sport.values`.
@@ -23,6 +24,9 @@ class SportFilter extends StatelessWidget {
 
   /// Appelé avec le nouveau choix.
   final ValueChanged<Sport?> onChanged;
+
+  /// Proposer « Tous » (faux : un sport est toujours choisi).
+  final bool showAll;
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +45,7 @@ class SportFilter extends StatelessWidget {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: SillageSizes.page),
-      child: Row(children: [chip(null), for (final s in sports) chip(s)]),
+      child: Row(children: [if (showAll) chip(null), for (final s in sports) chip(s)]),
     );
   }
 }

@@ -28,6 +28,9 @@ class ProfileChart extends StatelessWidget {
     this.clipOutliers = false,
     this.minSpan = 0,
     this.highlight,
+    this.startLabel = '0',
+    this.endLabel,
+    this.dots = false,
   });
 
   /// Points (distance croissante).
@@ -54,6 +57,15 @@ class ProfileChart extends StatelessWidget {
   /// Portion surlignée (distances de début et de fin, en m).
   final (double, double)? highlight;
 
+  /// Graduation de gauche.
+  final String startLabel;
+
+  /// Graduation de droite ; la distance totale par défaut.
+  final String? endLabel;
+
+  /// Marquer chaque point (une sortie d'une courbe de tendance).
+  final bool dots;
+
   @override
   Widget build(BuildContext context) {
     final colors = SillageColors.of(context);
@@ -70,7 +82,7 @@ class ProfileChart extends StatelessWidget {
       lo = mid - minSpan / 2;
       hi = mid + minSpan / 2;
     }
-    final km = '${formatKm(points.last.$1)} $xUnit';
+    final km = endLabel ?? '${formatKm(points.last.$1)} $xUnit';
     return SizedBox(
       height: SillageSizes.chart,
       width: double.infinity,
@@ -83,7 +95,9 @@ class ProfileChart extends StatelessWidget {
           highlight: highlight,
           topLabel: '${formatY(invertY ? lo : hi)} $unit',
           bottomLabel: formatY(invertY ? hi : lo),
+          startLabel: startLabel,
           endLabel: km,
+          dots: dots,
           style: style,
           line: colors.track,
           fill: colors.track.withValues(alpha: SillageOpacity.chartFill),
@@ -104,7 +118,9 @@ class _ChartPainter extends CustomPainter {
     required this.highlight,
     required this.topLabel,
     required this.bottomLabel,
+    required this.startLabel,
     required this.endLabel,
+    required this.dots,
     required this.style,
     required this.line,
     required this.fill,
@@ -116,7 +132,8 @@ class _ChartPainter extends CustomPainter {
   final double lo, hi;
   final bool invertY;
   final (double, double)? highlight;
-  final String topLabel, bottomLabel, endLabel;
+  final String topLabel, bottomLabel, startLabel, endLabel;
+  final bool dots;
   final TextStyle style;
   final Color line, fill, band, grid;
 
@@ -128,7 +145,7 @@ class _ChartPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final top = _text(topLabel), bottom = _text(bottomLabel);
-    final start = _text('0'), end = _text(endLabel);
+    final start = _text(startLabel), end = _text(endLabel);
     const gap = SillageSizes.gap / 2;
     // Largeur fixe des graduations (au moins) : altitude et allure, l'une sous l'autre,
     // partagent le même axe des distances (décision S5).
@@ -183,6 +200,7 @@ class _ChartPainter extends CustomPainter {
         flush();
       } else {
         run.add(Offset(px(x), py(y)));
+        if (dots) canvas.drawCircle(run.last, SillageSizes.chartDot, Paint()..color = line);
       }
     }
     flush();
@@ -197,6 +215,8 @@ class _ChartPainter extends CustomPainter {
   bool shouldRepaint(_ChartPainter old) =>
       !identical(old.points, points) ||
       old.highlight != highlight ||
+      old.startLabel != startLabel ||
+      old.endLabel != endLabel ||
       old.lo != lo ||
       old.hi != hi ||
       old.line != line ||

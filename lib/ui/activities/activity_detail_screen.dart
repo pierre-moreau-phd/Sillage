@@ -1,5 +1,5 @@
-/// Détail d'une activité : carte, chiffres clés, records, segments ; kilomètres, courbes et
-/// autres chiffres repliés. Menu : renommer, exporter en GPX, créer un segment, supprimer.
+/// Détail d'une activité : tracé coloré selon la vitesse, chiffres clés, records, segments ; le
+/// reste (kilomètres, courbes, zones, montre…) replié. Menu : renommer, exporter en GPX, créer un segment, supprimer.
 library;
 
 import 'dart:async';
@@ -17,8 +17,10 @@ import 'activity_actions.dart';
 import 'activity_detail_data.dart';
 import 'activity_text.dart';
 import 'detail_sections.dart';
+import 'folded_sections.dart';
+import 'insight_sections.dart';
 import 'segment_create_screen.dart';
-import 'splits_table.dart';
+import 'speed_track.dart';
 import 'track_map.dart';
 
 enum _Action { rename, export, save, segment, delete }
@@ -172,17 +174,6 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
     final text = Theme.of(context).textTheme;
     final a = d.activity, s = d.stats;
     final title = a.name.isEmpty ? sportLabel(t, a.sport) : a.name;
-    Widget folded(String title, List<Widget> children) => ExpansionTile(
-      title: Text(
-        title,
-        style: text.titleSmall?.copyWith(color: colors.ink, fontWeight: FontWeight.w600),
-      ),
-      tilePadding: EdgeInsets.zero,
-      childrenPadding: const EdgeInsets.only(bottom: SillageSizes.gap * 2),
-      shape: const Border(),
-      collapsedShape: const Border(),
-      children: children,
-    );
     return Scaffold(
       appBar: AppBar(
         title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -213,8 +204,12 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
         children: [
           SizedBox(
             height: SillageSizes.detailMap,
-            child: TrackMap(points: a.points, tiles: widget.mapTiles),
+            child: TrackMap(points: a.points, levels: d.insights.levels, tiles: widget.mapTiles),
           ),
+          if (d.insights.speedRange case final range?) ...[
+            const SizedBox(height: SillageSizes.gap),
+            SpeedLegend(range: range, sport: a.sport),
+          ],
           const SizedBox(height: SillageSizes.gap * 1.5),
           Row(
             children: [
@@ -230,6 +225,7 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
           ),
           const SizedBox(height: SillageSizes.gapLarge),
           KeyFigures(stats: s, sport: a.sport),
+          SecondaryFigures(detail: d),
           if (d.records.isNotEmpty) ...[
             SectionTitle(t.activityRecordsTitle),
             ...recordLines(t, d.records),
@@ -240,10 +236,7 @@ class _ActivityDetailScreenState extends State<ActivityDetailScreen> {
           ],
           const SizedBox(height: SillageSizes.gap),
           const Divider(),
-          if (s.splits.isNotEmpty)
-            folded(t.activitySplitsTitle, [SplitsTable(splits: s.splits, sport: a.sport)]),
-          folded(t.activityChartsTitle, [ChartsBlock(stats: s, sport: a.sport)]),
-          folded(t.activityMoreTitle, moreLines(t, a, s)),
+          ...foldedSections(context, d),
         ],
       ),
     );

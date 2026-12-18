@@ -2,6 +2,7 @@
 library;
 
 import '../../data/effort_history.dart';
+import '../../data/trend_queries.dart';
 import '../../domain/domain.dart';
 import '../services.dart';
 
@@ -40,6 +41,9 @@ class ActivityDetail {
     required this.stats,
     required this.efforts,
     required this.records,
+    required this.insights,
+    this.ranks = const {},
+    this.comparison,
   });
 
   /// Activité avec son tracé.
@@ -53,6 +57,15 @@ class ActivityDetail {
 
   /// Records battus : distance cible → (temps de la sortie, ancien meilleur temps ou null).
   final Map<int, (double, double?)> records;
+
+  /// Analyse du tracé.
+  final ActivityInsights insights;
+
+  /// Rang de la sortie sur chaque distance atteinte : (rang, sorties qui l'ont atteinte).
+  final Map<int, (int rank, int count)> ranks;
+
+  /// Place parmi les sorties de distance proche ; null s'il n'y en a pas.
+  final Comparison? comparison;
 }
 
 /// Lit le détail de [id] ; null si l'activité n'existe plus.
@@ -87,7 +100,12 @@ Future<ActivityDetail?> loadActivityDetail(AppServices services, String id) asyn
   final before = mine.isEmpty
       ? const <int, double>{}
       : await activities.bestEffortsBefore(activity.sport, activity.start);
+  final trends = await activities.trends();
+  final me = trends.where((p) => p.id == id).firstOrNull;
   return ActivityDetail(
+    insights: await activities.insights(activity),
+    ranks: mine.isEmpty ? const {} : await activities.bestEffortRanks(activity.sport, id),
+    comparison: me == null ? null : compareToSimilar(me, trends),
     activity: activity,
     stats: stats,
     efforts: lines,
