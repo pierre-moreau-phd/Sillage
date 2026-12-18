@@ -11,6 +11,7 @@
 | S4 | Relecture indépendante + essai complet sur l'émulateur | S3 | fait (`docs/relecture-s4.md`, `docs/essai-s4.md`) |
 | S5 | Corrections, captures, bilan | S4 | fait (cbf20ff) |
 | S6 | Statistiques détaillées, tracé coloré, Bilan, Tendances (décision 005) | S5 | fait (0.2.0) |
+| S7 | Distance de la montre, import de l'historique Garmin (décision 006) | S6 | fait (0.3.0) |
 | S5b | Derniers restes de la relecture (décision 004, vitesse max, codes d'erreur, tests) | S5 | fait (3929847) |
 
 S1 et S2 en parallèle, puis S3a et S3b en parallèle, puis S3c (a besoin de la clé Garmin de Pierre pour l'essai réel).
@@ -87,3 +88,7 @@ S1 et S2 en parallèle, puis S3a et S3b en parallèle, puis S3c (a besoin de la 
   la relecture d'une sortie déjà rangée échouait (chrono lancé 83 s avant le premier point GPS) ; corrigé et testé.
   Mise à jour 0.1.0 → 0.2.0 essayée sur émulateur avec 11 sorties : rien de perdu. L'émulateur
   `Medium_Phone_API_36.1` est plein et n'a plus Sillage : essai fait sur un AVD temporaire, supprimé depuis.
+- 18-12 : S7, accord de Pierre sur les deux points (historique Garmin, distance de la montre). Version 0.3.0,
+  372 tests. Vérifié sur ses 107 sorties GPS et par un import réel ; parcours complet rejoué sur un émulateur
+  temporaire (0.2.0 avec la clé → 0.3.0 → relecture → historique). Bilan ouvert sur le sport le plus pratiqué :
+  « Tous » additionne les remontées mécaniques du ski.

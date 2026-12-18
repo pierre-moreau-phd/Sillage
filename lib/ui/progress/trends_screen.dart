@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../data/trend_queries.dart';
 import '../../domain/domain.dart';
@@ -42,14 +43,8 @@ class _TrendsScreenState extends State<TrendsScreen> with ReloadOnChanges {
     if (!mounted) return;
     setState(() {
       _all = all;
-      if (!all.any((p) => p.sport == _sport)) _sport = _mostFrequent(all);
+      if (!all.any((p) => p.sport == _sport)) _sport = mostFrequentSport(all.map((p) => p.sport));
     });
-  }
-
-  static Sport? _mostFrequent(List<TrendPoint> all) {
-    int count(Sport s) => all.where((p) => p.sport == s).length;
-    final sports = presentSports(all.map((p) => p.sport));
-    return sports.isEmpty ? null : sports.reduce((a, b) => count(b) > count(a) ? b : a);
   }
 
   @override
@@ -206,7 +201,11 @@ class _TrendChart extends StatelessWidget {
         if (of(p) case final v?) (p.start, v),
     ];
     if (known.length < 2) return const SizedBox.shrink();
-    final first = known.first.$1;
+    final first = known.first.$1, last = known.last.$1;
+    // Sur deux années, « 27 oct. » ne dit pas laquelle.
+    final years = first.toLocal().year != last.toLocal().year;
+    String edge(DateTime d) =>
+        years ? DateFormat.yMMMd('fr').format(d.toLocal()) : t.progressDateShort(d.toLocal());
     return Column(
       children: [
         _Head(title: title, note: note, value: '${format(known.last.$2)} $unit'),
@@ -218,8 +217,8 @@ class _TrendChart extends StatelessWidget {
           invertY: invertY,
           minSpan: minSpan,
           dots: true,
-          startLabel: t.progressDateShort(first.toLocal()),
-          endLabel: t.progressDateShort(known.last.$1.toLocal()),
+          startLabel: edge(first),
+          endLabel: edge(last),
         ),
       ],
     );

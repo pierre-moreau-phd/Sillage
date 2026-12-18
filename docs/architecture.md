@@ -647,3 +647,13 @@ Ce qui change dans le contrat et les règles ; le détail est dans les commentai
   `insight_sections.dart`, `charts_block.dart` ; `progress/volume_chart.dart`, `overview_screen.dart`,
   `trends_screen.dart`. Thème dans `ui/theme.dart`, couleurs toujours dans `tokens.dart`.
 
+## Distance de la montre et historique Garmin (S7, décision 006)
+
+- **Domaine** : `TrackPoint.odometer` (m depuis le départ, à tous les points ou à aucun ; trié dans
+  `formats/fit.dart`), `WatchData.leadSeconds`, `WatchData.reader`. `TrackAccumulator` prend la distance de la montre
+  si elle est là ; ses cumuls commencent alors à ce qui précède le signal GPS, et `stats_compute` les ramène à
+  (0 m, 0 s) pour les kilomètres et les meilleurs temps.
+- **Données** : tracé `.trk` version 3 (bit 5 ; 2,5 octets de plus par point). Monter `watchReaderVersion` fait
+  relire toutes les sorties Garmin à la synchro (50 au plus à la fois).
+- **Garmin** : `garmin_history.dart` ; un verrou par sortie (un enregistrement peut finir pendant l'import), synchro
+  `busy` pendant ce temps. `hasTrack` vient de `startLatitude` : l'API personnelle ne donne pas `hasPolyline`.

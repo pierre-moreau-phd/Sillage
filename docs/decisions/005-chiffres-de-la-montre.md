@@ -21,4 +21,4 @@ Conséquences :
 - Les sorties Garmin rangées avant le 18-12 sont retéléchargées une fois, à la synchro, pour y prendre ces
   chiffres ; identifiant, nom, sport et pause automatique sont gardés.
 - Distance : la montre compte les mètres courus avant le signal GPS, Sillage non (16-12 : 5,01 contre 4,83 km,
-  83 s sans position). Les deux sont affichées ; aligner Sillage sur la montre reste à décider.
+  83 s sans position). Aligné sur la montre par la décision 006.
