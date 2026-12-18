@@ -6,7 +6,7 @@
   `lib/data/` (stockage), `lib/record/` (GPS et enregistrement), `lib/ui/` (écrans).
 - Imports permis : `ui → record, data, domain` ; `record → data, domain` ; `data → domain` ; `domain → rien`.
 - Identifiants en anglais, commentaires et textes en français ; textes de l'interface dans les ARB (`lib/ui/l10n/`).
-- Couleurs et tailles seulement dans `lib/ui/tokens.dart`. Fichiers de 300 lignes au plus.
+- Couleurs seulement dans `lib/ui/tokens.dart`, tailles dans `lib/ui/sizes.dart` (exporté par le premier). Fichiers de 300 lignes au plus.
 - Toute dépendance est listée ci-dessous avec sa raison. Unités internes : mètres, secondes, degrés, UTC.
 - « Fini » = `dart format`, `dart analyze --fatal-infos`, `flutter test` au vert.
 
@@ -429,7 +429,7 @@ tracé), segments (liste, détail), records, carte de chaleur, import, réglages
   Émulateur (APK release arm64, 1 000 sorties importées par l'application, glissements `adb`, images présentées
   relevées par `dumpsys SurfaceFlinger --latency`) : 59 images, 16,7 ms en moyenne (60 Hz), max 18,8 ms, aucune
   au-delà de 20 ms.
-- **Détail** (`activity_detail_screen.dart`, `activity_detail_data.dart`, `detail_sections.dart`) : carte fixe
+- **Détail** (mise en page de la V1 ; l'actuelle : section S13) (`activity_detail_screen.dart`, `activity_detail_data.dart`, `detail_sections.dart`) : carte fixe
   cadrée sur le tracé (`track_map.dart` : `CameraFit.coordinates`, tracé en `track`, départ en `primary`,
   arrivée en `ink`, une source `OsmTiles` par carte), sport et date, quatre chiffres clés (distance, durée de
   déplacement, allure ou vitesse moyenne, D+ GPS ; « – » si inconnu), **records battus** (meilleurs temps de la
@@ -566,7 +566,7 @@ Ce qui change dans le contrat et les règles ; le détail est dans les commentai
     Sillage lui-même ne finit jamais) : l'état « en cours » se relâche toujours.
   - Carte de chaleur : vue initiale sur le groupe de cases voisines qui a le plus de passages ; légende
     sous la carte, « 1 sortie par case » quand le maximum vaut 1.
-  - Courbe d'allure : moyenne glissante centrée sur environ 30 s de distance, annoncée sous le titre ; axes
+  - Courbe d'allure : moyenne glissante centrée sur environ 60 s de distance (30 s avant S13), annoncée sous le titre ; axes
     alignés (même marge à gauche).
   - Records : « temps écoulé, arrêts compris » annoncé. Nombres groupés (« 1 000 ») : les nombres entiers
     des textes ARB passent par `decimalPattern`.
@@ -681,3 +681,29 @@ Ce qui change dans le contrat et les règles ; le détail est dans les commentai
 - `FileActions.openInGarminConnect` → canal `sillage/share`, méthode `openInGarminConnect` → `GarminConnect.kt`
   (`ACTION_VIEW` ciblé sur Garmin Connect ; faux s'il est absent).
 - `CircuitFileProvider` (autorité `<application>.circuits`) : ne donne que `cache/export`, en lecture, au destinataire.
+
+## S13 : nouveau design (décision 010)
+
+- **Socle** : `ui/sizes.dart` (tailles, opacités) ; `SillageColors.night` (panneau sombre de l'enregistrement, dans les
+  deux thèmes) ; `mapFilter` (fond OSM adouci par un `ColorFilter`, tuiles inchangées) ; `OsmLayer` et `OsmCredit`
+  (`ui/map_tiles.dart`), communs à toutes les cartes. Le fond de carte est clair dans les deux thèmes : tracés, points
+  et boutons sombres posés dessus prennent les couleurs du thème clair.
+- **Carte et panneau** : `widgets/map_sheet.dart` (`MapSheet`) pour Enregistrer, Pendant et Circuits. La carte prend
+  la place que laisse le panneau ; s'il n'en reste pas `sheetMapMin`, l'écran défile, ouvert calé sur les boutons
+  (petit écran, grands caractères, paysage). Boutons et pastilles sur la carte : `widgets/map_button.dart`.
+- **Formes des tracés** : `domain/shape.dart` (`shapeOf` : 64 points au plus, en mètres ; `busiestArea` : secteur le
+  plus fréquenté) et `data/track_shapes.dart` (`TrackShapes`, en mémoire, lus une fois dans un isolat, oubliés après
+  une restauration). Servent aux pastilles de la liste et à l'aperçu de la carte de chaleur. Rien de nouveau en base.
+- **Activités** : `LatestCard` (dernière sortie, tracé coloré sur la carte), puis une ligne par sortie, par mois.
+- **Pendant une sortie**, la barre d'onglets disparaît de l'onglet Enregistrer (`ui/shell.dart`).
+- **Progrès** : `progress/bars_painter.dart` (`BarNotes` : moyenne des 12 périodes, vides comprises, valeur la plus
+  haute et valeur choisie, dates) et `progress/progress_menu.dart` (chaque entrée montre son chiffre). Bilan, Tendances
+  et Records y parlent d'un seul sport : celui du filtre, sinon le plus pratiqué, dont l'icône s'affiche. Record mis
+  en avant : la distance atteinte la plus proche de 5 km, 20 km à vélo.
+- **Détail** : `detail_page.dart` (la carte se replie en barre de titre), `best_times.dart` (meilleurs temps et records
+  réunis), `splits_table.dart` (`splitGaps` : écart à l'allure moyenne, demi-barre entière = plus grand écart de la
+  sortie, au moins 10 s/km ou 1 km/h), `track_curve.dart` (courbes sur un axe de distance commun).
+- Bornes des courbes (`axisBounds`) : minimum et maximum réels ; 2e et 98e centiles seulement quand des valeurs
+  aberrantes étendraient l'axe de plus de 1,6 fois.
+- Tests des écrans : vraie police de l'application (`test/ui/flutter_test_config.dart`), pour que les débordements
+  soient ceux du téléphone.

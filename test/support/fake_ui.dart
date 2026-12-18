@@ -15,6 +15,7 @@ import 'package:sillage/data/prepare.dart';
 import 'package:sillage/data/segment_repository.dart';
 import 'package:sillage/data/settings_repository.dart';
 import 'package:sillage/data/store.dart';
+import 'package:sillage/data/track_shapes.dart';
 import 'package:sillage/record/recorder_service.dart';
 import 'package:sillage/ui/l10n/app_text.dart';
 import 'package:sillage/ui/services.dart';
@@ -157,6 +158,7 @@ class UiHarness {
       permissions: FakePermissions(),
       location: location,
       heat: HeatData(store, worker: runInline),
+      shapes: TrackShapes(store, worker: runInline),
       files: files,
       garminKey: garminKey,
       garminApi: garminApi,

@@ -18,7 +18,10 @@ import 'sport_filter.dart';
 /// semaines d'affilée, plus grandes sorties.
 class OverviewScreen extends StatefulWidget {
   /// Crée l'écran ; [mapTiles] faux et [clock] fixe dans les tests.
-  const OverviewScreen({super.key, this.mapTiles = true, this.clock = DateTime.now});
+  const OverviewScreen({super.key, this.sport, this.mapTiles = true, this.clock = DateTime.now});
+
+  /// Sport montré d'abord ; null : le plus pratiqué.
+  final Sport? sport;
 
   /// Charger les tuiles de la sortie ouverte d'ici.
   final bool mapTiles;
@@ -43,7 +46,7 @@ class _OverviewScreenState extends State<OverviewScreen> with ReloadOnChanges {
     if (!mounted) return;
     setState(() {
       // Ouvert sur le sport le plus pratiqué : « Tous » additionne course et remontées mécaniques.
-      if (_all == null) _sport = mostFrequentSport(all.map((a) => a.sport));
+      if (_all == null) _sport = widget.sport ?? mostFrequentSport(all.map((a) => a.sport));
       _all = all;
       if (_sport != null && !all.any((a) => a.sport == _sport)) _sport = null;
     });
@@ -88,17 +91,18 @@ class _OverviewScreenState extends State<OverviewScreen> with ReloadOnChanges {
               DetailLine(label: t.overviewStreak, value: '${o.weekStreak}'),
               const Divider(),
               if (o.farthest != null) SectionTitle(t.overviewBiggest),
-              _biggest(
-                t.overviewFarthest,
-                o.farthest,
-                (a) => '${formatKm(a.distance)} ${t.unitKm}',
-              ),
-              _biggest(t.overviewLongest, o.longest, (a) => formatSeconds(a.moving)),
-              _biggest(
-                t.overviewHighest,
-                o.highest,
-                (a) => '${formatMeters(a.elevationGain)} ${t.unitMeters}',
-              ),
+              ...divided([
+                if (o.farthest case final a?)
+                  _biggest(t.overviewFarthest, a, '${formatKm(a.distance)} ${t.unitKm}'),
+                if (o.longest case final a?)
+                  _biggest(t.overviewLongest, a, formatSeconds(a.moving)),
+                if (o.highest case final a?)
+                  _biggest(
+                    t.overviewHighest,
+                    a,
+                    '${formatMeters(a.elevationGain)} ${t.unitMeters}',
+                  ),
+              ]),
             ],
           ),
         ),
@@ -106,21 +110,18 @@ class _OverviewScreenState extends State<OverviewScreen> with ReloadOnChanges {
     );
   }
 
-  Widget _biggest(String label, ActivitySummary? a, String Function(ActivitySummary) value) =>
-      a == null
-      ? const SizedBox.shrink()
-      : DetailLine(
-          label: label,
-          value: value(a),
-          note: AppText.of(context).recordsOrigin(a.start.toLocal(), a.name),
-          onTap: () => unawaited(
-            Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => ActivityDetailScreen(activityId: a.id, mapTiles: widget.mapTiles),
-              ),
-            ),
-          ),
-        );
+  Widget _biggest(String label, ActivitySummary a, String value) => DetailLine(
+    label: label,
+    value: value,
+    note: AppText.of(context).recordsOrigin(a.start.toLocal(), a.name),
+    onTap: () => unawaited(
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ActivityDetailScreen(activityId: a.id, mapTiles: widget.mapTiles),
+        ),
+      ),
+    ),
+  );
 }
 
 /// Distance, durée, D+ et nombre de sorties : par semaine, cette année, en tout.

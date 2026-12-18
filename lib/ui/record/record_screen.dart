@@ -176,11 +176,8 @@ class _RecordScreenState extends State<RecordScreen> with WidgetsBindingObserver
   /// L'aperçu GPS ne tourne que sur l'écran Avant visible, position autorisée.
   void _syncPreview() {
     final shown = mounted && widget.active && _visible && !_busy;
-    if (shown && _phase == _Phase.before && _access == LocationAccess.granted) {
-      _preview.start();
-    } else {
-      unawaited(_preview.stop());
-    }
+    final wanted = shown && _phase == _Phase.before && _access == LocationAccess.granted;
+    wanted ? _preview.start() : unawaited(_preview.stop());
   }
 
   /// Lance [action] boutons inactifs ; une erreur s'affiche avec [error].
@@ -259,7 +256,7 @@ class _RecordScreenState extends State<RecordScreen> with WidgetsBindingObserver
         );
       case _Phase.before:
         return ListenableBuilder(
-          listenable: _preview,
+          listenable: Listenable.merge([_preview, widget.followed]),
           builder: (context, _) => BeforeView(
             sport: _sport,
             access: _access,
@@ -270,6 +267,8 @@ class _RecordScreenState extends State<RecordScreen> with WidgetsBindingObserver
             onAllow: () => _run(_ensurePermissions, AppText.of(context).startError),
             onAppSettings: widget.permissions.openAppSettings,
             onLocationSettings: widget.permissions.openLocationSettings,
+            followed: widget.followed?.value,
+            mapTiles: widget.mapTiles,
             circuit: CircuitSlot(
               followed: widget.followed,
               fix: _preview.fix,

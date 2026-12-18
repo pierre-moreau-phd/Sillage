@@ -9,6 +9,7 @@ import 'package:sillage/data/prepare.dart';
 import 'package:sillage/data/segment_repository.dart';
 import 'package:sillage/data/settings_repository.dart';
 import 'package:sillage/data/store.dart';
+import 'package:sillage/data/track_shapes.dart';
 import 'package:sillage/domain/domain.dart';
 import 'package:sillage/record/recorder_service.dart';
 import 'package:sillage/ui/l10n/app_text.dart';
@@ -36,6 +37,7 @@ Future<AppServices> openActivityServices(
     activities:
         activities?.call(store, settings) ?? ActivityRepository(store, settings, worker: runInline),
     segments: SegmentRepository(store, worker: runInline),
+    shapes: TrackShapes(store, worker: runInline),
     recorder: RecorderService(
       location: location,
       journalFile: File('${dir.path}/recording.journal'),

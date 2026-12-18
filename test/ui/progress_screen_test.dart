@@ -7,6 +7,7 @@ import 'package:sillage/ui/format.dart';
 import 'package:sillage/ui/heat/heat_layer.dart';
 import 'package:sillage/ui/heat/heat_screen.dart';
 import 'package:sillage/ui/l10n/app_text.dart';
+import 'package:sillage/ui/progress/bars_painter.dart';
 import 'package:sillage/ui/progress/overview_screen.dart';
 import 'package:sillage/ui/progress/records_screen.dart';
 import 'package:sillage/ui/progress/trends_screen.dart';
@@ -79,7 +80,11 @@ void main() {
     await tester.tap(find.text('Mois'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Ce mois-ci'), findsOneWidget);
-    expect((tester.widget<CustomPaint>(bars).painter! as BarsPainter).values, hasLength(12));
+    final chart = tester.widget<CustomPaint>(bars).painter! as BarsPainter;
+    expect(chart.values, hasLength(12));
+    // Textes du graphique : moyenne des 12 périodes, une date à gauche puis à chaque année ou mois.
+    expect(chart.notes!.average(120), 'moyenne 120');
+    expect(chart.notes!.ticks.first, isNotNull);
 
     // Entrées (sous le pli de l'écran d'essai).
     await tester.drag(find.byType(ListView), const Offset(0, -400));
@@ -89,6 +94,14 @@ void main() {
     expect(find.text('Records'), findsOneWidget);
     expect(find.text('Segments'), findsOneWidget);
     expect(find.text('Carte de chaleur'), findsOneWidget);
+    // Chaque entrée montre son chiffre, pour la course choisie plus haut.
+    final year = DateTime.now().year;
+    expect(
+      find.text('${formatMeters(run / 1000)} km en $year', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.text('aucun', findRichText: true), findsOneWidget); // segments
+    expect(find.textContaining(RegExp(r'^1 mile en \d:\d\d$'), findRichText: true), findsOneWidget);
   });
 
   testWidgets('Bilan : moyenne par semaine, année, total, plus grandes sorties', (tester) async {

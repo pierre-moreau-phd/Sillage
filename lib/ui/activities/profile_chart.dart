@@ -9,11 +9,34 @@ import 'package:flutter/material.dart';
 import '../format.dart';
 import '../tokens.dart';
 
+/// Bornes de l'axe des valeurs de [points] : leur minimum et leur maximum, écartés d'au moins
+/// [minSpan] et jamais égaux ; null sans valeur. [clip] : les 2e et 98e centiles à la place quand
+/// quelques valeurs aberrantes écraseraient la courbe (étendue plus de 1,6 fois plus grande).
+(double lo, double hi)? axisBounds(
+  List<(double, double?)> points, {
+  required double minSpan,
+  required bool clip,
+}) {
+  final ys = [for (final (_, y) in points) ?y]..sort();
+  if (ys.isEmpty) return null;
+  var (lo, hi) = (ys.first, ys.last);
+  if (clip && ys.length >= 10) {
+    final low = ys[(ys.length * 0.02).floor()];
+    final high = ys[math.max(0, (ys.length * 0.98).ceil() - 1)];
+    if (hi - lo > 1.6 * (high - low)) (lo, hi) = (low, high);
+  }
+  if (hi - lo < minSpan) {
+    final mid = (hi + lo) / 2;
+    (lo, hi) = (mid - minSpan / 2, mid + minSpan / 2);
+  }
+  return (lo, hi == lo ? lo + 1 : hi);
+}
+
 /// Courbe de [points] (distance en m, valeur ; valeur null = trou, par exemple à l'arrêt).
 ///
 /// Graduations : valeurs basse et haute de l'axe, 0 et la distance totale en km.
 /// [invertY] : petites valeurs en haut (allure : plus rapide en haut). [clipOutliers] : axe
-/// borné aux 2e et 98e centiles, les valeurs au-delà touchent le bord (une allure de 40 min/km
+/// sans les valeurs aberrantes ([axisBounds]), qui touchent alors le bord (une allure de 40 min/km
 /// pendant un arrêt n'écrase pas le reste). [minSpan] : écart minimal de l'axe, pour qu'un
 /// profil presque plat ne ressemble pas à une montagne. [highlight] : portion (m) sur fond doux.
 class ProfileChart extends StatelessWidget {
@@ -70,18 +93,9 @@ class ProfileChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = SillageColors.of(context);
     final style = Theme.of(context).textTheme.labelSmall!.copyWith(color: colors.muted);
-    final ys = [for (final (_, y) in points) ?y]..sort();
-    if (points.length < 2 || ys.isEmpty) return const SizedBox.shrink();
-    var lo = ys.first, hi = ys.last;
-    if (clipOutliers && ys.length >= 10) {
-      lo = ys[(ys.length * 0.02).floor()];
-      hi = ys[math.max(0, (ys.length * 0.98).ceil() - 1)];
-    }
-    if (hi - lo < minSpan) {
-      final mid = (hi + lo) / 2;
-      lo = mid - minSpan / 2;
-      hi = mid + minSpan / 2;
-    }
+    final bounds = axisBounds(points, minSpan: minSpan, clip: clipOutliers);
+    if (points.length < 2 || bounds == null) return const SizedBox.shrink();
+    final (lo, hi) = bounds;
     final km = endLabel ?? '${formatKm(points.last.$1)} $xUnit';
     return SizedBox(
       height: SillageSizes.chart,
@@ -90,7 +104,7 @@ class ProfileChart extends StatelessWidget {
         painter: _ChartPainter(
           points: points,
           lo: lo,
-          hi: hi == lo ? lo + 1 : hi,
+          hi: hi,
           invertY: invertY,
           highlight: highlight,
           topLabel: '${formatY(invertY ? lo : hi)} $unit',

@@ -17,6 +17,7 @@
 | S10 | Circuits proposés selon la distance et le type (décision 008) | S9 | fait (0.5.0) |
 | S11 | Statistiques d'une sortie en liste, sans repli | S9 | fait (0.5.0) |
 | S12 | Circuit envoyé à la montre par Garmin Connect (décision 009) | S10 | fait (0.6.0) |
+| S13 | Nouveau design des six écrans principaux (décision 010) | S12 | fait (0.7.0) |
 | S5b | Derniers restes de la relecture (décision 004, vitesse max, codes d'erreur, tests) | S5 | fait (3929847) |
 
 S1 et S2 en parallèle, puis S3a et S3b en parallèle, puis S3c (a besoin de la clé Garmin de Pierre pour l'essai réel).
@@ -97,3 +98,7 @@ S1 et S2 en parallèle, puis S3a et S3b en parallèle, puis S3c (a besoin de la 
   372 tests. Vérifié sur ses 107 sorties GPS et par un import réel ; parcours complet rejoué sur un émulateur
   temporaire (0.2.0 avec la clé → 0.3.0 → relecture → historique). Bilan ouvert sur le sport le plus pratiqué :
   « Tous » additionne les remontées mécaniques du ski.
+- 19-12 : S13, maquettes validées par Pierre (« go fais les proposés »). Version 0.7.0, 410 tests hors perf, 6 de
+  performance. Vu à l'émulateur et corrigé : titres de bloc coupés, courbe d'allure écrêtée, mention OpenStreetMap
+  couverte en grands caractères, circuit mal cadré quand le panneau grandit, bouton Départ caché en paysage. Les tests
+  d'écrans utilisent désormais la vraie police de l'application.

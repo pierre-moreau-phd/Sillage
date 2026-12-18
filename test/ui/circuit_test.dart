@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:sillage/domain/domain.dart';
 import 'package:sillage/record/permissions.dart';
 import 'package:sillage/ui/circuits/circuit_screen.dart';
+import 'package:sillage/ui/record/sport_picker.dart';
 import 'package:sillage/ui/shell.dart';
 import 'package:sillage/ui/tokens.dart';
 
@@ -52,9 +53,9 @@ void main() {
     await showRecord(tester);
     final button = find.ancestor(
       of: find.text('Proposer un circuit'),
-      matching: find.bySubtype<TextButton>(),
+      matching: find.bySubtype<FilledButton>(),
     );
-    expect(tester.widget<TextButton>(button).onPressed, isNull);
+    expect(tester.widget<FilledButton>(button).onPressed, isNull);
   });
 
   testWidgets('trouver, choisir, partager et suivre un circuit', (tester) async {
@@ -62,6 +63,8 @@ void main() {
     await openCircuits(tester);
     expect(find.textContaining('brouter.de'), findsOneWidget); // dit ce qui part, avant l'envoi
     expect(server.requests, isEmpty);
+    await tester.ensureVisible(find.text('Vélo chemins')); // les types défilent
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Vélo chemins'));
     await tester.pumpAndSettle();
     expect(find.text('30 km'), findsOneWidget);
@@ -70,7 +73,8 @@ void main() {
     expect(server.requests.first['profile'], 'gravel');
     expect(lines(tester).where((c) => c == SillageColors.circuit), hasLength(1));
     expect(lines(tester), hasLength(3));
-    expect(find.text('D+ 12 m · 30 % de chemins'), findsOneWidget);
+    expect(find.text('D+ 12 m'), findsWidgets);
+    expect(find.text('30 % chemins'), findsWidgets);
 
     await tester.tap(find.byTooltip('Partager le circuit (GPX)'));
     await settle(tester);
@@ -80,7 +84,7 @@ void main() {
     await tester.tap(find.text('Suivre ce circuit'));
     await settle(tester);
     expect(find.textContaining('Circuit · 28,3 km'), findsOneWidget);
-    expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Vélo')).selected, isTrue);
+    expect(tester.widget<SportPicker>(find.byType(SportPicker)).selected, Sport.ride);
 
     await tester.tap(find.text('Départ'));
     await settle(tester);
@@ -148,23 +152,11 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await openCircuits(tester);
-    Future<void> toEnd() async {
-      final page = find.descendant(
-        of: find.byType(CircuitScreen),
-        matching: find.byType(Scrollable),
-      );
-      final position = tester.state<ScrollableState>(page.first).position;
-      position.jumpTo(position.maxScrollExtent);
-      await tester.pumpAndSettle();
-    }
-
-    await toEnd();
-    await tester.pumpAndSettle();
+    // L'écran s'ouvre calé sur les boutons.
     await tester.tap(find.text('Chercher des circuits'));
     await settle(tester);
     expect(tester.takeException(), isNull);
-    await toEnd();
-    expect(find.text('Suivre ce circuit'), findsOneWidget);
+    expect(find.text('Suivre ce circuit').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

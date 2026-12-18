@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sillage/data/backup.dart';
 import 'package:sillage/domain/domain.dart';
+import 'package:sillage/ui/record/sport_picker.dart';
 import 'package:sillage/ui/screens/settings_screen.dart';
 import 'package:sillage/ui/settings/backup_screen.dart';
 import 'package:sillage/ui/settings/import_screen.dart';
@@ -66,7 +67,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.text('Enregistrer'));
     await settle(tester);
-    expect(tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Vélo')).selected, isTrue);
+    expect(tester.widget<SportPicker>(find.byType(SportPicker)).selected, Sport.ride);
   });
 
   testWidgets('Import de fichiers : rapport avec importée, doublon et erreur traduite', (

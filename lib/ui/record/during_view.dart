@@ -1,4 +1,4 @@
-/// Écran Enregistrer, pendant la sortie : chrono, mesures, mini-carte, pause et fin.
+/// Écran Enregistrer, pendant la sortie : carte, puis panneau sombre (chrono, mesures, pause, fin).
 library;
 
 import 'dart:async';
@@ -11,6 +11,8 @@ import '../format.dart';
 import '../l10n/app_text.dart';
 import '../sport_text.dart';
 import '../tokens.dart';
+import '../widgets/map_button.dart';
+import '../widgets/map_sheet.dart';
 import 'figure.dart';
 import 'live_map.dart';
 
@@ -42,69 +44,72 @@ class DuringView extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppText.of(context);
     return Scaffold(
-      body: SafeArea(
-        child: ListenableBuilder(
-          listenable: recorder,
-          builder: (context, _) {
-            final s = recorder.snapshot;
-            final sport = recorder.sport ?? Sport.run;
-            final speed = showsSpeed(sport);
-            return Padding(
-              padding: const EdgeInsets.all(SillageSizes.page),
-              child: Column(
-                children: [
-                  _Status(recorder: recorder),
-                  _Chrono(recorder: recorder),
-                  const SizedBox(height: SillageSizes.gap),
-                  Row(
+      body: ListenableBuilder(
+        listenable: recorder,
+        builder: (context, _) {
+          final s = recorder.snapshot;
+          final speed = showsSpeed(recorder.sport ?? Sport.run);
+          Widget figure(String label, String value, String unit) => Expanded(
+            child: Figure(label: label, value: value, unit: unit, tabular: true),
+          );
+          return MapSheet(
+            color: SillageColors.night.background,
+            map: LiveMap(points: recorder.points, circuit: circuit, tiles: mapTiles),
+            top: Align(
+              alignment: Alignment.centerLeft,
+              child: _Status(recorder: recorder),
+            ),
+            // Panneau sombre dans les deux thèmes : lisible dehors, en mouvement.
+            sheet: Theme(
+              data: _night,
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    SillageSizes.page,
+                    SillageSizes.page,
+                    SillageSizes.page,
+                    0,
+                  ),
+                  child: Column(
                     children: [
-                      Expanded(
-                        child: Figure(
-                          label: t.figureDistance,
-                          value: formatKm(s.distance),
-                          unit: t.unitKm,
-                        ),
+                      _Chrono(recorder: recorder),
+                      const SizedBox(height: SillageSizes.page),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: SillageSizes.gap * 1.5,
+                        children: [
+                          figure(t.figureDistance, formatKm(s.distance), t.unitKm),
+                          if (speed)
+                            // Moins de 2 points : vitesse inconnue, pas « 0,0 ».
+                            figure(
+                              t.figureSpeed,
+                              formatKmh(s.pointCount < 2 ? null : s.speed),
+                              t.unitKmh,
+                            )
+                          else
+                            figure(t.figurePace, formatPace(s.pace), t.unitPace),
+                          figure(t.figureElevation, formatMeters(s.elevationGain), t.unitMeters),
+                        ],
                       ),
-                      Expanded(
-                        child: speed
-                            ? Figure(
-                                label: t.figureSpeed,
-                                // Moins de 2 points : vitesse inconnue, pas « 0,0 ».
-                                value: formatKmh(s.pointCount < 2 ? null : s.speed),
-                                unit: t.unitKmh,
-                              )
-                            : Figure(
-                                label: t.figurePace,
-                                value: formatPace(s.pace),
-                                unit: t.unitPace,
-                              ),
-                      ),
-                      Expanded(
-                        child: Figure(
-                          label: t.figureElevation,
-                          value: formatMeters(s.elevationGain),
-                          unit: t.unitMeters,
-                        ),
-                      ),
+                      const SizedBox(height: SillageSizes.gapLarge),
+                      _Controls(recorder: recorder, onFinish: onFinish),
                     ],
                   ),
-                  const SizedBox(height: SillageSizes.gapLarge),
-                  Expanded(
-                    child: LiveMap(points: recorder.points, circuit: circuit, tiles: mapTiles),
-                  ),
-                  const SizedBox(height: SillageSizes.gapLarge),
-                  _Controls(recorder: recorder, onFinish: onFinish),
-                ],
+                ),
               ),
-            );
-          },
-        ),
+            ),
+          );
+        },
       ),
     );
   }
+
+  static final ThemeData _night = sillageTheme(Brightness.dark, palette: SillageColors.night);
 }
 
-/// Indicateur d'état : pause, pause automatique, recherche ou perte du GPS (avec Réessayer).
+/// Pastille d'état : pause, pause automatique, recherche ou perte du GPS (avec Réessayer) ; rien
+/// quand tout va bien.
 class _Status extends StatelessWidget {
   const _Status({required this.recorder});
 
@@ -113,32 +118,21 @@ class _Status extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppText.of(context);
-    final colors = SillageColors.of(context);
     final s = recorder.snapshot;
-    final (String? label, IconData icon) = switch (recorder) {
+    final (String label, IconData icon)? status = switch (recorder) {
       RecorderService(state: RecorderState.paused) => (t.statusPaused, Icons.pause),
       RecorderService(gpsFailed: true) => (t.statusGpsError, Icons.gps_off),
       _ when s.pointCount == 0 => (t.statusSearching, Icons.gps_not_fixed),
       _ when s.autoPaused => (t.statusAutoPaused, Icons.pause_circle_outline),
-      _ => (null, Icons.circle),
+      _ => null,
     };
-    return SizedBox(
-      height: SillageSizes.statusHeight,
-      child: label == null
-          ? null
-          : Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Chip(
-                  avatar: Icon(icon, size: SillageSizes.chipIcon, color: colors.primary),
-                  label: Text(label),
-                  backgroundColor: colors.primarySoft,
-                  side: BorderSide.none,
-                ),
-                if (recorder.gpsFailed && recorder.state == RecorderState.recording)
-                  TextButton(onPressed: recorder.retryGps, child: Text(t.gpsRetry)),
-              ],
-            ),
+    if (status == null) return const SizedBox.shrink();
+    return MapPill(
+      icon: status.$2,
+      label: status.$1,
+      action: recorder.gpsFailed && recorder.state == RecorderState.recording
+          ? TextButton(onPressed: recorder.retryGps, child: Text(t.gpsRetry))
+          : null,
     );
   }
 }
@@ -193,22 +187,26 @@ class _Controls extends StatelessWidget {
     final t = AppText.of(context);
     final colors = SillageColors.of(context);
     final paused = recorder.state == RecorderState.paused;
-    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(SillageSizes.radius));
+    final text = Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600);
+    const padding = EdgeInsets.symmetric(horizontal: SillageSizes.gap);
+    Widget label(String text) => FittedBox(fit: BoxFit.scaleDown, child: Text(text));
     return Row(
+      spacing: SillageSizes.gap * 1.5,
       children: [
         Expanded(
+          flex: 3,
           child: SizedBox(
             height: SillageSizes.controlHeight,
             child: FilledButton.icon(
               onPressed: paused ? recorder.resume : recorder.pause,
-              icon: Icon(paused ? Icons.play_arrow : Icons.pause),
-              label: Text(paused ? t.resumeButton : t.pauseButton),
-              style: FilledButton.styleFrom(shape: shape),
+              icon: Icon(paused ? Icons.play_arrow : Icons.pause, size: SillageSizes.sportIcon),
+              label: label(paused ? t.resumeButton : t.pauseButton),
+              style: FilledButton.styleFrom(textStyle: text, padding: padding),
             ),
           ),
         ),
-        const SizedBox(width: SillageSizes.gap),
         Expanded(
+          flex: 2,
           child: SizedBox(
             height: SillageSizes.controlHeight,
             child: OutlinedButton.icon(
@@ -219,21 +217,25 @@ class _Controls extends StatelessWidget {
                   SnackBar(
                     content: Text(t.finishHint),
                     behavior: SnackBarBehavior.floating,
-                    margin: const EdgeInsets.fromLTRB(
+                    margin: EdgeInsets.fromLTRB(
                       SillageSizes.page,
                       0,
                       SillageSizes.page,
-                      SillageSizes.page + SillageSizes.controlHeight + SillageSizes.gap,
+                      MediaQuery.viewPaddingOf(context).bottom +
+                          MapSheet.overlap +
+                          SillageSizes.controlHeight +
+                          SillageSizes.gap,
                     ),
                   ),
                 ),
               onLongPress: onFinish,
               icon: const Icon(Icons.stop),
-              label: Text(t.finishButton),
+              label: label(t.finishButton),
               style: OutlinedButton.styleFrom(
-                shape: shape,
+                textStyle: text,
+                padding: padding,
                 foregroundColor: colors.ink,
-                side: BorderSide(color: colors.ink),
+                side: BorderSide(color: colors.line, width: SillageSizes.chartLine),
               ),
             ),
           ),

@@ -8,10 +8,14 @@ import '../format.dart';
 import '../l10n/app_text.dart';
 import '../sport_text.dart';
 
-/// Date courte d'une ligne de liste (« lun. 2 nov. 2026 · 07:30 »), heure locale.
-String listDate(DateTime start) {
-  final local = start.toLocal();
-  return '${DateFormat.yMMMEd('fr').format(local)} · ${DateFormat.Hm('fr').format(local)}';
+/// Jour d'une ligne de liste (« lun. 2 nov. »), heure locale ; l'année est dans le titre du mois.
+String listDay(DateTime start) => DateFormat.MMMEd('fr').format(start.toLocal());
+
+/// Titre d'un mois de la liste (« Décembre », « Décembre 2025 » une autre année que [now]).
+String monthTitle(DateTime month, DateTime now) {
+  final format = month.year == now.toLocal().year ? DateFormat.MMMM('fr') : DateFormat.yMMMM('fr');
+  final text = format.format(month);
+  return text[0].toUpperCase() + text.substring(1);
 }
 
 /// Date longue du détail (« lundi 2 novembre 2026 à 07:30 »), heure locale.

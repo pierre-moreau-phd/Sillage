@@ -1,4 +1,4 @@
-/// Mini-carte de l'enregistrement : tracé, position actuelle, attribution OpenStreetMap.
+/// Carte de l'enregistrement : position avant le départ, puis tracé parcouru.
 library;
 
 import 'package:flutter/material.dart';
@@ -7,19 +7,24 @@ import 'package:latlong2/latlong.dart';
 
 import '../../domain/domain.dart';
 import '../circuits/circuit_text.dart';
-import '../l10n/app_text.dart';
 import '../map_tiles.dart';
 import '../tokens.dart';
+import '../widgets/map_sheet.dart';
 
-/// Carte qui suit la position : le tracé (couleur tracé des tokens) et le dernier point.
+/// Carte qui suit la position. Avant le départ ([points] vide) : le point [fix] et un disque du
+/// rayon de sa précision. Pendant la sortie : le tracé (couleur tracé des tokens) et son dernier
+/// point. Sans position : fond uni.
 ///
 /// Sans interaction (pas de geste parasite en courant). [tiles] faux : fond uni (tests).
 class LiveMap extends StatefulWidget {
   /// Crée la carte.
-  const LiveMap({super.key, required this.points, this.circuit, this.tiles = true});
+  const LiveMap({super.key, required this.points, this.fix, this.circuit, this.tiles = true});
 
   /// Points gardés de la sortie.
   final List<TrackPoint> points;
+
+  /// Position avant le départ ; null pendant la recherche.
+  final TrackPoint? fix;
 
   /// Circuit à suivre, dessiné sous le tracé ; null : aucun.
   final Circuit? circuit;
@@ -37,6 +42,9 @@ class _LiveMapState extends State<LiveMap> {
   late List<LatLng>? _route = _toRoute();
   bool _ready = false;
 
+  /// Où est la carte : dernier point de la sortie, sinon position de l'aperçu.
+  TrackPoint? get _at => widget.points.lastOrNull ?? widget.fix;
+
   List<LatLng>? _toRoute() => switch (widget.circuit) {
     final circuit? => circuitLine(circuit),
     null => null,
@@ -46,8 +54,10 @@ class _LiveMapState extends State<LiveMap> {
   void didUpdateWidget(LiveMap oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.circuit, widget.circuit)) _route = _toRoute();
-    final last = widget.points.lastOrNull;
-    if (_ready && last != null) {
+    final last = _at;
+    if (last == null) {
+      _ready = false; // carte retirée : elle se recrée centrée à la prochaine position
+    } else if (_ready) {
       _controller.move(LatLng(last.lat, last.lon), _controller.camera.zoom);
     }
   }
@@ -62,52 +72,61 @@ class _LiveMapState extends State<LiveMap> {
   @override
   Widget build(BuildContext context) {
     final colors = SillageColors.of(context);
-    final last = widget.points.lastOrNull;
+    final last = _at;
     if (last == null) return ColoredBox(color: colors.line);
+    final here = LatLng(last.lat, last.lon);
+    final before = widget.points.isEmpty;
     final line = [for (final p in widget.points) LatLng(p.lat, p.lon)];
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(SillageSizes.radius),
-      child: FlutterMap(
-        mapController: _controller,
-        options: MapOptions(
-          initialCenter: LatLng(last.lat, last.lon),
-          initialZoom: SillageSizes.liveMapZoom,
-          backgroundColor: colors.line,
-          interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
-          onMapReady: () => _ready = true,
-        ),
-        children: [
-          if (_tiles case final tiles?)
-            TileLayer(
-              urlTemplate: osmTileUrl,
-              userAgentPackageName: osmUserAgentPackage,
-              tileProvider: tiles.provider,
-            ),
-          PolylineLayer(
-            polylines: [
-              if (_route case final route?)
-                Polyline(
-                  points: route,
-                  color: SillageColors.circuit,
-                  strokeWidth: SillageSizes.circuitWidth,
-                ),
-              Polyline(points: line, color: colors.track, strokeWidth: SillageSizes.trackWidth),
-            ],
-          ),
-          CircleLayer(
-            circles: [
-              CircleMarker(
-                point: line.last,
-                radius: SillageSizes.positionDot,
-                color: colors.track,
-                borderColor: colors.surface,
+    return FlutterMap(
+      mapController: _controller,
+      options: MapOptions(
+        initialCenter: here,
+        initialZoom: SillageSizes.liveMapZoom,
+        backgroundColor: colors.line,
+        interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
+        onMapReady: () => _ready = true,
+      ),
+      children: [
+        if (_tiles case final tiles?) OsmLayer(tiles: tiles),
+        PolylineLayer(
+          polylines: [
+            if (_route case final route?)
+              Polyline(
+                points: route,
+                color: SillageColors.circuit,
+                strokeWidth: SillageSizes.circuitWidth,
+              ),
+            if (line.isNotEmpty)
+              Polyline(
+                points: line,
+                color: SillageColors.light.track,
+                strokeWidth: SillageSizes.speedTrack,
+                borderColor: SillageColors.light.surface,
                 borderStrokeWidth: SillageSizes.positionDotBorder,
               ),
-            ],
-          ),
-          SimpleAttributionLayer.singleLink(text: AppText.of(context).mapAttribution),
-        ],
-      ),
+          ],
+        ),
+        CircleLayer(
+          circles: [
+            if (before)
+              if (last.accuracy case final accuracy?)
+                CircleMarker(
+                  point: here,
+                  radius: accuracy,
+                  useRadiusInMeter: true,
+                  color: SillageColors.circuit.withValues(alpha: SillageOpacity.accuracy),
+                ),
+            CircleMarker(
+              point: here,
+              radius: SillageSizes.positionDot,
+              color: before ? SillageColors.circuit : SillageColors.light.track,
+              borderColor: SillageColors.light.surface,
+              borderStrokeWidth: SillageSizes.positionDotBorder,
+            ),
+          ],
+        ),
+        const OsmCredit(bottom: MapSheet.overlap),
+      ],
     );
   }
 }

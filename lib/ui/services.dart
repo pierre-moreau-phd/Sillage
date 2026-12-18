@@ -19,6 +19,7 @@ import '../data/importer.dart';
 import '../data/segment_repository.dart';
 import '../data/settings_repository.dart';
 import '../data/store.dart';
+import '../data/track_shapes.dart';
 import '../record/location_source.dart';
 import '../record/permissions.dart';
 import '../record/recorder_service.dart';
@@ -38,25 +39,28 @@ class AppServices {
     required this.permissions,
     required this.location,
     HeatData? heat,
+    TrackShapes? shapes,
     this.files = const DeviceFileActions(),
     KeyVault? garminKey,
     GarminApi? garminApi,
     ShareInbox? share,
     CircuitFinder? circuits,
   }) : heat = heat ?? HeatData(store),
+       shapes = shapes ?? TrackShapes(store),
        importer = ActivityImporter(activities),
        circuits = circuits ?? CircuitFinder(BrouterApi()),
        followed = FollowedCircuit(settings.kv, recorder),
-       share = share ?? DeviceShareInbox(),
-       backup = BackupService(
-         store,
-         onRestored: () {
-           activities.notifyChanged();
-           segments.notifyChanged();
-           // Sport proposé, pause automatique : ceux de la sauvegarde (essai S4, m9).
-           settings.notifyChanged();
-         },
-       ) {
+       share = share ?? DeviceShareInbox() {
+    backup = BackupService(
+      store,
+      onRestored: () {
+        this.shapes.clear();
+        activities.notifyChanged();
+        segments.notifyChanged();
+        // Sport proposé, pause automatique : ceux de la sauvegarde (essai S4, m9).
+        settings.notifyChanged();
+      },
+    );
     garmin = GarminSync(
       api: garminApi ?? GarminApi(),
       vault: garminKey ?? MemoryKeyVault(),
@@ -122,11 +126,14 @@ class AppServices {
   /// Carte de chaleur.
   final HeatData heat;
 
+  /// Formes des tracés (liste des activités, aperçus).
+  final TrackShapes shapes;
+
   /// Choix de fichiers et partage (Import, Sauvegarde).
   final FileActions files;
 
   /// Sauvegarde et restauration.
-  final BackupService backup;
+  late final BackupService backup;
 
   /// Enregistreur de sorties.
   final RecorderService recorder;

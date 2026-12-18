@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+export 'sizes.dart';
 export 'theme.dart';
 
 /// Couleurs de l'identité Sillage, et seulement ici.
@@ -20,6 +21,9 @@ class SillageColors extends ThemeExtension<SillageColors> {
     required this.primarySoft,
     required this.track,
     required this.alert,
+    required this.relief,
+    required this.cadence,
+    required this.power,
   });
 
   /// Palette claire.
@@ -34,6 +38,9 @@ class SillageColors extends ThemeExtension<SillageColors> {
     primarySoft: Color(0xFFD5EBE8),
     track: Color(0xFFC2185B),
     alert: Color(0xFFB3261E),
+    relief: Color(0xFF3E5157),
+    cadence: Color(0xFF6A4C9C),
+    power: Color(0xFF8A5A00),
   );
 
   /// Palette sombre.
@@ -48,6 +55,27 @@ class SillageColors extends ThemeExtension<SillageColors> {
     primarySoft: Color(0xFF173B39),
     track: Color(0xFFF06292),
     alert: Color(0xFFF2B8B5),
+    relief: Color(0xFFA9BBC0),
+    cadence: Color(0xFFB79CE6),
+    power: Color(0xFFE3B04B),
+  );
+
+  /// Panneau sombre de l'enregistrement, dans les deux thèmes : encre de [light], gros chiffres
+  /// blancs lisibles dehors, en mouvement.
+  static const night = SillageColors(
+    background: Color(0xFF13212A),
+    surface: Color(0xFF1D2E38),
+    ink: Color(0xFFFFFFFF),
+    muted: Color(0xFFA9B7BC),
+    line: Color(0xFF6C7B82),
+    primary: Color(0xFF4FB8AD),
+    onPrimary: Color(0xFF00211E),
+    primarySoft: Color(0xFF173B39),
+    track: Color(0xFFF06292),
+    alert: Color(0xFFF2B8B5),
+    relief: Color(0xFFA9BBC0),
+    cadence: Color(0xFFB79CE6),
+    power: Color(0xFFE3B04B),
   );
 
   /// Tracé coloré selon la vitesse, du plus lent au plus rapide : bleu, vert d'eau, jaune,
@@ -67,6 +95,24 @@ class SillageColors extends ThemeExtension<SillageColors> {
 
   /// Liseré sombre sous le tracé coloré : le jaune se détache des routes claires.
   static const trackCasing = Color(0xFF13212A);
+
+  /// Fond de carte OSM adouci, dans les deux thèmes : 48 % de sa saturation, puis 42 % de
+  /// [_mapWhite] par-dessus. Le tracé et le circuit ressortent.
+  static const mapFilter = ColorFilter.matrix(<double>[
+    _grey * _r + _own, _grey * _g, _grey * _b, 0, _veil * _mapWhite, //
+    _grey * _r, _grey * _g + _own, _grey * _b, 0, _veil * _mapWhite,
+    _grey * _r, _grey * _g, _grey * _b + _own, 0, _veil * _mapWhite,
+    0, 0, 0, 1, 0,
+  ]);
+  static const double _veil = 0.42, _mapWhite = 251;
+  static const double _own = (1 - _veil) * 0.48, _grey = (1 - _veil) * 0.52;
+  static const double _r = 0.299, _g = 0.587, _b = 0.114; // luminance (Rec. 601)
+
+  /// Ombre des boutons posés sur la carte.
+  static const mapShadow = Color(0x2913212A);
+
+  /// Fond de l'attribution OpenStreetMap, lisible sur la carte.
+  static const mapCredit = Color(0xCCFFFFFF);
 
   /// Fond des écrans.
   final Color background;
@@ -98,6 +144,9 @@ class SillageColors extends ThemeExtension<SillageColors> {
   /// Alerte, suppression, erreur.
   final Color alert;
 
+  /// Courbes d'altitude, de cadence et de puissance (allure : [primary], cardio : [track]).
+  final Color relief, cadence, power;
+
   /// Palette du thème courant.
   static SillageColors of(BuildContext context) => Theme.of(context).extension<SillageColors>()!;
 
@@ -113,6 +162,9 @@ class SillageColors extends ThemeExtension<SillageColors> {
     Color? primarySoft,
     Color? track,
     Color? alert,
+    Color? relief,
+    Color? cadence,
+    Color? power,
   }) => SillageColors(
     background: background ?? this.background,
     surface: surface ?? this.surface,
@@ -124,6 +176,9 @@ class SillageColors extends ThemeExtension<SillageColors> {
     primarySoft: primarySoft ?? this.primarySoft,
     track: track ?? this.track,
     alert: alert ?? this.alert,
+    relief: relief ?? this.relief,
+    cadence: cadence ?? this.cadence,
+    power: power ?? this.power,
   );
 
   @override
@@ -140,149 +195,11 @@ class SillageColors extends ThemeExtension<SillageColors> {
       primarySoft: Color.lerp(primarySoft, other.primarySoft, t)!,
       track: Color.lerp(track, other.track, t)!,
       alert: Color.lerp(alert, other.alert, t)!,
+      relief: Color.lerp(relief, other.relief, t)!,
+      cadence: Color.lerp(cadence, other.cadence, t)!,
+      power: Color.lerp(power, other.power, t)!,
     );
   }
-}
-
-/// Tailles : marges, rayons, corps des chiffres.
-abstract final class SillageSizes {
-  /// Marge des écrans.
-  static const double page = 20;
-
-  /// Petit écart entre éléments.
-  static const double gap = 8;
-
-  /// Grand écart entre blocs.
-  static const double gapLarge = 24;
-
-  /// Rayon des cartes et boutons.
-  static const double radius = 14;
-
-  /// Icône d'un écran vide.
-  static const double emptyIcon = 48;
-
-  /// Gros chiffres pendant l'enregistrement (chrono, distance).
-  static const double figureLarge = 64;
-
-  /// Chiffres clés ailleurs.
-  static const double figure = 28;
-
-  /// Petits chiffres (totaux de la semaine, en tête de la liste des activités).
-  static const double figureSmall = 20;
-
-  /// Diamètre de la pastille du sport dans la liste des activités.
-  static const double sportBadge = 40;
-
-  /// Hauteur de la carte du tracé dans le détail d'une activité.
-  static const double detailMap = 240;
-
-  /// Hauteur d'une courbe (profil d'altitude, allure ou vitesse).
-  static const double chart = 120;
-
-  /// Épaisseur de la ligne d'une courbe.
-  static const double chartLine = 2;
-
-  /// Rayon du point d'une sortie sur une courbe de tendance.
-  static const double chartDot = 3;
-
-  /// Largeur minimale des graduations d'une courbe (« 12:34 /km », « 177 pas/min », « 1 234 m ») :
-  /// les courbes empilées s'alignent.
-  static const double chartLabelWidth = 72;
-
-  /// Hauteur d'une barre du tableau des kilomètres.
-  static const double splitBar = 8;
-
-  /// Rayon des marques de début et de fin sur la carte du tracé.
-  static const double endpointDot = 6;
-
-  /// Épaisseur du tracé sur la carte.
-  static const double trackWidth = 4;
-
-  /// Épaisseur du tracé coloré, et de son liseré (1 de chaque côté).
-  static const double speedTrack = 5, trackCasing = 7;
-
-  /// Épaisseur du circuit à suivre, plus large que le tracé qui le recouvre.
-  static const double circuitWidth = 7;
-
-  /// Chiffres secondaires pendant l'enregistrement (distance, allure, dénivelé).
-  static const double figureMedium = 34;
-
-  /// Diamètre du bouton Départ.
-  static const double startButton = 168;
-
-  /// Hauteur des boutons Pause et Terminer (gros, faciles à toucher en courant).
-  static const double controlHeight = 64;
-
-  /// Rayon du point de position sur la carte.
-  static const double positionDot = 7;
-
-  /// Bord clair autour du point de position.
-  static const double positionDotBorder = 2;
-
-  /// Chrono pendant l'enregistrement (le plus gros chiffre de l'application).
-  static const double chrono = 88;
-
-  /// Hauteur réservée à l'indicateur d'état (pause, GPS) au-dessus du chrono.
-  static const double statusHeight = 40;
-
-  /// Icône d'une puce.
-  static const double chipIcon = 18;
-
-  /// Zoom de la mini-carte pendant l'enregistrement.
-  static const double liveMapZoom = 16;
-
-  /// Zoom de la carte des circuits avant la première proposition (quelques kilomètres).
-  static const double circuitMapZoom = 13;
-
-  /// Hauteur sous laquelle l'écran des circuits défile (caractères de taille normale).
-  static const double circuitPage = 560;
-
-  // Progrès, segments, carte de chaleur (S3b).
-
-  /// Hauteur du graphique des semaines.
-  static const double chartHeight = 140;
-
-  /// Rayon du haut des barres du graphique.
-  static const double barRadius = 4;
-
-  /// Hauteur d'une barre de semaine vide (repère).
-  static const double barEmpty = 2;
-
-  /// Hauteur de la carte d'un segment.
-  static const double segmentMapHeight = 200;
-
-  /// Côté minimal d'une case de chaleur à l'écran (sinon invisible vue de loin).
-  static const double heatCellMin = 1.5;
-
-  /// Largeur de la barre de légende de la carte de chaleur.
-  static const double heatLegendWidth = 96;
-
-  /// Épaisseur de la barre de légende de la carte de chaleur.
-  static const double heatLegendBar = 8;
-
-  /// Marge autour des tracés quand la carte les cadre.
-  static const double mapFitPadding = 32;
-
-  /// Trait des repères d'un graphique (relecture S4 6.2).
-  static const double chartGrid = 1;
-
-  /// Trait d'un petit rond de chargement dans un bouton.
-  static const double buttonProgress = 2;
-
-  /// Zoom maximal de la carte d'un segment ; zoom minimal de la carte de chaleur.
-  static const double segmentMapMaxZoom = 17, heatMinZoom = 2;
-}
-
-/// Opacités appliquées aux couleurs du thème dans les graphiques (S3b).
-abstract final class SillageOpacity {
-  /// Remplissage sous une courbe de profil.
-  static const double chartFill = 0.12;
-
-  /// Barres des semaines non choisies (couleur principale).
-  static const double bar = 0.35;
-
-  /// Case de chaleur la plus pâle (couleur du tracé) ; la plus dense est opaque.
-  static const double heatMin = 0.3;
 }
 
 /// Police de l'application (fichier variable, licence OFL : `assets/fonts/OFL.txt`).
@@ -294,4 +211,14 @@ const TextStyle figureStyle = TextStyle(
   fontFeatures: [FontFeature.tabularFigures()],
   fontWeight: FontWeight.w600,
   height: 1.1,
+);
+
+/// Chiffres posés (totaux, distances) : serrés, chasse naturelle ; [size] en points.
+TextStyle displayStyle(double size, Color color) => TextStyle(
+  fontFamily: sillageFont,
+  fontWeight: FontWeight.w600,
+  fontSize: size,
+  height: 1,
+  letterSpacing: -0.02 * size,
+  color: color,
 );

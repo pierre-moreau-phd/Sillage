@@ -6,7 +6,6 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../domain/domain.dart';
-import '../l10n/app_text.dart';
 import '../map_tiles.dart';
 import '../tokens.dart';
 import 'speed_track.dart';
@@ -19,7 +18,15 @@ import 'speed_track.dart';
 /// du plus lent au plus rapide ([speedLines]), sans portion choisie. [tiles] faux : fond uni (tests, hors réseau).
 class TrackMap extends StatefulWidget {
   /// Crée la carte.
-  const TrackMap({super.key, required this.points, this.highlight, this.levels, this.tiles = true});
+  const TrackMap({
+    super.key,
+    required this.points,
+    this.highlight,
+    this.levels,
+    this.radius = SillageSizes.radius,
+    this.padding = const EdgeInsets.all(SillageSizes.gapLarge),
+    this.tiles = true,
+  });
 
   /// Points du tracé (jamais vide).
   final List<TrackPoint> points;
@@ -29,6 +36,12 @@ class TrackMap extends StatefulWidget {
 
   /// Vitesse relative de chaque point (`ActivityInsights.levels`) ; null : tracé uni.
   final List<double?>? levels;
+
+  /// Rayon des coins ; 0 : carte pleine largeur.
+  final double radius;
+
+  /// Marge autour du tracé (boutons posés sur la carte).
+  final EdgeInsets padding;
 
   /// Charger les tuiles OSM.
   final bool tiles;
@@ -59,28 +72,24 @@ class _TrackMapState extends State<TrackMap> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = SillageColors.of(context);
+    // Fond de carte clair dans les deux thèmes : couleurs du thème clair par-dessus.
+    const colors = SillageColors.light;
     final range = widget.highlight;
     final part = range == null ? _line : _line.sublist(range.$1, range.$2 + 1);
     return ClipRRect(
-      borderRadius: BorderRadius.circular(SillageSizes.radius),
+      borderRadius: BorderRadius.circular(widget.radius),
       child: FlutterMap(
         options: MapOptions(
           initialCameraFit: CameraFit.coordinates(
             coordinates: _line,
-            padding: const EdgeInsets.all(SillageSizes.gapLarge),
+            padding: widget.padding,
             maxZoom: SillageSizes.liveMapZoom + 1,
           ),
-          backgroundColor: colors.line,
+          backgroundColor: SillageColors.of(context).line,
           interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
         ),
         children: [
-          if (_tiles case final tiles?)
-            TileLayer(
-              urlTemplate: osmTileUrl,
-              userAgentPackageName: osmUserAgentPackage,
-              tileProvider: tiles.provider,
-            ),
+          if (_tiles case final tiles?) OsmLayer(tiles: tiles),
           PolylineLayer(
             polylines: [
               if (range != null)
@@ -97,7 +106,7 @@ class _TrackMapState extends State<TrackMap> {
               _dot(part.last, colors.ink, colors.surface),
             ],
           ),
-          SimpleAttributionLayer.singleLink(text: AppText.of(context).mapAttribution),
+          const OsmCredit(),
         ],
       ),
     );

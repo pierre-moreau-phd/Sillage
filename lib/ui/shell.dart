@@ -13,7 +13,8 @@ import 'services.dart';
 
 /// Coquille : barre du bas à trois onglets (Activités, Enregistrer, Progrès).
 ///
-/// Les onglets gardent leur état quand on passe de l'un à l'autre.
+/// Les onglets gardent leur état quand on passe de l'un à l'autre. La barre disparaît pendant
+/// l'enregistrement : toute la place va à la carte et aux chiffres.
 class Shell extends StatefulWidget {
   /// Crée la coquille.
   const Shell({super.key, this.initialTab, this.mapTiles = true});
@@ -34,6 +35,31 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   late int _tab = widget.initialTab ?? (_outingWaits ? Shell.record : Shell.activities);
+
+  /// Sortie en cours (ou en pause) : pas de barre d'onglets sur Enregistrer.
+  bool _outing = false;
+  RecorderService? _recorder;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final recorder = SillageScope.of(context).recorder;
+    if (identical(recorder, _recorder)) return;
+    _recorder?.removeListener(_onRecorder);
+    _recorder = recorder..addListener(_onRecorder);
+    _outing = recorder.state != RecorderState.idle;
+  }
+
+  void _onRecorder() {
+    final outing = _recorder!.state != RecorderState.idle;
+    if (outing != _outing) setState(() => _outing = outing);
+  }
+
+  @override
+  void dispose() {
+    _recorder?.removeListener(_onRecorder);
+    super.dispose();
+  }
 
   bool get _outingWaits {
     final recorder = SillageScope.of(context).recorder;
@@ -81,27 +107,30 @@ class _ShellState extends State<Shell> {
             ProgressScreen(mapTiles: widget.mapTiles),
           ],
         ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _tab,
-          onDestinationSelected: (i) => setState(() => _tab = i),
-          destinations: [
-            NavigationDestination(
-              icon: const Icon(Icons.route_outlined),
-              selectedIcon: const Icon(Icons.route),
-              label: t.tabActivities,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.radio_button_unchecked),
-              selectedIcon: const Icon(Icons.radio_button_checked),
-              label: t.tabRecord,
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.insights_outlined),
-              selectedIcon: const Icon(Icons.insights),
-              label: t.tabProgress,
-            ),
-          ],
-        ),
+        // Absente, et pas seulement vide : le panneau garde alors la marge de la barre système.
+        bottomNavigationBar: _outing && _tab == Shell.record
+            ? null
+            : NavigationBar(
+                selectedIndex: _tab,
+                onDestinationSelected: (i) => setState(() => _tab = i),
+                destinations: [
+                  NavigationDestination(
+                    icon: const Icon(Icons.route_outlined),
+                    selectedIcon: const Icon(Icons.route),
+                    label: t.tabActivities,
+                  ),
+                  NavigationDestination(
+                    icon: const Icon(Icons.radio_button_unchecked),
+                    selectedIcon: const Icon(Icons.radio_button_checked),
+                    label: t.tabRecord,
+                  ),
+                  NavigationDestination(
+                    icon: const Icon(Icons.insights_outlined),
+                    selectedIcon: const Icon(Icons.insights),
+                    label: t.tabProgress,
+                  ),
+                ],
+              ),
       ),
     );
   }

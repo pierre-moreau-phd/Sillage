@@ -17,6 +17,7 @@ export 'models.dart';
 export 'overview.dart';
 export 'records.dart';
 export 'segments.dart';
+export 'shape.dart';
 export 'sport.dart';
 export 'stats.dart';
 export 'totals.dart';

@@ -40,8 +40,9 @@ String formatKmh(double? metersPerSecond) => metersPerSecond == null || !metersP
     ? unknownValue
     : _kmh.format(metersPerSecond * 3.6);
 
-/// Nombre à une décimale (`7,6`), ou deux si [digits] vaut 2 (`0,80`).
-String formatDecimal(double value, {int digits = 1}) => (digits == 2 ? _km : _kmh).format(value);
+/// Nombre à une décimale (`7,6`), ou deux si [digits] vaut 2 (`0,80`) ; signe moins typographique.
+String formatDecimal(double value, {int digits = 1}) =>
+    (digits == 2 ? _km : _kmh).format(value).replaceFirst('-', '−');
 
 /// Dénivelé en mètres entiers ; [unknownValue] si null.
 String formatMeters(double? meters) => meters == null ? unknownValue : _meters.format(meters);

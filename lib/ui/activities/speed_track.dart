@@ -71,32 +71,25 @@ class SpeedLegend extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final figure = figureStyle.copyWith(fontSize: text.labelMedium?.fontSize, color: colors.ink);
     final (slow, fast) = range;
-    return Column(
-      children: [
-        Row(
-          children: [
-            Text(slow > 0 ? speedOrPace(sport, slow) : unknownValue, style: figure),
-            const SizedBox(width: SillageSizes.gap),
-            Expanded(
-              child: Container(
-                height: SillageSizes.heatLegendBar,
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(colors: SillageColors.speedRamp),
-                  borderRadius: BorderRadius.circular(SillageSizes.heatLegendBar / 2),
-                ),
+    return Semantics(
+      label: t.activityTrackLegend(showsSpeed(sport) ? 'speed' : 'pace'),
+      child: Row(
+        children: [
+          Text(slow > 0 ? speedOrPace(sport, slow) : unknownValue, style: figure),
+          const SizedBox(width: SillageSizes.gap),
+          Expanded(
+            child: Container(
+              height: SillageSizes.heatLegendBar,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(colors: SillageColors.speedRamp),
+                borderRadius: BorderRadius.circular(SillageSizes.heatLegendBar / 2),
               ),
             ),
-            const SizedBox(width: SillageSizes.gap),
-            Text(measure(t, sport, fast), style: figure),
-          ],
-        ),
-        const SizedBox(height: SillageSizes.gap / 2),
-        Text(
-          t.activityTrackLegend(showsSpeed(sport) ? 'speed' : 'pace'),
-          style: text.labelSmall?.copyWith(color: colors.muted),
-          textAlign: TextAlign.center,
-        ),
-      ],
+          ),
+          const SizedBox(width: SillageSizes.gap),
+          Text(measure(t, sport, fast), style: figure),
+        ],
+      ),
     );
   }
 }

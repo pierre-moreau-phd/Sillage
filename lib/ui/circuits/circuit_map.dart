@@ -6,7 +6,6 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../domain/domain.dart';
-import '../l10n/app_text.dart';
 import '../map_tiles.dart';
 import '../tokens.dart';
 import 'circuit_text.dart';
@@ -19,6 +18,7 @@ class CircuitMap extends StatefulWidget {
     required this.start,
     required this.circuits,
     required this.selected,
+    this.padding = EdgeInsets.zero,
     this.tiles = true,
   });
 
@@ -30,6 +30,9 @@ class CircuitMap extends StatefulWidget {
 
   /// Rang du circuit choisi.
   final int selected;
+
+  /// Bords de la carte couverts par des boutons ou un panneau : le circuit se cadre entre eux.
+  final EdgeInsets padding;
 
   /// Charger les tuiles OSM (faux dans les tests).
   final bool tiles;
@@ -43,6 +46,7 @@ class _CircuitMapState extends State<CircuitMap> {
   late final OsmTiles? _tiles = widget.tiles ? OsmTiles() : null;
   late List<List<LatLng>> _lines = widget.circuits.map(circuitLine).toList();
   bool _ready = false;
+  Size? _size;
 
   @override
   void didUpdateWidget(CircuitMap oldWidget) {
@@ -55,13 +59,22 @@ class _CircuitMapState extends State<CircuitMap> {
     if (!identical(before, now)) _fit();
   }
 
+  /// Recadre quand la place change : les fiches des propositions agrandissent le panneau.
+  void _onSize(Size size) {
+    if (size == _size) return;
+    _size = size;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _fit();
+    });
+  }
+
   void _fit() {
     final line = _lines.elementAtOrNull(widget.selected);
     if (!_ready || line == null) return;
     _controller.fitCamera(
       CameraFit.coordinates(
         coordinates: line,
-        padding: const EdgeInsets.all(SillageSizes.mapFitPadding),
+        padding: widget.padding + const EdgeInsets.all(SillageSizes.gapLarge),
       ),
     );
   }
@@ -77,60 +90,63 @@ class _CircuitMapState extends State<CircuitMap> {
   Widget build(BuildContext context) {
     final colors = SillageColors.of(context);
     final chosen = _lines.elementAtOrNull(widget.selected);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(SillageSizes.radius),
-      child: FlutterMap(
-        mapController: _controller,
-        options: MapOptions(
-          initialCenter: widget.start,
-          initialZoom: SillageSizes.circuitMapZoom,
-          backgroundColor: colors.line,
-          interactionOptions: const InteractionOptions(
-            flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
-          ),
-          onMapReady: () {
-            _ready = true;
-            _fit();
-          },
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        _onSize(constraints.biggest);
+        return _map(colors, chosen);
+      },
+    );
+  }
+
+  Widget _map(SillageColors colors, List<LatLng>? chosen) {
+    return FlutterMap(
+      mapController: _controller,
+      options: MapOptions(
+        initialCenter: widget.start,
+        initialZoom: SillageSizes.circuitMapZoom,
+        backgroundColor: colors.line,
+        interactionOptions: const InteractionOptions(
+          flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
         ),
-        children: [
-          if (_tiles case final tiles?)
-            TileLayer(
-              urlTemplate: osmTileUrl,
-              userAgentPackageName: osmUserAgentPackage,
-              tileProvider: tiles.provider,
-            ),
-          PolylineLayer(
-            polylines: [
-              for (final line in _lines)
-                if (!identical(line, chosen))
-                  Polyline(
-                    points: line,
-                    color: SillageColors.light.muted,
-                    strokeWidth: SillageSizes.chartLine,
-                  ),
-              if (chosen != null)
+        onMapReady: () {
+          _ready = true;
+          _fit();
+        },
+      ),
+      children: [
+        if (_tiles case final tiles?) OsmLayer(tiles: tiles),
+        PolylineLayer(
+          polylines: [
+            for (final line in _lines)
+              if (!identical(line, chosen))
                 Polyline(
-                  points: chosen,
-                  color: SillageColors.circuit,
-                  strokeWidth: SillageSizes.trackWidth,
+                  points: line,
+                  color: SillageColors.light.muted,
+                  strokeWidth: SillageSizes.chartLine,
                 ),
-            ],
-          ),
-          CircleLayer(
-            circles: [
-              CircleMarker(
-                point: widget.start,
-                radius: SillageSizes.positionDot,
-                color: SillageColors.light.ink,
+            if (chosen != null)
+              Polyline(
+                points: chosen,
+                color: SillageColors.circuit,
+                strokeWidth: SillageSizes.speedTrack,
                 borderColor: SillageColors.light.surface,
                 borderStrokeWidth: SillageSizes.positionDotBorder,
               ),
-            ],
-          ),
-          SimpleAttributionLayer.singleLink(text: AppText.of(context).mapAttribution),
-        ],
-      ),
+          ],
+        ),
+        CircleLayer(
+          circles: [
+            CircleMarker(
+              point: widget.start,
+              radius: SillageSizes.positionDot,
+              color: SillageColors.light.ink,
+              borderColor: SillageColors.light.surface,
+              borderStrokeWidth: SillageSizes.positionDotBorder,
+            ),
+          ],
+        ),
+        OsmCredit(bottom: widget.padding.bottom),
+      ],
     );
   }
 }

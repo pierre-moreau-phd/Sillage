@@ -6,8 +6,11 @@ import 'package:sillage/domain/domain.dart';
 import 'package:sillage/ui/activities/activities_screen.dart';
 import 'package:sillage/ui/activities/activity_actions.dart';
 import 'package:sillage/ui/activities/activity_tile.dart';
+import 'package:sillage/ui/activities/latest_card.dart';
+import 'package:sillage/ui/activities/track_map.dart';
 import 'package:sillage/ui/format.dart';
 import 'package:sillage/ui/services.dart';
+import 'package:sillage/ui/widgets/shape_paint.dart';
 
 import '../support/fake_files.dart';
 import 'activities_support.dart';
@@ -98,11 +101,34 @@ void main() {
     final second = tester.getTopLeft(find.text('Boucle du bois'));
     expect(first.dy, lessThan(second.dy));
     final boucle = (await services.activities.list()).last;
-    expect(find.textContaining('${formatKm(boucle.distance)} km  ·  '), findsOneWidget);
+    expect(find.textContaining('${formatKm(boucle.distance)} km'), findsOneWidget);
 
     await services.activities.rename(boucle.id, 'Tour du lac');
     await tester.pumpAndSettle();
     expect(find.text('Tour du lac'), findsOneWidget);
+  });
+
+  testWidgets('liste : la dernière sortie avec sa carte, les autres par mois avec leur forme', (
+    tester,
+  ) async {
+    await services.activities.save(fixtureActivity('course_boucle_5km.gpx', 'Boucle du bois'));
+    await services.activities.save(fixtureActivity('emulateur_1km.gpx', 'Essai du matin'));
+    await show(tester);
+    final all = await services.activities.list();
+    expect(
+      find.descendant(of: find.byType(LatestCard), matching: find.text(all.first.name)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: find.byType(LatestCard), matching: find.byType(TrackMap)),
+      findsOneWidget,
+    );
+    expect(find.byType(MonthHeader), findsOneWidget);
+    expect(find.byType(ActivityTile), findsOneWidget);
+    expect(find.byType(ShapeThumb), findsOneWidget);
+    await tester.tap(find.byType(LatestCard));
+    await tester.pumpAndSettle();
+    expect(find.text('Courbes'), findsOneWidget);
   });
 
   testWidgets('détail : chiffres clés, records battus, kilomètres en liste', (tester) async {
@@ -113,24 +139,28 @@ void main() {
     await openDetail(tester, 'Boucle du bois');
 
     final stats = (await services.activities.stats(saved.id))!;
-    expect(find.text('Boucle du bois'), findsOneWidget); // barre du haut
+    expect(find.text('Boucle du bois'), findsOneWidget); // sous la carte, pas encore dans la barre
     // Chiffres clés (texte enrichi : valeur puis unité).
     Finder figure(String s) => find.text(s, findRichText: true);
     expect(figure('${formatKm(stats.distance)} km'), findsOneWidget);
-    expect(figure('${formatSeconds(stats.moving)} '), findsOneWidget);
+    expect(figure(formatSeconds(stats.moving)), findsOneWidget);
     expect(figure('${formatPace(1000 / stats.avgSpeed)} /km'), findsOneWidget);
     expect(figure('${formatMeters(stats.elevationGain)} m'), findsWidgets);
     // Première sortie : chaque distance atteinte est un record, sans ancien temps.
-    expect(find.text('Records battus · temps écoulé'), findsOneWidget);
+    expect(find.text('${stats.bestEfforts.length} records battus'), findsOneWidget);
     expect(find.text('5 km'), findsWidgets);
     expect(find.text(formatSeconds(stats.bestEfforts[5000]!)), findsWidgets);
     expect(find.text('premier temps'), findsNWidgets(stats.bestEfforts.length));
 
     // Kilomètres : visibles sans rien déplier.
-    await tester.scrollUntilVisible(find.text('Dénivelé (GPS)'), 200);
+    await tester.scrollUntilVisible(
+      find.text('D± (GPS)'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.byType(ExpansionTile), findsNothing);
     final split = stats.splits.first;
-    expect(find.text('${formatPace(split.seconds / split.meters * 1000)} /km'), findsWidgets);
+    expect(find.text(formatPace(split.seconds / split.meters * 1000)), findsWidgets);
   });
 
   testWidgets('records battus : comparés aux sorties du même sport parties avant', (tester) async {
@@ -145,16 +175,16 @@ void main() {
 
     // B est plus lente que la boucle et que A : aucun record.
     await openDetail(tester, 'B lente');
-    expect(find.text('Records battus · temps écoulé'), findsNothing);
+    expect(find.textContaining('battu'), findsNothing);
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
     await tester.pumpAndSettle();
 
     // A bat la boucle sur 400 m, 1 km et 1 mile ; l'ancien temps est celui de la boucle.
     await openDetail(tester, 'A rapide');
-    expect(find.text('Records battus · temps écoulé'), findsOneWidget);
+    expect(find.text('3 records battus'), findsOneWidget);
     for (final (label, target) in [('400 m', 400), ('1 km', 1000), ('1 mile', 1609)]) {
       expect(find.text(label), findsWidgets);
-      expect(find.text('avant : ${formatSeconds(before[target]!)}'), findsOneWidget);
+      expect(find.text('avant ${formatSeconds(before[target]!)}'), findsOneWidget);
     }
     expect(find.text('premier temps'), findsNothing);
   });
