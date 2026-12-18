@@ -26,7 +26,11 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).also {
             it.setMethodCallHandler { call, result ->
-                if (call.method == "take") result.success(take()) else result.notImplemented()
+                when (call.method) {
+                    "take" -> result.success(take())
+                    "openInGarminConnect" -> openInGarminConnect(call.arguments as String, result)
+                    else -> result.notImplemented()
+                }
             }
         }
     }
@@ -46,6 +50,12 @@ class MainActivity : FlutterActivity() {
     override fun onDestroy() {
         io.shutdown()
         super.onDestroy()
+    }
+
+    private fun openInGarminConnect(path: String, result: MethodChannel.Result) = try {
+        result.success(GarminConnect.open(this, path))
+    } catch (e: Exception) {
+        result.error("open", e.message, null)
     }
 
     private fun take(): List<Map<String, String?>> =

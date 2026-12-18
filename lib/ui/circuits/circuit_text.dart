@@ -10,6 +10,7 @@ import '../../domain/domain.dart';
 import '../format.dart';
 import '../l10n/app_text.dart';
 import '../settings/file_actions.dart';
+import '../widgets/guarded.dart';
 
 /// Icône du type.
 IconData circuitIcon(CircuitKind kind) => switch (kind) {
@@ -36,10 +37,23 @@ List<LatLng> circuitLine(Circuit c) => [for (final p in c.points) LatLng(p.lat, 
 
 /// Écrit le circuit en GPX dans le dossier temporaire, puis ouvre le partage d'Android.
 Future<void> shareCircuit(AppText t, FileActions files, Circuit c) async {
-  final name = t.circuitName(t.circuitKind(c.kind.name), circuitKm(c));
-  final dir = Directory('${(await files.tempDir()).path}/export')..createSync(recursive: true);
-  final file = File('${dir.path}/circuit-${c.kind.name}-${(c.distance / 1000).round()}km.gpx')
-    ..writeAsStringSync(circuitToGpx(c, name), flush: true);
+  final file = await _write(t, files, c);
   // Pas attendu : un partage vers Sillage lui-même ne finit jamais (essai S4, M4).
   files.share(file).ignore();
+}
+
+/// Écrit le circuit en GPX, puis l'ouvre dans Garmin Connect, ou dit que l'application manque.
+void sendToWatch(BuildContext context, FileActions files, Circuit c) {
+  final t = AppText.of(context);
+  runGuarded(context, () async {
+    final opened = await files.openInGarminConnect(await _write(t, files, c));
+    if (!opened && context.mounted) showMessage(context, t.circuitNoGarmin);
+  });
+}
+
+Future<File> _write(AppText t, FileActions files, Circuit c) async {
+  final name = t.circuitName(t.circuitKind(c.kind.name), circuitKm(c));
+  final dir = Directory('${(await files.tempDir()).path}/export')..createSync(recursive: true);
+  return File('${dir.path}/circuit-${c.kind.name}-${(c.distance / 1000).round()}km.gpx')
+    ..writeAsStringSync(circuitToGpx(c, name), flush: true);
 }

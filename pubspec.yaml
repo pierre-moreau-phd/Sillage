@@ -1,7 +1,7 @@
 name: sillage
 description: "Sillage : enregistrer et analyser ses sorties sportives au GPS, 100 % local."
 publish_to: 'none'
-version: 0.5.0+6
+version: 0.6.0+7
 
 environment:
   sdk: ^3.11.0

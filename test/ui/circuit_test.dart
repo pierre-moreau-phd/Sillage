@@ -93,6 +93,27 @@ void main() {
     expect(find.text('Proposer un circuit'), findsOneWidget);
   });
 
+  testWidgets('envoi à la montre : le circuit choisi part dans Garmin Connect', (tester) async {
+    screen(tester, const Size(412, 915));
+    await openCircuits(tester);
+    expect(find.text('Envoyer à la montre'), findsNothing); // rien à envoyer avant la recherche
+    await tester.tap(find.text('Chercher des circuits'));
+    await settle(tester);
+    await tester.tap(find.text('Envoyer à la montre'));
+    await settle(tester);
+    final file = h.files.toGarmin.single;
+    expect(file.path, matches(r'/export/circuit-run-\d+km\.gpx$'));
+    expect(file.readAsStringSync(), contains('<trkpt'));
+    expect(h.files.shared, isEmpty);
+    expect(find.byType(SnackBar), findsNothing);
+    expect(find.byType(CircuitScreen), findsOneWidget);
+
+    h.files.garminConnect = false;
+    await tester.tap(find.text('Envoyer à la montre'));
+    await settle(tester);
+    expect(find.textContaining("Garmin Connect n'est pas sur ce téléphone"), findsOneWidget);
+  });
+
   testWidgets('circuit retiré par la croix', (tester) async {
     await tester.runAsync(
       () => h.services.followed.follow(
