@@ -625,19 +625,6 @@
       }
     }
   },
-  "progressWeekDetail": "{duration} · {count, plural, =0{aucune sortie} =1{1 sortie} other{{count} sorties}}",
-  "@progressWeekDetail": {
-    "description": "Progrès : temps de déplacement et nombre de sorties de la semaine choisie.",
-    "placeholders": {
-      "duration": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int",
-        "format": "decimalPattern"
-      }
-    }
-  },
   "progressDateShort": "{date}",
   "@progressDateShort": {
     "description": "Progrès : date courte sous le graphique (lundi de la semaine).",
@@ -1400,5 +1387,353 @@
   "garminUnnamed": "Sortie Garmin sans nom",
   "@garminUnnamed": {
     "description": "Rapport de synchro : sortie Garmin refusée qui n'a pas de nom."
+  },
+  "figureCadence": "Cadence",
+  "@figureCadence": {
+    "description": "Cadence moyenne."
+  },
+  "figurePower": "Puissance",
+  "@figurePower": {
+    "description": "Puissance moyenne."
+  },
+  "figureCalories": "Calories",
+  "@figureCalories": {
+    "description": "Calories données par la montre."
+  },
+  "figureLoad": "Charge",
+  "@figureLoad": {
+    "description": "Charge d'entraînement donnée par la montre."
+  },
+  "unitSteps": "pas/min",
+  "@unitSteps": {
+    "description": "Unité de la cadence à pied."
+  },
+  "unitRpm": "tr/min",
+  "@unitRpm": {
+    "description": "Unité de la cadence à vélo."
+  },
+  "unitWatts": "W",
+  "@unitWatts": {
+    "description": "Unité de la puissance."
+  },
+  "unitKcal": "kcal",
+  "@unitKcal": {
+    "description": "Unité des calories."
+  },
+  "unitPercent": "%",
+  "@unitPercent": {
+    "description": "Unité des pourcentages."
+  },
+  "activityTrackLegend": "{measure, select, speed{Couleur : vitesse, du plus lent au plus rapide de cette sortie} other{Couleur : allure, de la plus lente à la plus rapide de cette sortie}}",
+  "@activityTrackLegend": {
+    "description": "Légende du tracé coloré.",
+    "placeholders": {
+      "measure": {
+        "type": "String"
+      }
+    }
+  },
+  "activitySplitsHr": "bpm",
+  "@activitySplitsHr": {
+    "description": "Colonne cardio du tableau des kilomètres."
+  },
+  "activityHrChart": "Cardio",
+  "@activityHrChart": {
+    "description": "Titre de la courbe de fréquence cardiaque."
+  },
+  "activityCadenceChart": "Cadence",
+  "@activityCadenceChart": {
+    "description": "Titre de la courbe de cadence."
+  },
+  "activityPowerChart": "Puissance",
+  "@activityPowerChart": {
+    "description": "Titre de la courbe de puissance."
+  },
+  "activityZonesTitle": "Zones cardio",
+  "@activityZonesTitle": {
+    "description": "Bloc du temps passé dans chaque zone cardio."
+  },
+  "activityZone": "Zone {number} · {low}–{high}",
+  "@activityZone": {
+    "description": "Une zone cardio et ses bornes en bpm.",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "low": {
+        "type": "int"
+      },
+      "high": {
+        "type": "int"
+      }
+    }
+  },
+  "activityZonesNote": "Zones réglées sur ta montre, en bpm.",
+  "@activityZonesNote": {
+    "description": "Origine des zones cardio."
+  },
+  "activityPaceBandsTitle": "Répartition de l'allure",
+  "@activityPaceBandsTitle": {
+    "description": "Bloc du temps passé par tranche d'allure."
+  },
+  "activitySpeedBandsTitle": "Répartition de la vitesse",
+  "@activitySpeedBandsTitle": {
+    "description": "Bloc du temps passé par tranche de vitesse."
+  },
+  "activityBandsNote": "Temps en mouvement, en {unit}.",
+  "@activityBandsNote": {
+    "description": "Unité des tranches d'allure ou de vitesse.",
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "activityEffortsTitle": "Meilleurs temps",
+  "@activityEffortsTitle": {
+    "description": "Bloc des meilleurs temps de la sortie par distance."
+  },
+  "activityCompareTitle": "Sorties de distance proche",
+  "@activityCompareTitle": {
+    "description": "Bloc de comparaison aux sorties de distance proche."
+  },
+  "activityCompareNote": "Même sport, à 10 % près de la distance.",
+  "@activityCompareNote": {
+    "description": "Règle de la comparaison."
+  },
+  "activityCompareRank": "{rank, plural, =1{1re} other{{rank}e}} sur {count} · moyenne des autres : {mean}",
+  "@activityCompareRank": {
+    "description": "Rang de vitesse parmi les sorties proches et moyenne des autres.",
+    "placeholders": {
+      "rank": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      },
+      "mean": {
+        "type": "String"
+      }
+    }
+  },
+  "activityCompareMean": "moyenne des autres : {mean}",
+  "@activityCompareMean": {
+    "description": "Moyenne des autres sorties proches.",
+    "placeholders": {
+      "mean": {
+        "type": "String"
+      }
+    }
+  },
+  "activityWatchTitle": "D'après la montre",
+  "@activityWatchTitle": {
+    "description": "Bloc des chiffres calculés par la montre."
+  },
+  "watchDistance": "Distance de la montre",
+  "@watchDistance": {
+    "description": "Distance totale donnée par la montre."
+  },
+  "watchDistanceNote": "Compte aussi les mètres parcourus avant le signal GPS.",
+  "@watchDistanceNote": {
+    "description": "Pourquoi elle peut dépasser celle de Sillage."
+  },
+  "watchTimer": "Chrono de la montre",
+  "@watchTimer": {
+    "description": "Durée du chrono de la montre."
+  },
+  "watchVo2max": "VO2 max estimée",
+  "@watchVo2max": {
+    "description": "VO2 max estimée par la montre."
+  },
+  "watchVo2maxUnit": "ml/kg/min",
+  "@watchVo2maxUnit": {
+    "description": "Unité de la VO2 max."
+  },
+  "watchAerobic": "Effet aérobie",
+  "@watchAerobic": {
+    "description": "Effet d’entraînement aérobie."
+  },
+  "watchAnaerobic": "Effet anaérobie",
+  "@watchAnaerobic": {
+    "description": "Effet d’entraînement anaérobie."
+  },
+  "watchEffectValue": "{value} sur 5",
+  "@watchEffectValue": {
+    "description": "Effet d'entraînement.",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "watchStance": "Contact au sol",
+  "@watchStance": {
+    "description": "Temps de contact au sol moyen."
+  },
+  "watchOscillation": "Oscillation verticale",
+  "@watchOscillation": {
+    "description": "Oscillation verticale moyenne."
+  },
+  "watchVerticalRatio": "Ratio vertical",
+  "@watchVerticalRatio": {
+    "description": "Ratio vertical moyen."
+  },
+  "watchVerticalRatioNote": "Oscillation rapportée à la longueur de pas.",
+  "@watchVerticalRatioNote": {
+    "description": "Définition du ratio vertical."
+  },
+  "watchStride": "Longueur de pas",
+  "@watchStride": {
+    "description": "Longueur de pas moyenne."
+  },
+  "activityStopped": "Temps à l'arrêt",
+  "@activityStopped": {
+    "description": "Temps total moins temps de déplacement."
+  },
+  "activityFlatPace": "Allure équivalente à plat",
+  "@activityFlatPace": {
+    "description": "Allure corrigée de la pente."
+  },
+  "activityFlatPaceNote": "Coût de la pente selon la formule de Minetti.",
+  "@activityFlatPaceNote": {
+    "description": "Formule de l’allure à plat."
+  },
+  "activityHalves": "1re moitié · 2e moitié",
+  "@activityHalves": {
+    "description": "Allure de chaque moitié de la distance."
+  },
+  "activityDrift": "Dérive cardiaque",
+  "@activityDrift": {
+    "description": "Dérive cardiaque entre les deux moitiés."
+  },
+  "activityDriftNote": "Baisse du rapport vitesse ÷ cardio entre la 1re et la 2e moitié.",
+  "@activityDriftNote": {
+    "description": "Formule de la dérive cardiaque."
+  },
+  "activityElevationRange": "Altitude min · max (GPS)",
+  "@activityElevationRange": {
+    "description": "Altitudes extrêmes."
+  },
+  "activityMaxCadence": "Cadence max",
+  "@activityMaxCadence": {
+    "description": "Cadence maximale."
+  },
+  "activityMaxPower": "Puissance max",
+  "@activityMaxPower": {
+    "description": "Puissance maximale."
+  },
+  "progressWeeks": "Semaines",
+  "@progressWeeks": {
+    "description": "Volume par semaine."
+  },
+  "progressMonths": "Mois",
+  "@progressMonths": {
+    "description": "Volume par mois."
+  },
+  "progressThisMonth": "Ce mois-ci",
+  "@progressThisMonth": {
+    "description": "Mois en cours."
+  },
+  "progressCount": "{count, plural, =0{aucune sortie} =1{1 sortie} other{{count} sorties}}",
+  "@progressCount": {
+    "description": "Nombre de sorties d’une période.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "overviewTitle": "Bilan",
+  "@overviewTitle": {
+    "description": "Écran des totaux."
+  },
+  "overviewRecent": "Par semaine",
+  "@overviewRecent": {
+    "description": "Colonne : moyenne par semaine."
+  },
+  "overviewRecentNote": "Par semaine : moyenne des 4 dernières semaines.",
+  "@overviewRecentNote": {
+    "description": "Règle de la moyenne par semaine."
+  },
+  "overviewAll": "Total",
+  "@overviewAll": {
+    "description": "Colonne : depuis la première sortie."
+  },
+  "overviewCount": "Sorties",
+  "@overviewCount": {
+    "description": "Ligne : nombre de sorties."
+  },
+  "overviewStreak": "Semaines d'affilée avec une sortie",
+  "@overviewStreak": {
+    "description": "Régularité."
+  },
+  "overviewBiggest": "Plus grandes sorties",
+  "@overviewBiggest": {
+    "description": "Bloc des sorties extrêmes."
+  },
+  "overviewFarthest": "Distance",
+  "@overviewFarthest": {
+    "description": "Plus longue distance."
+  },
+  "overviewLongest": "Durée",
+  "@overviewLongest": {
+    "description": "Plus long temps de déplacement."
+  },
+  "overviewHighest": "D+ (GPS)",
+  "@overviewHighest": {
+    "description": "Plus grand dénivelé."
+  },
+  "trendsTitle": "Tendances",
+  "@trendsTitle": {
+    "description": "Écran des courbes d’une sortie à l’autre."
+  },
+  "trendsEmptyTitle": "Pas encore de tendance",
+  "@trendsEmptyTitle": {
+    "description": "Moins de deux sorties."
+  },
+  "trendsEmptyBody": "Il faut au moins deux sorties du même sport.",
+  "@trendsEmptyBody": {
+    "description": "Explication."
+  },
+  "trendsPace": "Allure moyenne",
+  "@trendsPace": {
+    "description": "Courbe de l’allure moyenne."
+  },
+  "trendsSpeed": "Vitesse moyenne",
+  "@trendsSpeed": {
+    "description": "Courbe de la vitesse moyenne."
+  },
+  "trendsHr": "Cardio moyen",
+  "@trendsHr": {
+    "description": "Courbe du cardio moyen."
+  },
+  "trendsBeat": "Mètres par battement",
+  "@trendsBeat": {
+    "description": "Courbe de l’efficacité cardiaque."
+  },
+  "trendsBeatNote": "Vitesse ÷ cardio : plus haut, même effort pour aller plus vite.",
+  "@trendsBeatNote": {
+    "description": "Lecture de l’efficacité cardiaque."
+  },
+  "trendsCadence": "Cadence moyenne",
+  "@trendsCadence": {
+    "description": "Courbe de la cadence."
+  },
+  "trendsVo2max": "VO2 max (montre)",
+  "@trendsVo2max": {
+    "description": "Courbe de la VO2 max."
+  },
+  "trendsLoad": "Charge par semaine (montre)",
+  "@trendsLoad": {
+    "description": "Barres de la charge hebdomadaire."
+  },
+  "garminCompleted": "{count, plural, =1{1 sortie complétée avec les chiffres de la montre} other{{count} sorties complétées avec les chiffres de la montre}}",
+  "@garminCompleted": {
+    "description": "Message après relecture d’anciennes sorties.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -9,21 +9,26 @@ import '../../domain/domain.dart';
 import '../l10n/app_text.dart';
 import '../map_tiles.dart';
 import '../tokens.dart';
+import 'speed_track.dart';
 
 /// Tracé en couleur de tracé des tokens, sur fond OSM ; carte fixe (pas de geste : elle vit
 /// dans une page qui défile).
 ///
 /// [highlight] (indices inclus) : la portion choisie reste en couleur de tracé, le reste passe
-/// en gris, et les marques suivent la portion. [tiles] faux : fond uni (tests, hors réseau).
+/// en gris, et les marques suivent la portion. [levels] (une valeur par point) : tracé coloré
+/// du plus lent au plus rapide ([speedLines]), sans portion choisie. [tiles] faux : fond uni (tests, hors réseau).
 class TrackMap extends StatefulWidget {
   /// Crée la carte.
-  const TrackMap({super.key, required this.points, this.highlight, this.tiles = true});
+  const TrackMap({super.key, required this.points, this.highlight, this.levels, this.tiles = true});
 
   /// Points du tracé (jamais vide).
   final List<TrackPoint> points;
 
   /// Portion à surligner, indices de début et de fin inclus.
   final (int, int)? highlight;
+
+  /// Vitesse relative de chaque point (`ActivityInsights.levels`) ; null : tracé uni.
+  final List<double?>? levels;
 
   /// Charger les tuiles OSM.
   final bool tiles;
@@ -80,7 +85,10 @@ class _TrackMapState extends State<TrackMap> {
             polylines: [
               if (range != null)
                 Polyline(points: _line, color: colors.muted, strokeWidth: SillageSizes.trackWidth),
-              Polyline(points: part, color: colors.track, strokeWidth: SillageSizes.trackWidth),
+              if (widget.levels case final levels? when range == null)
+                ...speedLines(_line, levels, stopped: colors.muted)
+              else
+                Polyline(points: part, color: colors.track, strokeWidth: SillageSizes.trackWidth),
             ],
           ),
           CircleLayer(

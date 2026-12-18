@@ -5,9 +5,11 @@ import 'package:flutter/material.dart';
 import '../../domain/domain.dart';
 import '../heat/heat_screen.dart';
 import '../l10n/app_text.dart';
+import '../progress/overview_screen.dart';
 import '../progress/records_screen.dart';
 import '../progress/sport_filter.dart';
-import '../progress/week_chart.dart';
+import '../progress/trends_screen.dart';
+import '../progress/volume_chart.dart';
 import '../segments/segments_screen.dart';
 import '../services.dart';
 import '../settings/import_screen.dart';
@@ -17,11 +19,11 @@ import '../widgets/empty_state.dart';
 import '../widgets/reload_on_changes.dart';
 import 'settings_screen.dart';
 
-/// Nombre de semaines du graphique de volume.
-const progressWeeks = 12;
+/// Nombre de semaines, ou de mois, du graphique de volume.
+const progressPeriods = 12;
 
-/// Onglet Progrès : volume par semaine (12 semaines, filtrable par sport), puis les entrées
-/// Records, Segments et Carte de chaleur. Réglages par l'icône en haut.
+/// Onglet Progrès : volume par semaine ou par mois (12 périodes, filtrable par sport), puis les
+/// entrées Bilan, Tendances, Records, Segments et Carte de chaleur. Réglages par l'icône en haut.
 class ProgressScreen extends StatefulWidget {
   /// Crée l'écran ; [mapTiles] faux dans les tests (cartes sans tuiles).
   const ProgressScreen({super.key, this.mapTiles = true, this.clock = DateTime.now});
@@ -40,6 +42,8 @@ class _ProgressScreenState extends State<ProgressScreen> with ReloadOnChanges, D
   List<ActivitySummary>? _all;
   Sport? _sport;
   int? _selected;
+  bool _months = false;
+  VolumeMetric _metric = VolumeMetric.distance;
 
   @override
   List<Stream<void>> changesOf(AppServices services) => [services.activities.changes];
@@ -106,12 +110,11 @@ class _ProgressScreenState extends State<ProgressScreen> with ReloadOnChanges, D
 
   Widget _content(AppText t, List<ActivitySummary> all) {
     final sport = _sport;
-    final weeks = weeklyTotals(
-      sport == null ? all : all.where((a) => a.sport == sport),
-      weeks: progressWeeks,
-      now: now(),
-    );
-    final selected = (_selected ?? weeks.length - 1).clamp(0, weeks.length - 1);
+    final shown = sport == null ? all : all.where((a) => a.sport == sport);
+    final periods = _months
+        ? monthlyTotals(shown, months: progressPeriods, now: now())
+        : weeklyTotals(shown, weeks: progressPeriods, now: now());
+    final selected = (_selected ?? periods.length - 1).clamp(0, periods.length - 1);
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: SillageSizes.gap),
       children: [
@@ -122,13 +125,42 @@ class _ProgressScreenState extends State<ProgressScreen> with ReloadOnChanges, D
         ),
         Padding(
           padding: const EdgeInsets.all(SillageSizes.page),
-          child: WeekVolume(
-            weeks: weeks,
+          child: PeriodVolume(
+            periods: periods,
+            months: _months,
             selected: selected,
+            metric: _metric,
             onSelect: (i) => setState(() => _selected = i),
+            onMetric: (m) => setState(() => _metric = m),
           ),
         ),
+        Center(
+          child: SegmentedButton<bool>(
+            segments: [
+              ButtonSegment(value: false, label: Text(t.progressWeeks)),
+              ButtonSegment(value: true, label: Text(t.progressMonths)),
+            ],
+            selected: {_months},
+            showSelectedIcon: false,
+            style: const ButtonStyle(visualDensity: VisualDensity.compact),
+            onSelectionChanged: (s) => setState(() {
+              _months = s.single;
+              _selected = null;
+            }),
+          ),
+        ),
+        const SizedBox(height: SillageSizes.page),
         const Divider(),
+        _Entry(
+          icon: Icons.functions,
+          title: t.overviewTitle,
+          onTap: () => _open(OverviewScreen(mapTiles: widget.mapTiles, clock: widget.clock)),
+        ),
+        _Entry(
+          icon: Icons.show_chart,
+          title: t.trendsTitle,
+          onTap: () => _open(TrendsScreen(clock: widget.clock)),
+        ),
         _Entry(
           icon: Icons.emoji_events_outlined,
           title: t.recordsTitle,

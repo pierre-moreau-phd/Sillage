@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import '../domain/domain.dart';
 import 'activity_repository.dart';
+import 'garmin_outings.dart';
 import 'import_report.dart';
 import 'prepare.dart';
 
@@ -84,6 +85,7 @@ class ActivityImporter {
     String? name,
     Sport? sport,
     String? source,
+    double? vo2max,
     required DefaultName defaultName,
   }) => _locked(() async {
     final report = _ReportBuilder();
@@ -99,11 +101,39 @@ class ActivityImporter {
       sport: sport,
       name: name,
       source: source,
+      vo2max: vo2max,
       bytes: bytes,
     );
     await _finish(report, label, result, defaultName);
     return report.build(activities);
   });
+
+  /// Relit le fichier d'origine [bytes] de la sortie Garmin [old], déjà rangée : tracé,
+  /// statistiques et chiffres de la montre sont remplacés ; identifiant, nom, sport et pause
+  /// automatique restent. Faux si le fichier ne se lit pas (la sortie ne change pas). Ne
+  /// signale pas le changement (`ActivityRepository.notifyChanged`, à la fin du lot).
+  Future<bool> reimport(StoredOuting old, String fileName, Uint8List bytes, {double? vo2max}) =>
+      _locked(() async {
+        final context = await activities.preparationContext();
+        final result = await _importTask(
+          _worker,
+          '',
+          fileName,
+          PreparationContext(old.autoPause ?? context.autoPause, context.segments),
+          _parse,
+          _stats,
+          _efforts,
+          id: old.id,
+          sport: old.sport,
+          name: old.name,
+          source: ActivitySource.garmin,
+          vo2max: vo2max,
+          bytes: bytes,
+        );
+        final prepared = result.prepared;
+        if (prepared != null) await activities.commit(prepared, notify: false);
+        return prepared != null;
+      });
 
   /// Importe le dossier d'archive Strava [root] : `activities.csv` et les fichiers qu'il cite.
   /// Nom et sport viennent du CSV ; [defaultName] sert si le nom est vide.
@@ -208,9 +238,11 @@ Future<_TaskResult> _importTask(
   ParseFunction parse,
   StatsFunction stats,
   EffortsFunction efforts, {
+  String? id,
   Sport? sport,
   String? name,
   String? source,
+  double? vo2max,
   Uint8List? bytes,
 }) => worker(() {
   try {
@@ -218,7 +250,11 @@ Future<_TaskResult> _importTask(
       return const _TaskResult.error(ImportIssueKind.tooLarge, null);
     }
     final data = bytes ?? File(path).readAsBytesSync();
-    final parsed = parse(fileName, data, sport: sport).copyWith(name: name, source: source);
+    final read = parse(fileName, data, sport: sport);
+    // Sortie Garmin sans chiffres : données vides, pas null (« déjà relue »).
+    final garmin = source == ActivitySource.garmin ? const WatchData() : null;
+    final watch = (read.watch ?? garmin)?.withVo2max(vo2max);
+    final parsed = read.copyWith(id: id, name: name, source: source, watch: watch);
     return _TaskResult.ok(
       prepareActivity(
         parsed,

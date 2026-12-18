@@ -57,6 +57,18 @@ const List<List<String>> migrations = [
   // 2 — pause automatique de chaque activité (S5) : celle de l'enregistrement (journal) ou du
   // réglage au moment de l'import ; null pour les activités rangées avant (inconnue).
   ['ALTER TABLE activities ADD COLUMN auto_pause INTEGER'],
+  // 3 — statistiques détaillées (S6) : chiffres de la montre en JSON (null : fichier jamais relu
+  // pour eux), cardio moyen et cadence moyenne pour les tendances. Le cardio des sorties déjà
+  // rangées est tiré de leurs statistiques (trois caractères : « 145 », « 98, » ou « nul »).
+  [
+    'ALTER TABLE activities ADD COLUMN watch TEXT',
+    'ALTER TABLE activities ADD COLUMN avg_hr INTEGER',
+    'ALTER TABLE activities ADD COLUMN avg_cadence INTEGER',
+    '''
+    UPDATE activities
+    SET avg_hr = NULLIF(CAST(substr(stats, instr(stats, '"avgHr":') + 8, 3) AS INTEGER), 0)
+    WHERE instr(stats, '"avgHr":') > 0''',
+  ],
 ];
 
 /// Base faite par une version plus récente de Sillage : cette version ne sait pas la lire.

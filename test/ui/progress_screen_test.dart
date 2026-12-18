@@ -7,8 +7,10 @@ import 'package:sillage/ui/format.dart';
 import 'package:sillage/ui/heat/heat_layer.dart';
 import 'package:sillage/ui/heat/heat_screen.dart';
 import 'package:sillage/ui/l10n/app_text.dart';
+import 'package:sillage/ui/progress/overview_screen.dart';
 import 'package:sillage/ui/progress/records_screen.dart';
-import 'package:sillage/ui/progress/week_chart.dart';
+import 'package:sillage/ui/progress/trends_screen.dart';
+import 'package:sillage/ui/progress/volume_chart.dart';
 import 'package:sillage/ui/screens/progress_screen.dart';
 
 import '../support/fake_files.dart';
@@ -39,7 +41,7 @@ void main() {
     await show(tester, const ProgressScreen(mapTiles: false));
     expect(find.text("Rien à mesurer pour l'instant"), findsOneWidget);
     expect(find.text('Importer des sorties'), findsOneWidget);
-    expect(find.byType(WeekVolume), findsNothing);
+    expect(find.byType(PeriodVolume), findsNothing);
     await tester.tap(find.text('Importer des sorties'));
     await settle(tester);
     expect(find.text('Fichiers GPX, TCX ou FIT'), findsOneWidget);
@@ -54,7 +56,7 @@ void main() {
     final run = all.firstWhere((a) => a.sport == Sport.run).distance;
 
     await show(tester, const ProgressScreen(mapTiles: false));
-    expect(find.text('Cette semaine'), findsOneWidget);
+    expect(find.textContaining('Cette semaine'), findsOneWidget);
     expect(find.textContaining(formatKm(total), findRichText: true), findsOneWidget);
     expect(find.textContaining('2 sorties'), findsOneWidget);
 
@@ -65,17 +67,65 @@ void main() {
     expect(find.textContaining('1 sortie'), findsOneWidget);
 
     // Première barre : il y a 11 semaines, vide.
-    final bars = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is WeekBarsPainter);
+    final bars = find.byWidgetPredicate((w) => w is CustomPaint && w.painter is BarsPainter);
     await tester.tapAt(tester.getTopLeft(bars) + const Offset(4, 70));
     await tester.pumpAndSettle();
     expect(find.textContaining('Semaine du'), findsOneWidget);
     expect(find.textContaining(formatKm(0), findRichText: true), findsOneWidget);
     expect(find.textContaining('aucune sortie'), findsOneWidget);
 
-    // Entrées.
+    // Barres en dénivelé, puis par mois.
+    await tester.tap(find.text('D+ (GPS)'));
+    await tester.tap(find.text('Mois'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Ce mois-ci'), findsOneWidget);
+    expect((tester.widget<CustomPaint>(bars).painter! as BarsPainter).values, hasLength(12));
+
+    // Entrées (sous le pli de l'écran d'essai).
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pumpAndSettle();
+    expect(find.text('Bilan'), findsOneWidget);
+    expect(find.text('Tendances'), findsOneWidget);
     expect(find.text('Records'), findsOneWidget);
     expect(find.text('Segments'), findsOneWidget);
     expect(find.text('Carte de chaleur'), findsOneWidget);
+  });
+
+  testWidgets('Bilan : moyenne par semaine, année, total, plus grandes sorties', (tester) async {
+    await addTwo(tester);
+    final all = (await tester.runAsync(h.services.activities.list))!;
+    final run = all.firstWhere((a) => a.sport == Sport.run);
+    await show(tester, const OverviewScreen(mapTiles: false));
+    expect(find.text('Par semaine'), findsOneWidget);
+    expect(find.text('${DateTime.now().year}'), findsOneWidget);
+    expect(find.text('0,5'), findsWidgets); // 2 sorties en 4 semaines
+    expect(find.text("Semaines d'affilée avec une sortie"), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(find.text('Plus grandes sorties'), findsOneWidget);
+    expect(find.text('${formatKm(run.distance)} km'), findsOneWidget);
+  });
+
+  testWidgets('Tendances : deux sorties du même sport au moins, puis une courbe par mesure', (
+    tester,
+  ) async {
+    await addTwo(tester);
+    await show(tester, const TrendsScreen());
+    expect(find.text('Pas encore de tendance'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.runAsync(
+      () => h.services.activities.save(
+        sampleActivity(start: DateTime.now().toUtc().subtract(const Duration(days: 3)), n: 400),
+      ),
+    );
+    await show(tester, const TrendsScreen());
+    expect(find.text('Allure moyenne'), findsOneWidget);
+    expect(find.text('Cardio moyen'), findsOneWidget);
+    expect(find.text('Mètres par battement'), findsOneWidget);
+    // Ni cadence ni montre dans ces sorties : pas de courbe vide.
+    expect(find.text('Cadence moyenne'), findsNothing);
+    expect(find.text('VO2 max (montre)'), findsNothing);
   });
 
   testWidgets('Records : vide, puis rempli avec la date et la sortie d’origine', (tester) async {

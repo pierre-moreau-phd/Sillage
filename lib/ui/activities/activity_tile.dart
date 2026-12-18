@@ -96,7 +96,7 @@ class WeekHeader extends StatelessWidget {
   const WeekHeader({super.key, required this.total});
 
   /// Totaux de la semaine.
-  final WeekTotal total;
+  final PeriodTotal total;
 
   @override
   Widget build(BuildContext context) {

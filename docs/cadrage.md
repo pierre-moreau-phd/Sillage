@@ -21,7 +21,7 @@ parcours. 100 % locale : pas de compte, pas de serveur, pas de réseau social.
   application distribuée sans accord : changer de fournisseur avant toute publication (décision 002).
 - **Identité propre** : nom, couleurs et écrans originaux, rien de Strava (ni orange, ni logo, ni textes).
 - **Rien d'inventé à l'écran** : chaque chiffre vient du GPS, d'un fichier importé ou d'une formule annoncée.
-  Pas de calories, pas de « score de forme ». Le dénivelé est marqué « d'après le GPS ».
+  Calories et charge : seulement celles de la montre, annoncées comme telles (décision 005). Le dénivelé est marqué « d'après le GPS ».
 - **Style épuré** : peu de blocs par écran, le détail replié.
 
 ## Périmètre V1

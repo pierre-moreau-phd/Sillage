@@ -39,6 +39,13 @@ String speedOrPace(Sport sport, double metersPerSecond) {
   return showsSpeed(sport) ? formatKmh(metersPerSecond) : formatPace(1000 / metersPerSecond);
 }
 
+/// [speedOrPace] suivi de son unité.
+String measure(AppText t, Sport sport, double metersPerSecond) =>
+    '${speedOrPace(sport, metersPerSecond)} ${speedOrPaceUnit(t, sport)}';
+
+/// Unité de la cadence : pas par minute à pied, tours par minute à vélo.
+String cadenceUnit(AppText t, Sport sport) => sport == Sport.ride ? t.unitRpm : t.unitSteps;
+
 /// Unité de [speedOrPace].
 String speedOrPaceUnit(AppText t, Sport sport) => showsSpeed(sport) ? t.unitKmh : t.unitPace;
 

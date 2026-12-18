@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+export 'theme.dart';
+
 /// Couleurs de l'identité Sillage, et seulement ici.
 ///
 /// Blanc cassé, encre bleu nuit, vert d'eau profond ; tracé magenta, lisible sur la carte OSM.
@@ -47,6 +49,21 @@ class SillageColors extends ThemeExtension<SillageColors> {
     track: Color(0xFFF06292),
     alert: Color(0xFFF2B8B5),
   );
+
+  /// Tracé coloré selon la vitesse, du plus lent au plus rapide : bleu, vert d'eau, jaune,
+  /// orange, rouge (étapes assez proches pour que les teintes intermédiaires restent vives ;
+  /// bleu et rouge se distinguent sans voir le vert). Les mêmes dans les deux thèmes, comme le
+  /// fond OSM sur lequel elles se lisent.
+  static const speedRamp = [
+    Color(0xFF1F5FD0),
+    Color(0xFF17A99A),
+    Color(0xFFF6C927),
+    Color(0xFFF4792B),
+    Color(0xFFD0142C),
+  ];
+
+  /// Liseré sombre sous le tracé coloré : le jaune se détache des routes claires.
+  static const trackCasing = Color(0xFF13212A);
 
   /// Fond des écrans.
   final Color background;
@@ -162,9 +179,12 @@ abstract final class SillageSizes {
   /// Épaisseur de la ligne d'une courbe.
   static const double chartLine = 2;
 
-  /// Largeur minimale des graduations d'une courbe (« 12:34 /km », « 32,5 km/h », « 1 234 m ») :
+  /// Rayon du point d'une sortie sur une courbe de tendance.
+  static const double chartDot = 3;
+
+  /// Largeur minimale des graduations d'une courbe (« 12:34 /km », « 177 pas/min », « 1 234 m ») :
   /// les courbes empilées s'alignent.
-  static const double chartLabelWidth = 56;
+  static const double chartLabelWidth = 72;
 
   /// Hauteur d'une barre du tableau des kilomètres.
   static const double splitBar = 8;
@@ -174,6 +194,9 @@ abstract final class SillageSizes {
 
   /// Épaisseur du tracé sur la carte.
   static const double trackWidth = 4;
+
+  /// Épaisseur du tracé coloré, et de son liseré (1 de chaque côté).
+  static const double speedTrack = 5, trackCasing = 7;
 
   /// Chiffres secondaires pendant l'enregistrement (distance, allure, dénivelé).
   static const double figureMedium = 34;
@@ -260,40 +283,3 @@ const TextStyle figureStyle = TextStyle(
   fontWeight: FontWeight.w600,
   height: 1.1,
 );
-
-/// Thème clair ou sombre de Sillage.
-ThemeData sillageTheme(Brightness brightness) {
-  final c = brightness == Brightness.dark ? SillageColors.dark : SillageColors.light;
-  final scheme = ColorScheme.fromSeed(seedColor: c.primary, brightness: brightness).copyWith(
-    primary: c.primary,
-    onPrimary: c.onPrimary,
-    secondaryContainer: c.primarySoft,
-    surface: c.surface,
-    onSurface: c.ink,
-    onSurfaceVariant: c.muted,
-    outline: c.line,
-    outlineVariant: c.line,
-    error: c.alert,
-  );
-  return ThemeData(
-    brightness: brightness,
-    colorScheme: scheme,
-    fontFamily: sillageFont,
-    scaffoldBackgroundColor: c.background,
-    extensions: [c],
-    appBarTheme: AppBarTheme(
-      backgroundColor: c.background,
-      foregroundColor: c.ink,
-      elevation: 0,
-      scrolledUnderElevation: 0,
-      centerTitle: false,
-    ),
-    navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: c.surface,
-      indicatorColor: c.primarySoft,
-      surfaceTintColor: c.surface,
-      elevation: 0,
-    ),
-    dividerTheme: DividerThemeData(color: c.line, thickness: 1, space: 1),
-  );
-}

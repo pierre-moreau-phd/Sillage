@@ -38,6 +38,9 @@ Map<String, Object?> activityRow(Activity a, ActivityStats s, {bool? autoPause})
   'point_count': a.points.length,
   'stats': jsonEncode(s.toJson()),
   'auto_pause': autoPause == null ? null : (autoPause ? 1 : 0),
+  'watch': a.watch == null ? null : jsonEncode(a.watch!.toJson()),
+  'avg_hr': s.avgHr,
+  'avg_cadence': averageCadence(a.points),
 };
 
 /// Résumé lu d'une ligne `activities` (colonnes [summaryColumns]).
@@ -55,6 +58,12 @@ ActivitySummary summaryFromRow(Map<String, Object?> r) => ActivitySummary(
 /// Statistiques lues de la colonne `stats`.
 ActivityStats statsFromRow(Map<String, Object?> r) =>
     ActivityStats.fromJson(jsonDecode(r['stats']! as String) as Map<String, Object?>);
+
+/// Chiffres de la montre de la colonne `watch` ; null si elle est vide.
+WatchData? watchFromRow(Map<String, Object?> r) => switch (r['watch']) {
+  final String json => WatchData.fromJson(jsonDecode(json) as Map<String, Object?>),
+  _ => null,
+};
 
 /// Pauses en JSON `[[débutMs, finMs], …]`.
 String encodePauses(List<TimeRange> pauses) => jsonEncode([
@@ -76,6 +85,7 @@ Activity activityFromRow(Map<String, Object?> r, List<TrackPoint> points) => Act
   points: points,
   pauses: decodePauses(r['pauses']! as String),
   source: r['source']! as String,
+  watch: watchFromRow(r),
 );
 
 /// Ligne `segments`.

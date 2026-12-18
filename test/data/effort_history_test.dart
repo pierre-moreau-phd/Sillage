@@ -6,6 +6,7 @@ import 'package:sillage/data/effort_history.dart';
 import 'package:sillage/data/prepare.dart';
 import 'package:sillage/data/settings_repository.dart';
 import 'package:sillage/data/store.dart';
+import 'package:sillage/data/trend_queries.dart';
 import 'package:sillage/domain/domain.dart';
 
 import '../support/fake_files.dart';
@@ -37,6 +38,39 @@ void main() {
     ],
     source: ActivitySource.record,
   );
+
+  test('rangs : parmi toutes les sorties du sport qui atteignent la distance', () async {
+    final d0 = DateTime.utc(2026, 11, 2, 7);
+    final slow = await repo.save(run(d0, 3));
+    await repo.save(run(d0.add(const Duration(days: 1)), 4));
+    await repo.save(run(d0.add(const Duration(days: 2)), 5, n: 150)); // 745 m : 400 m seulement
+    await repo.save(run(d0, 6, sport: Sport.walk));
+    final ranks = await repo.bestEffortRanks(Sport.run, slow.id);
+    expect(ranks[400], (3, 3));
+    expect(ranks[1000], (2, 2));
+    expect(ranks.containsKey(5000), isFalse);
+  });
+
+  test('tendances : cardio, cadence et chiffres de la montre, sans tracé', () async {
+    final a = run(DateTime.utc(2026, 11, 2, 7), 3);
+    await repo.save(
+      Activity(
+        id: a.id,
+        sport: a.sport,
+        name: a.name,
+        start: a.start,
+        source: ActivitySource.garmin,
+        watch: const WatchData(vo2max: 49, trainingLoad: 41.5),
+        points: [
+          for (final p in a.points)
+            TrackPoint(time: p.time, lat: p.lat, lon: p.lon, hr: 150, cadence: 172),
+        ],
+      ),
+    );
+    final t = (await repo.trends()).single;
+    expect((t.avgHr, t.avgCadence, t.vo2max, t.trainingLoad), (150, 172, 49, 41.5));
+    expect((await repo.load(a.id))!.watch!.vo2max, 49);
+  });
 
   test('meilleurs temps des sorties antérieures du même sport : ceux des statistiques', () async {
     final d0 = DateTime.utc(2026, 11, 2, 7);
