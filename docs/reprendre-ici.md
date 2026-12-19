@@ -8,7 +8,7 @@ développeurs sous-agents dans des worktrees, relecteur indépendant.
 - **0.7.0 (S13) finie** : nouveau design des six écrans principaux (décision 010), d'après les maquettes validées par
   Pierre le 19-12 (privées : https://claude.ai/artifact/GRmJDwUrXojdiYZVfPbgHj). 410 tests et 6 de performance.
   Essayée sur un émulateur temporaire : clair, sombre, petit écran, grands caractères, paysage, sortie simulée,
-  circuits. **Pas installée sur le Pixel** : attendre l'accord de Pierre. Base inchangée depuis la 0.6.0.
+  circuits. Installée sur le Pixel 8a le 19-12 avec son accord. Base inchangée depuis la 0.6.0.
 - **0.6.0 (S12) finie** : « Envoyer à la montre » ouvre le circuit dans Garmin Connect (décision 009 ; montre de
   Pierre : vívoactive 6). 397 tests. Remise du fichier essayée sur l'émulateur avec une appli réceptrice d'essai, puis
   envoi réel réussi par Pierre jusqu'à la montre. Installée sur le Pixel 8a le 18-12 avec son accord.
@@ -34,7 +34,7 @@ Réglages › Garmin, champ touché, puis
 
 ## Suite
 
-1. Sur le Pixel 8a : 0.6.0 depuis le 18-12 ; 0.7.0 prête. Toute nouvelle installation : accord de Pierre. Retour de
+1. Sur le Pixel 8a : 0.7.0 depuis le 19-12. Toute nouvelle installation : accord de Pierre. Retour de
    Pierre sur les nouveaux écrans. Sortie réelle avec Sillage et la montre en même temps
    (distance, durée, D+ ; l'émulateur fige l'altitude).
 2. Importer la vraie archive Strava de Pierre (format des dates et en-têtes à confirmer).
