@@ -5,6 +5,9 @@ développeurs sous-agents dans des worktrees, relecteur indépendant.
 
 ## État (19-12)
 
+- **⏸ Développement arrêté le 19-12 par Pierre** : la 0.7.0 convient à son usage personnel. Ne rien relancer sans sa
+  demande. Pas de vente prévue : clé Garmin réservée à ses propres données, tuiles OSM et brouter.de pour un usage
+  personnel.
 - **0.7.0 (S13) finie** : nouveau design des six écrans principaux (décision 010), d'après les maquettes validées par
   Pierre le 19-12 (privées : https://claude.ai/artifact/GRmJDwUrXojdiYZVfPbgHj). 410 tests et 6 de performance.
   Essayée sur un émulateur temporaire : clair, sombre, petit écran, grands caractères, paysage, sortie simulée,
@@ -32,7 +35,7 @@ Réglages › Garmin, champ touché, puis
 
 À reprendre dans la doc : `docs/architecture.md` empile des sections par lot.
 
-## Suite
+## Suite (seulement si Pierre relance)
 
 1. Sur le Pixel 8a : 0.7.0 depuis le 19-12. Toute nouvelle installation : accord de Pierre. Retour de
    Pierre sur les nouveaux écrans. Sortie réelle avec Sillage et la montre en même temps
