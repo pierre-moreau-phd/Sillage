@@ -8,6 +8,9 @@ développeurs sous-agents dans des worktrees, relecteur indépendant.
 - **⏸ Développement arrêté le 19-12 par Pierre** : la 0.7.0 convient à son usage personnel. Ne rien relancer sans sa
   demande. Pas de vente prévue : clé Garmin réservée à ses propres données, tuiles OSM et brouter.de pour un usage
   personnel.
+- **Copie de secours** : dépôt privé `pierre-moreau-phd/Sillage` (GitHub, compte perso), créé le 19-12 à sa demande.
+  L'application est signée par `~/.android/debug.keystore` de ce Mac, qui n'est pas dans le dépôt : sans ce fichier,
+  une nouvelle version ne s'installe qu'après désinstallation (sauvegarder les sorties avant).
 - **0.7.0 (S13) finie** : nouveau design des six écrans principaux (décision 010), d'après les maquettes validées par
   Pierre le 19-12 (privées : https://claude.ai/artifact/GRmJDwUrXojdiYZVfPbgHj). 410 tests et 6 de performance.
   Essayée sur un émulateur temporaire : clair, sombre, petit écran, grands caractères, paysage, sortie simulée,
