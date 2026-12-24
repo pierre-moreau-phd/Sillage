@@ -43,10 +43,10 @@ void main() {
   });
 
   test('vue de départ : la zone qui cumule le plus de passages, pas l\'emprise de tout', () {
-    // Essai S4, M2 : Amiens et Vincennes dans la même vue, cases illisibles.
+    // Essai S4, M2 : deux villes dans la même vue, cases illisibles.
     const size = 1 << 18;
     int key(int x, int y) => x * size + y;
-    final amiens = HeatGrid(zoom: 18, counts: {key(1000, 1000): 1, key(1001, 1000): 1});
+    final ailleurs = HeatGrid(zoom: 18, counts: {key(1000, 1000): 1, key(1001, 1000): 1});
     final vincennes = HeatGrid(
       zoom: 18,
       counts: {
@@ -54,7 +54,7 @@ void main() {
         key(5100, 9050): 1, // même zone : moins de 6 km plus loin
       },
     );
-    final cells = HeatCells.of([amiens, vincennes]);
+    final cells = HeatCells.of([ailleurs, vincennes]);
     final focus = cells.focus!, all = cells.bounds!;
     expect(focus.northWest.longitude, closeTo(tileCorner(5000, 9000, 18).longitude, 1e-9));
     expect(focus.southEast.longitude, closeTo(tileCorner(5101, 9051, 18).longitude, 1e-9));

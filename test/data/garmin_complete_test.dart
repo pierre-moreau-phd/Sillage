@@ -56,7 +56,13 @@ void main() {
 
   void serve({Duration before = Duration.zero}) {
     server.activities.add({
-      ...summary(7, start.subtract(before), name: 'Amiens Course', type: 'running', polyline: true),
+      ...summary(
+        7,
+        start.subtract(before),
+        name: 'Course du matin',
+        type: 'running',
+        polyline: true,
+      ),
       'vO2MaxValue': 49.0,
       'elapsedDuration': 925.0,
     });

@@ -3,8 +3,7 @@
 19-12-2026 · acceptée (maquettes validées par Pierre : « go fais les proposés »)
 
 Contexte : les écrans de la 0.6.0 empilaient des blocs de même poids ; la carte, l'élément le plus parlant d'une
-sortie, y était petite, et l'écran Enregistrer presque vide. Maquettes avant / après de six écrans, privées :
-https://claude.ai/artifact/GRmJDwUrXojdiYZVfPbgHj
+sortie, y était petite, et l'écran Enregistrer presque vide. Maquettes avant / après de six écrans (non publiées).
 
 Décision : mêmes données, même identité (Space Grotesk, mêmes couleurs), nouvelle hiérarchie.
 - Carte pleine largeur sur Enregistrer, Pendant, Circuits et Détail, avec un panneau dessous ; fond OSM adouci.

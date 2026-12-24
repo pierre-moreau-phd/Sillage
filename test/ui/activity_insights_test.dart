@@ -44,7 +44,7 @@ void main() {
   Activity watchRun({String id = '0123456789abcdef', DateTime? start}) => Activity(
     id: id,
     sport: Sport.run,
-    name: 'Amiens',
+    name: 'Course du midi',
     start: start ?? t0,
     source: ActivitySource.garmin,
     watch: const WatchData(
@@ -151,11 +151,11 @@ void main() {
     await show(tester, a.id);
     tester.view.physicalSize = const Size(400, 800);
     await tester.pumpAndSettle();
-    expect(find.text('Amiens'), findsOneWidget);
+    expect(find.text('Course du midi'), findsOneWidget);
     await tester.drag(find.byType(CustomScrollView), const Offset(0, -700));
     await tester.pumpAndSettle();
     expect(
-      find.descendant(of: find.byType(SliverAppBar), matching: find.text('Amiens')),
+      find.descendant(of: find.byType(SliverAppBar), matching: find.text('Course du midi')),
       findsOneWidget,
     );
     expect(find.byTooltip('Actions').hitTestable(), findsOneWidget);

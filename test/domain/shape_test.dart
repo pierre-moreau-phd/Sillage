@@ -35,10 +35,10 @@ void main() {
 
   test('secteur le plus fréquenté : voisins compris, vacances exclues', () {
     TrackShape at(double lat, double lon) => TrackShape(lat: lat, lon: lon, points: const []);
-    final home = [at(49.95, 2.35), at(49.96, 2.36), at(49.97, 2.41)];
+    final home = [at(48.83, 2.43), at(48.84, 2.44), at(48.85, 2.51)];
     final area = busiestArea([at(43.3, 5.4), ...home])!;
     expect(area.shapes, home);
-    expect((area.lat, area.lon), (49.95, 2.35));
+    expect((area.lat, area.lon), (48.83, 2.43));
     expect(busiestArea(const []), isNull);
   });
 }

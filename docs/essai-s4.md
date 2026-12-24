@@ -2,7 +2,7 @@
 
 - Version : `main` à 3d6ff5f, APK de publication arm64 construit avec `--dart-define=SILLAGE_MESURE=true` (seul effet : temps de la carte de chaleur écrit dans le journal).
 - Émulateur : `emulator-5554`, Android 16, 1080×2400. Essai du 09-12 à 23:20 au 10-12 à 01:25.
-- Captures : ce dossier (`NN-nom.png`). Elles contiennent deux vraies sorties Garmin de Pierre (82, 83, 84, 103, 107, 108) : à garder en local.
+- Captures : prises pendant l'essai, gardées hors du dépôt (certaines montrent de vraies sorties Garmin) ; une sélection sur données d'essai est dans `docs/captures/`.
 - Journal Android surveillé pendant tout l'essai : **aucune exception Flutter, aucun plantage, aucun ANR**. Les deux seuls arrêts sont les `am force-stop` voulus.
 - Dépôt : aucun fichier suivi modifié, rien commité. Les outils d'essai sont hors du dépôt, dans le dossier de travail (`rejeu/`, `calc/`, `fabrique/`).
 
@@ -37,7 +37,7 @@
 
 ### M2 — Carte de chaleur presque vide quand les sorties sont dans deux villes
 - Écran : Progrès > Carte de chaleur (107, 107b, 107c, 108).
-- Étapes : avoir des sorties à Amiens (Garmin) et au bois de Vincennes, puis ouvrir la carte de chaleur.
+- Étapes : avoir des sorties dans une autre ville (Garmin) et au bois de Vincennes, puis ouvrir la carte de chaleur.
 - Attendu : des traces visibles, ou un cadrage sur la zone la plus fréquentée.
 - Obtenu : le cadrage englobe les deux villes, au zoom 9 environ. Les cases de 100 m ne font plus que quelques pixels rose pâle, collées aux bords. Celle de Vincennes est en bas, à moitié sous la légende et l'attribution. On croit la carte vide. Le rose clair du thème sombre (107) est encore moins lisible sur les tuiles claires.
 

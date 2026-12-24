@@ -1,6 +1,6 @@
 # Sillage — relecture indépendante S4
 
-Dépôt `/Users/pierre/Projets/perso/Sillage`, branche `main`, commit `3d6ff5f`. Lecture seule : aucun fichier du
+Dépôt Sillage, branche `main`, commit `3d6ff5f`. Lecture seule : aucun fichier du
 dépôt modifié (`git status` propre après les essais).
 
 **Méthode.** Le relecteur principal a couvert les données, l'enregistrement, Garmin, la sécurité et Android.
@@ -11,11 +11,10 @@ sondes de `ui/`.
 **Base de départ.** `dart analyze --fatal-infos` ne signale rien. `dart format` ne change aucun fichier.
 `flutter test --exclude-tags perf` passe 232 tests sur 232.
 
-**Essais.** Tous les chemins ci-dessous partent de
-`/private/tmp/claude-502/-Users-pierre-Projets/1a0db6d7-a176-437f-aa33-ef13c3627b5d/scratchpad/s4-relecture/`.
+**Essais.** Les scripts d'essai sont restés dans un dossier de travail temporaire, hors du dépôt.
 - `essais/` : scripts du relecteur principal. On lance les `.dart` avec
-  `dart --packages=/Users/pierre/Projets/perso/Sillage/.dart_tool/package_config.json`, et les `_test.dart`
-  avec `flutter test <chemin>` depuis le dépôt.
+  `dart --packages=.dart_tool/package_config.json` depuis le dépôt, et les `_test.dart`
+  avec `flutter test <chemin>`.
 - `domaine/` : scripts sur le domaine.
 - `ui/` : sondes de l'interface.
 

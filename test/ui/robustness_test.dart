@@ -198,7 +198,7 @@ void main() {
       sport: Sport.ride,
       name: 'Un point',
       start: t0,
-      points: [TrackPoint(time: t0, lat: 49.89, lon: 2.30, ele: 30)],
+      points: [TrackPoint(time: t0, lat: 48.83, lon: 2.43, ele: 30)],
       source: ActivitySource.record,
     );
     final saved = await services.activities.save(one);

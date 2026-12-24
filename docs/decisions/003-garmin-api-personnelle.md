@@ -52,9 +52,9 @@ avec la clé de Pierre sur l'émulateur (APK de publication).
 - **Non mesuré** — profondeur de l'historique : Sillage ne remonte que 30 jours à la première synchro
   (l'historique passe par l'archive Strava).
 - **Contenu du FIT** (essai réel, sorties de novembre 2026) :
-  - Deux courses importées, chacune avec son nom Garmin (« Amiens Course à pied »), le sport, le tracé complet
-    sur la carte OSM et l'altitude (D− 100 m le 14-11).
-  - Cardio présent : moyenne 158 bpm, max 176 bpm le 14-11.
+  - Deux courses importées, chacune avec son nom Garmin, le sport, le tracé complet sur la carte OSM et
+    l'altitude.
+  - Cardio présent (moyenne et maximum).
   - Tours : non vérifiés, Sillage ne les lit pas encore.
   - Deux séances de musculation : FIT sans aucune position. Sillage les compte « sans tracé » et ne les importe
     pas.
