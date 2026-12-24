@@ -22,3 +22,7 @@ lib/ui/l10n/app_text*.dart
 *.jks
 *.keystore
 key.properties
+
+# Notes de travail internes (gardées en local, hors dépôt)
+CLAUDE.md
+docs/reprendre-ici.md
