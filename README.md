@@ -76,4 +76,6 @@ Flutter, Dart, SQLite (`sqflite`), `geolocator`, `flutter_map` + OpenStreetMap, 
 
 ---
 
+Licence : MIT (voir [LICENSE](LICENSE)).
+
 Projet de Pierre Moreau — https://pierre-moreau-phd.github.io/CV/
